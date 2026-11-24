@@ -29,7 +29,7 @@ func TestPick(t *testing.T) {
 		{filepath.Join(app, "src"), "", "8.3.36", "app"},
 		{root, "", "8.3.36", ""},                                 // outside every site: the default
 		{filepath.Join(root, "www", "apix"), "", "8.3.36", ""},   // a prefix that isn't the folder
-		{api, "8.3", "8.3.36", ""},                               // DEVSTACK_PHP wins
+		{api, "8.3", "8.3.36", ""},                               // KILN_PHP wins
 		{filepath.Join(root, "WWW", "API"), "", "8.5.12", "api"}, // case doesn't matter on Windows
 	} {
 		b, s, err := m.Pick(c.dir, c.force)
@@ -38,7 +38,7 @@ func TestPick(t *testing.T) {
 		}
 	}
 	if _, _, err := m.Pick(api, "7.4"); err == nil {
-		t.Error("forcing a PHP devstack doesn't run should fail")
+		t.Error("forcing a PHP kiln doesn't run should fail")
 	}
 }
 
@@ -79,7 +79,7 @@ func TestFindRootAndMap(t *testing.T) {
 		t.Errorf("FindRoot outside a stack: %s", got)
 	}
 	if got := FindRoot(site, `D:\set`, "elsewhere", trusted); got != `D:\set` {
-		t.Errorf("DEVSTACK_ROOT ignored: %s", got)
+		t.Errorf("KILN_ROOT ignored: %s", got)
 	}
 	// A cloned project inside www shipping its own map, naming its own php.exe:
 	// passed over for the trusted stack above it.
@@ -103,10 +103,10 @@ func TestFindRootAndMap(t *testing.T) {
 
 func TestCheckPath(t *testing.T) {
 	base := t.TempDir()
-	shims := filepath.Join(base, "devstack", "shims")
+	shims := filepath.Join(base, "kiln", "shims")
 	other := filepath.Join(base, "php")
 	plain := filepath.Join(base, "tools")
-	pf := filepath.Join(base, "Program Files", "devstack", "shims")
+	pf := filepath.Join(base, "Program Files", "kiln", "shims")
 	for _, d := range []string{shims, other, plain, pf} {
 		os.MkdirAll(d, 0o755)
 	}

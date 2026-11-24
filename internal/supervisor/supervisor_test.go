@@ -12,16 +12,16 @@ import (
 	"time"
 )
 
-// The test binary doubles as the supervised process: with DEVSTACK_HELPER set
+// The test binary doubles as the supervised process: with KILN_HELPER set
 // it acts as a tiny server instead of running tests.
 func TestMain(m *testing.M) {
-	switch os.Getenv("DEVSTACK_HELPER") {
+	switch os.Getenv("KILN_HELPER") {
 	case "listen":
-		ln, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("DEVSTACK_PORT"))
+		ln, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("KILN_PORT"))
 		if err != nil {
 			os.Exit(3)
 		}
-		if d := os.Getenv("DEVSTACK_EXIT_AFTER"); d != "" {
+		if d := os.Getenv("KILN_EXIT_AFTER"); d != "" {
 			ms, _ := strconv.Atoi(d)
 			time.Sleep(time.Duration(ms) * time.Millisecond)
 			ln.Close()
@@ -50,7 +50,7 @@ func freePort(t *testing.T) int {
 
 func helperSpec(t *testing.T, name, mode string, port int, extraEnv ...string) Spec {
 	exe, _ := os.Executable()
-	env := append(os.Environ(), "DEVSTACK_HELPER="+mode, "DEVSTACK_PORT="+strconv.Itoa(port))
+	env := append(os.Environ(), "KILN_HELPER="+mode, "KILN_PORT="+strconv.Itoa(port))
 	return Spec{
 		Name: name, Group: name, Path: exe, Env: append(env, extraEnv...), Log: io.Discard,
 		Ready: func(ctx context.Context) error {
@@ -133,7 +133,7 @@ func TestCrashRespawns(t *testing.T) {
 func TestExpectedExitRespawnsWithoutCrash(t *testing.T) {
 	s := New(nil)
 	defer s.StopAll(context.Background())
-	sp := helperSpec(t, "php", "listen", freePort(t), "DEVSTACK_EXIT_AFTER=300")
+	sp := helperSpec(t, "php", "listen", freePort(t), "KILN_EXIT_AFTER=300")
 	sp.Expected = func(code int) bool { return code == 0 }
 	u, err := s.Add(context.Background(), sp)
 	if err != nil {

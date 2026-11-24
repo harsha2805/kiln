@@ -17,7 +17,7 @@ import (
 
 func newCA(t *testing.T) *CA {
 	t.Helper()
-	t.Setenv("DEVSTACK_APPDATA", t.TempDir())
+	t.Setenv("KILN_APPDATA", t.TempDir())
 	ca, err := LoadOrCreate("test")
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ func TestCAReuseAndTLD(t *testing.T) {
 	}
 }
 
-const testCRL = "http://localhost/.well-known/devstack-ca.crl"
+const testCRL = "http://localhost/.well-known/kiln-ca.crl"
 
 func TestCRL(t *testing.T) {
 	ca := newCA(t)
@@ -137,7 +137,7 @@ func TestCRL(t *testing.T) {
 		t.Fatalf("CDP = %v", leaf.CRLDistributionPoints)
 	}
 	// A new CRL URL (the HTTP port changed) reissues.
-	if issued, _ := ca.Ensure(dir, "http://localhost:8080/.well-known/devstack-ca.crl", []Site{s}); len(issued) != 1 {
+	if issued, _ := ca.Ensure(dir, "http://localhost:8080/.well-known/kiln-ca.crl", []Site{s}); len(issued) != 1 {
 		t.Error("didn't reissue after the CRL URL changed")
 	}
 }

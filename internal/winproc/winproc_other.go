@@ -1,7 +1,7 @@
 //go:build !windows
 
 // Stubs so the rest of the code builds and unit-tests on other platforms.
-// devstack itself only runs on Windows.
+// kiln itself only runs on Windows.
 package winproc
 
 import (

@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/shim"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/shim"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // ShimStatus says whether `php` and `composer` in a new terminal run
-// devstack's shims. ok is false when this devstack has no shims folder (a
+// kiln's shims. ok is false when this kiln has no shims folder (a
 // development build).
 func ShimStatus() (s shim.PathStatus, ok bool) {
 	dir := shim.Dir()
@@ -30,12 +30,12 @@ func ShimStatus() (s shim.PathStatus, ok bool) {
 
 // FixShimPath puts the shims first on PATH: on the user PATH when nothing on
 // the system PATH is in the way, else on the system PATH, which runs
-// devstack.exe (beside the shims folder) as administrator, one UAC prompt.
+// kiln.exe (beside the shims folder) as administrator, one UAC prompt.
 // The system PATH gets an administrators-only copy (InstallSystemShims).
 func FixShimPath() error {
 	s, ok := ShimStatus()
 	if !ok {
-		return errors.New("this devstack has no shims folder")
+		return errors.New("this kiln has no shims folder")
 	}
 	if s.OK() {
 		return nil
@@ -43,7 +43,7 @@ func FixShimPath() error {
 	if !s.NeedsAdmin() {
 		return winproc.SetUserPath(func(p string) string { return shim.Prepend(p, s.Dir) })
 	}
-	exe := filepath.Join(filepath.Dir(s.Dir), "devstack.exe")
+	exe := filepath.Join(filepath.Dir(s.Dir), "kiln.exe")
 	if err := winproc.RunElevated(exe, fmt.Sprintf(`shims fix-system "%s"`, s.Dir)); err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func InstallSystemShims(src string) error {
 	return winproc.SetSystemPath(func(p string) string { return shim.Prepend(shim.Remove(p, src), dst) })
 }
 
-// RemoveSystemShims runs as administrator when devstack is uninstalled: it
+// RemoveSystemShims runs as administrator when kiln is uninstalled: it
 // takes the administrators-only copy off the system PATH and deletes it.
 func RemoveSystemShims() error {
 	dst := winproc.SystemShimDir()
@@ -177,7 +177,7 @@ func OpenTerminal(root, site string) error {
 		// A build without shims: put the site's PHP itself first.
 		path = shim.Prepend(path, strings.TrimSuffix(php.Exe, `\php.exe`))
 	}
-	env := append(winproc.Environ(path, "PHPRC", "DEVSTACK_PHP"), "PHPRC="+strings.TrimSuffix(php.INI, `\php.ini`))
-	startup := fmt.Sprintf(`Write-Host "%s: php and composer here run PHP %s, with devstack's php.ini." -ForegroundColor Cyan`, s.Name, php.Version)
+	env := append(winproc.Environ(path, "PHPRC", "KILN_PHP"), "PHPRC="+strings.TrimSuffix(php.INI, `\php.ini`))
+	startup := fmt.Sprintf(`Write-Host "%s: php and composer here run PHP %s, with kiln's php.ini." -ForegroundColor Cyan`, s.Name, php.Version)
 	return winproc.OpenTerminal(s.Dir, env, fmt.Sprintf("%s - PHP %s", s.Name, php.Version), startup)
 }

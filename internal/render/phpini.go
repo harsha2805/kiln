@@ -7,15 +7,15 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/phpini"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/phpini"
 )
 
-// Owned are the php.ini settings devstack always sets itself, after the
+// Owned are the php.ini settings kiln always sets itself, after the
 // user's php.ini, because they point into the stack's folders.
 var Owned = []string{"extension_dir", "error_log", "sys_temp_dir", "upload_tmp_dir", "session.save_path"}
 
-// defaults are devstack's development settings, written into a new php.ini.
+// defaults are kiln's development settings, written into a new php.ini.
 var defaults = [][2]string{
 	{"engine", "On"},
 	{"short_open_tag", "Off"},
@@ -51,7 +51,7 @@ var defaults = [][2]string{
 // UserINI is p's own php.ini: the file in etc-custom when it's a whole
 // php.ini, or else a new one. fresh says it isn't on disk yet.
 //
-// A new one is PHP's own php.ini-development with devstack's settings, and
+// A new one is PHP's own php.ini-development with kiln's settings, and
 // every extension in p's ext folder listed: the ones p loads (php.extensions,
 // at first) as extension=name, the rest as ;extension=name. 0.2.7's short
 // add-on file, if there is one, is merged into it.
@@ -118,13 +118,13 @@ func userHeader(p *model.PHPPool) string {
 ; Extensions: remove the ; in front of an extension=... line to turn it on, or
 ; put one there to turn it off. They're listed under "Dynamic Extensions".
 ;
-; devstack sets these itself, after this file, because they point into its
+; kiln sets these itself, after this file, because they point into its
 ; folders: ` + strings.Join(Owned, ", ") + `.
 ; [php.ini] in stack.toml applies to every PHP version and wins over this file.
 ; For one site only, put a .user.ini in that site's docroot (public\ for
 ; Laravel) instead.
 ;
-; Delete this file to start over from devstack's defaults.
+; Delete this file to start over from kiln's defaults.
 
 `
 }

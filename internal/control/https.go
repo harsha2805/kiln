@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/certs"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/certs"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // SetHTTPS turns trusted HTTPS on or off for the stack at root.
@@ -33,9 +33,9 @@ func SetHTTPS(ctx context.Context, root string, on bool) error {
 			return err
 		}
 		if _, err := certs.Untrust(); err != nil {
-			return fmt.Errorf("HTTPS is off, but the devstack certificate is still trusted: %w", err)
+			return fmt.Errorf("HTTPS is off, but the kiln certificate is still trusted: %w", err)
 		}
-		os.RemoveAll(filepath.Join(root, "data", "devstack", "certs"))
+		os.RemoveAll(filepath.Join(root, "data", "kiln", "certs"))
 		return certs.Delete()
 	}
 
@@ -92,7 +92,7 @@ func reloadIfRunning(ctx context.Context, root string) error {
 	return err
 }
 
-// HTTPSStatus is what `devstack https status`, doctor and the app show.
+// HTTPSStatus is what `kiln https status`, doctor and the app show.
 type HTTPSStatus struct {
 	On      bool   `json:"on"`      // services.https = "on"
 	Trusted bool   `json:"trusted"` // the CA is in the user's Root store

@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/control"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/control"
 )
 
 type dnsView struct {
@@ -27,7 +27,7 @@ func (s *Server) handleDNS(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	title := "Turning off .test addresses"

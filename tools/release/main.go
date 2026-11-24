@@ -1,4 +1,4 @@
-// Command release signs devstack's update feed with the offline release key
+// Command release signs kiln's update feed with the offline release key
 // (see docs/RELEASING.md).
 //
 //	go run ./tools/release keygen            create the key (once) and print the public key to pin
@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/harsha2805/devstack/internal/update"
+	"github.com/harsha2805/kiln/internal/update"
 )
 
 func main() {

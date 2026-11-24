@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/supervisor"
 )
 
 // MailpitSpec runs Mailpit: it takes mail on the SMTP port and keeps it for
@@ -48,6 +48,6 @@ func MailpitArgs(m *model.Mail) []string {
 		// Only the inbox's own address: a web page can't reach it through DNS rebinding.
 		"--allowed-hosts", strings.Join([]string{inbox, "localhost:" + strconv.Itoa(m.InboxPort)}, ","),
 		"--disable-version-check",
-		"--label", "devstack",
+		"--label", "kiln",
 	}
 }

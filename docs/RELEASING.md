@@ -1,7 +1,7 @@
-# Releasing devstack
+# Releasing kiln
 
 A release is an installer, a portable zip and a signed update feed. The installer and zip go on GitHub Releases;
-the feed goes on `https://devstack.holostack.in/latest.json`.
+the feed goes on `https://kiln.holostack.in/latest.json`.
 
 ## Once per machine
 
@@ -33,8 +33,8 @@ the release and calls the website, which serves the new version within seconds. 
 
 | File on the release | What |
 |---|---|
-| `devstack_setup_<version>.exe` | per-user installer (no admin), adds devstack to the user PATH |
-| `devstack_<version>_portable.zip` | both exes and the php/composer shims, for people who don't want an installer |
+| `kiln_setup_<version>.exe` | per-user installer (no admin), adds kiln to the user PATH |
+| `kiln_<version>_portable.zip` | both exes and the php/composer shims, for people who don't want an installer |
 | `SHA256SUMS.txt` | hashes of the two files above |
 | `latest.json` | the update feed, signed; the website copies it to `/latest.json`, where the app reads it |
 | `changelog.json` | `CHANGELOG.md` as JSON, for the website's changelog page |
@@ -53,7 +53,7 @@ tags, so no other workflow, branch or pull request can read them:
 | `RELEASE_HOOK_TOKEN` | a random token; the same value as `RELEASE_HOOK_TOKEN` in `website\.env.production` |
 
 ```powershell
-Get-Content -Raw "$env:APPDATA\devstack-release\update-signing-key.pem" | gh secret set DEVSTACK_UPDATE_KEY --env release --repo harsha2805/devstack
+Get-Content -Raw "$env:APPDATA\devstack-release\update-signing-key.pem" | gh secret set DEVSTACK_UPDATE_KEY --env release --repo harsha2805/kiln
 ```
 
 Rulesets (Settings → Rules): `main` can't be force-pushed or deleted, and only admins can create, move or delete
@@ -61,7 +61,7 @@ Rulesets (Settings → Rules): `main` can't be force-pushed or deleted, and only
 contributors' pull requests, and the default workflow token is read-only.
 
 With the key in GitHub, anyone who can push a `v*` tag or change the workflow on `main` can sign an update that
-every installed devstack accepts. Keep two-factor authentication on, and don't give others write access lightly.
+every installed kiln accepts. Keep two-factor authentication on, and don't give others write access lightly.
 To sign only on this machine again, delete the `DEVSTACK_UPDATE_KEY` secret: the workflow then stops at a draft
 and `publish-release.ps1` signs, attaches `latest.json`, publishes and calls the website itself (it reads the
 token from `website\.env.production`).
@@ -71,15 +71,15 @@ Installers live on GitHub Releases (free bandwidth, visible history); the websit
 
 ## How updates work
 
-The app reads `https://devstack.holostack.in/latest.json`:
+The app reads `https://kiln.holostack.in/latest.json`:
 
 ```json
 {
   "version": "0.2.0",
-  "url": "https://github.com/harsha2805/devstack/releases/download/v0.2.0/devstack_setup_0.2.0.exe",
+  "url": "https://github.com/harsha2805/kiln/releases/download/v0.2.0/kiln_setup_0.2.0.exe",
   "sha256": "<SHA-256 of the installer>",
   "notes": "Shown in Settings → Updates.",
-  "page": "https://devstack.holostack.in",
+  "page": "https://kiln.holostack.in",
   "signature": "<Ed25519 signature, added by tools/release>"
 }
 ```
@@ -87,14 +87,14 @@ The app reads `https://devstack.holostack.in/latest.json`:
 - It checks 30 seconds after launch and then once a day, unless "Check for updates automatically" is off.
   Settings → Updates also has "Check now".
 - Nothing installs on its own. **Update now** downloads the installer, checks its SHA-256, stops running
-  servers, starts Setup silently and quits. Setup reopens devstack, which starts the servers again.
+  servers, starts Setup silently and quits. Setup reopens kiln, which starts the servers again.
 - Portable copies open `page` instead.
 - `url` and `page` must be `https://`. The app refuses a feed without a valid signature from a key in
   `update.TrustedKeys` (`internal/update/update.go`).
 
-Setup, interactive or silent, first runs `devstack-app.exe --quit` from the old install. That closes the app,
+Setup, interactive or silent, first runs `kiln-app.exe --quit` from the old install. That closes the app,
 stops the servers and waits, so no program file is in use when it is replaced. The uninstaller does the same,
-removes the PATH entry, the sign-in entry and `%LOCALAPPDATA%\devstack`, and keeps the stack folder.
+removes the PATH entry, the sign-in entry and `%LOCALAPPDATA%\kiln`, and keeps the stack folder.
 
 ## Release signing key
 
@@ -116,11 +116,11 @@ signing**. Re-run `go run ./tools/release sign dist\release\latest.json` instead
 Build the installer with a separate settings folder and point the app at it:
 
 ```powershell
-$t = "$env:TEMP\devstack-test"
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.0.1 /DBin=..\dist "/DAppData=$t\appdata" "/O$t" installer\devstack.iss
-$env:DEVSTACK_APPDATA = "$t\appdata"
-& "$t\devstack_setup_0.0.1.exe" /SILENT "/DIR=$t\app"
+$t = "$env:TEMP\kiln-test"
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.0.1 /DBin=..\dist "/DAppData=$t\appdata" "/O$t" installer\kiln.iss
+$env:KILN_APPDATA = "$t\appdata"
+& "$t\kiln_setup_0.0.1.exe" /SILENT "/DIR=$t\app"
 ```
 
-The install still registers itself under "devstack" (uninstall entry, user PATH, sign-in entry), so uninstall it
+The install still registers itself under "kiln" (uninstall entry, user PATH, sign-in entry), so uninstall it
 afterwards from the same shell.

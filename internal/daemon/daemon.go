@@ -1,4 +1,4 @@
-// Package daemon is the long-running process behind `devstack up`. It renders
+// Package daemon is the long-running process behind `kiln up`. It renders
 // config, owns the supervisor, and serves the local API the CLI talks to.
 package daemon
 
@@ -21,18 +21,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/aiguide"
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/dns"
-	"github.com/harsha2805/devstack/internal/logfile"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/render"
-	"github.com/harsha2805/devstack/internal/services"
-	"github.com/harsha2805/devstack/internal/sites"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/supervisor"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/dns"
+	"github.com/harsha2805/kiln/internal/logfile"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/render"
+	"github.com/harsha2805/kiln/internal/services"
+	"github.com/harsha2805/kiln/internal/sites"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 type Options struct {
@@ -70,7 +70,7 @@ type Daemon struct {
 // Run blocks until ctx is cancelled or a client asks for shutdown, then stops
 // every service.
 func Run(ctx context.Context, opts Options) error {
-	dataDir := filepath.Join(opts.Root, "data", "devstack")
+	dataDir := filepath.Join(opts.Root, "data", "kiln")
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		return err
 	}
@@ -85,14 +85,14 @@ func Run(ctx context.Context, opts Options) error {
 			break
 		}
 		if i == 20 {
-			return fmt.Errorf("devstack is already running for %s", opts.Root)
+			return fmt.Errorf("kiln is already running for %s", opts.Root)
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
 	defer lock.Close()
 	appconf.Trust(opts.Root) // a started stack is trusted (appconf.Trusted); best effort
 
-	lw, err := logfile.Open(filepath.Join(opts.Root, "logs", "devstack.log"))
+	lw, err := logfile.Open(filepath.Join(opts.Root, "logs", "kiln.log"))
 	if err != nil {
 		return err
 	}
@@ -384,7 +384,7 @@ func randomHex(n int) string {
 }
 
 // logWarnings writes the warnings in now that weren't in before to
-// devstack.log, so a reload doesn't repeat ones already logged.
+// kiln.log, so a reload doesn't repeat ones already logged.
 func (d *Daemon) logWarnings(before, now []string) {
 	for _, w := range now {
 		if !slices.Contains(before, w) {

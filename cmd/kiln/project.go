@@ -8,9 +8,9 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // cmdProject serves folders outside www: add, remove and list [projects].
@@ -66,7 +66,7 @@ func cmdProject(ctx context.Context, e *env, args []string) error {
 		}
 		projects := stack.Projects(cfg)
 		if len(projects) == 0 {
-			fmt.Fprintln(e.stdout, "No projects outside www. Add one with `devstack project add <folder>`.")
+			fmt.Fprintln(e.stdout, "No projects outside www. Add one with `kiln project add <folder>`.")
 			return nil
 		}
 		tw := tabwriter.NewWriter(e.stdout, 0, 0, 3, ' ', 0)

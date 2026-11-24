@@ -26,10 +26,10 @@ func testKey(t *testing.T) (ed25519.PrivateKey, []string) {
 
 var sample = Info{
 	Version: "0.2.0",
-	URL:     "https://devstack.holostack.in/devstack_setup_0.2.0.exe",
+	URL:     "https://kiln.holostack.in/kiln_setup_0.2.0.exe",
 	SHA256:  strings.Repeat("ab", 32),
 	Notes:   "Folder picker.\nLive theme switch.",
-	Page:    "https://devstack.holostack.in",
+	Page:    "https://kiln.holostack.in",
 }
 
 func TestSignParse(t *testing.T) {
@@ -71,7 +71,7 @@ func TestParseRejects(t *testing.T) {
 		return b
 	}
 	httpURL := sample
-	httpURL.URL = "http://devstack.holostack.in/setup.exe"
+	httpURL.URL = "http://kiln.holostack.in/setup.exe"
 	badHash := sample
 	badHash.SHA256 = "abc"
 	badVersion := sample

@@ -7,17 +7,17 @@ import (
 	"net"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/dns"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/dns"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // SetDNS turns <site>.<tld> addresses on or off for the stack at root.
 //
 // On: the Windows rule first (one administrator prompt), so saying no changes
 // nothing; then services.dns = "on" and a reload. Off: services.dns = "off"
-// and a reload first, so devstack stops answering even if the prompt to
+// and a reload first, so kiln stops answering even if the prompt to
 // remove the rule is declined.
 func SetDNS(ctx context.Context, root string, on bool) error {
 	cfg, err := config.Load(root)
@@ -44,22 +44,22 @@ func SetDNS(ctx context.Context, root string, on bool) error {
 	}
 	if !on {
 		if err := dns.SetRule(false, cfg.TLD); err != nil {
-			return fmt.Errorf("devstack no longer answers *.%s, but the Windows rule is still there: %w", cfg.TLD, err)
+			return fmt.Errorf("kiln no longer answers *.%s, but the Windows rule is still there: %w", cfg.TLD, err)
 		}
 	}
 	return nil
 }
 
-// DNSStatus is what `devstack dns status`, doctor and the app show.
+// DNSStatus is what `kiln dns status`, doctor and the app show.
 type DNSStatus struct {
 	TLD     string `json:"tld"`
 	On      bool   `json:"on"`      // services.dns = "on"
-	Rule    bool   `json:"rule"`    // Windows sends *.tld lookups to devstack
+	Rule    bool   `json:"rule"`    // Windows sends *.tld lookups to kiln
 	Answers bool   `json:"answers"` // a lookup through Windows resolved (servers running)
 }
 
 // CheckDNS reports the setting, the rule and, when probe is set, whether a
-// lookup through Windows actually reaches devstack.
+// lookup through Windows actually reaches kiln.
 func CheckDNS(ctx context.Context, root string, probe bool) (DNSStatus, error) {
 	cfg, err := config.Load(root)
 	if err != nil {
@@ -74,7 +74,7 @@ func DNSStatusOf(ctx context.Context, cfg config.Stack, probe bool) DNSStatus {
 	if probe && s.On && s.Rule {
 		ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		defer cancel()
-		addrs, err := net.DefaultResolver.LookupHost(ctx, "devstack-check."+cfg.TLD)
+		addrs, err := net.DefaultResolver.LookupHost(ctx, "kiln-check."+cfg.TLD)
 		s.Answers = err == nil && len(addrs) > 0 && (addrs[0] == "127.0.0.1" || addrs[0] == "::1")
 	}
 	return s

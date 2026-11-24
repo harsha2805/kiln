@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
 )
 
 func phpBuild(t *testing.T, version discover.Version, files ...string) discover.Build {
@@ -27,7 +27,7 @@ func TestExtensionFile(t *testing.T) {
 		"curl":                  "curl",
 		"sqlsrv":                "sqlsrv_85_nts_x64", // Microsoft's build for this version
 		"sqlsrv_83_nts_x64":     "sqlsrv_85_nts_x64", // listed for 8.3, found for 8.5
-		"pdo_sqlsrv_83_nts_x64": "pdo_sqlsrv",        // devstack's download
+		"pdo_sqlsrv_83_nts_x64": "pdo_sqlsrv",        // kiln's download
 		"pdo_sqlsrv":            "pdo_sqlsrv",
 	} {
 		if got, ok := ExtensionFile(php85, name); !ok || got != want {

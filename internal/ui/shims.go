@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/shim"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/shim"
 )
 
 // shimsView is whether php and composer in terminals run each site's PHP.
@@ -30,7 +30,7 @@ func (s *Server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	if err := control.OpenTerminal(root, req.Site); err != nil {
@@ -40,10 +40,10 @@ func (s *Server) handleTerminal(w http.ResponseWriter, r *http.Request) {
 	reply(w, nil)
 }
 
-// handleShimsFix puts devstack's php and composer first on PATH. It runs as a
+// handleShimsFix puts kiln's php and composer first on PATH. It runs as a
 // job because a PHP on the system PATH means an administrator prompt.
 func (s *Server) handleShimsFix(w http.ResponseWriter, r *http.Request) {
-	s.startJob(w, "Putting devstack's php first on PATH", func(ctx context.Context, j *Job) error {
+	s.startJob(w, "Putting kiln's php first on PATH", func(ctx context.Context, j *Job) error {
 		label := "Updating your PATH"
 		if st, ok := control.ShimStatus(); ok && st.NeedsAdmin() {
 			label = "Waiting for administrator approval"

@@ -13,13 +13,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/logfile"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/render"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/supervisor"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/logfile"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/render"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // Prepare loads the stack, checks its ports, and renders etc/. It runs in the
@@ -39,7 +39,7 @@ func Prepare(ctx context.Context, root string) (*model.Stack, render.Result, err
 }
 
 // Spawn starts `<exe> --root <root> daemon` in the background and waits until
-// its API answers. exe must be a devstack binary that understands "daemon".
+// its API answers. exe must be a kiln binary that understands "daemon".
 func Spawn(ctx context.Context, root, exe string) (*api.Client, error) {
 	if exe == "" {
 		var err error
@@ -51,7 +51,7 @@ func Spawn(ctx context.Context, root, exe string) (*api.Client, error) {
 		return nil, err
 	}
 	// Anything the daemon prints before its own log is open lands here.
-	out, err := os.OpenFile(filepath.Join(root, "logs", "devstack-daemon.out"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	out, err := os.OpenFile(filepath.Join(root, "logs", "kiln-daemon.out"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func Spawn(ctx context.Context, root, exe string) (*api.Client, error) {
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
-	return nil, errors.New("daemon did not come up in 15s; see logs\\devstack.log")
+	return nil, errors.New("daemon did not come up in 15s; see logs\\kiln.log")
 }
 
 // Follow polls the daemon until startup finishes, calling onSettled once per
@@ -148,7 +148,7 @@ func Down(ctx context.Context, root string, tick func()) error {
 	deadline := time.Now().Add(3 * time.Minute)
 	for winproc.Alive(c.State.PID) {
 		if time.Now().After(deadline) {
-			return fmt.Errorf("daemon pid %d still running after 3m; see logs\\devstack.log", c.State.PID)
+			return fmt.Errorf("daemon pid %d still running after 3m; see logs\\kiln.log", c.State.PID)
 		}
 		if tick != nil {
 			tick()
@@ -163,9 +163,9 @@ func Down(ctx context.Context, root string, tick func()) error {
 }
 
 func daemonDied(root string) error {
-	tail := logfile.Tail(filepath.Join(root, "logs", "devstack.log"), 8)
+	tail := logfile.Tail(filepath.Join(root, "logs", "kiln.log"), 8)
 	if tail == "" {
-		tail = logfile.Tail(filepath.Join(root, "logs", "devstack-daemon.out"), 8)
+		tail = logfile.Tail(filepath.Join(root, "logs", "kiln-daemon.out"), 8)
 	}
 	return fmt.Errorf("daemon exited during startup:\n  %s", strings.ReplaceAll(strings.TrimRight(tail, "\r\n"), "\n", "\n  "))
 }

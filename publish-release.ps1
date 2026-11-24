@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Releases devstack <version>: tags the pushed commit, waits for GitHub to
+  Releases kiln <version>: tags the pushed commit, waits for GitHub to
   build it, and makes sure it ends published, with the website told.
 
 .DESCRIPTION
@@ -75,8 +75,8 @@ if ($state -eq 'published') {
 $out = "dist\release"
 New-Item -ItemType Directory -Force $out | Out-Null
 Move-OldReleaseFiles $out $Version
-$setup = "devstack_setup_$Version.exe"
-$zip = "devstack_${Version}_portable.zip"
+$setup = "kiln_setup_$Version.exe"
+$zip = "kiln_${Version}_portable.zip"
 foreach ($f in $setup, $zip, "SHA256SUMS.txt", "latest.json") { Remove-Item "$out\$f" -ErrorAction SilentlyContinue }
 cmd /c "gh release download $tag --repo $ReleaseRepo --dir $out --pattern $setup --pattern $zip --pattern SHA256SUMS.txt 2>&1"
 if ($LASTEXITCODE) { throw "Downloading the draft's files failed" }

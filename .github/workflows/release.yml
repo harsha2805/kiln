@@ -102,7 +102,7 @@ jobs:
         run: |
           . .\release-lib.ps1
           $tag = $env:GITHUB_REF_NAME
-          $files = "dist\release\devstack_setup_$env:VERSION.exe", "dist\release\devstack_$($env:VERSION)_portable.zip",
+          $files = "dist\release\kiln_setup_$env:VERSION.exe", "dist\release\kiln_$($env:VERSION)_portable.zip",
                    "dist\release\SHA256SUMS.txt", "dist\release\changelog.json"
           if ($env:SIGN -eq 'true') { $files += "dist\release\latest.json" }
           Get-ReleaseBody $env:VERSION | Set-Content notes.md -Encoding utf8
@@ -111,7 +111,7 @@ jobs:
             # A re-run: replace the files of the release that is already there.
             gh release upload $tag @files --clobber
           } else {
-            gh release create $tag @files --draft --verify-tag --title "devstack $env:VERSION" --notes-file notes.md
+            gh release create $tag @files --draft --verify-tag --title "kiln $env:VERSION" --notes-file notes.md
           }
           if ($LASTEXITCODE) { throw "gh failed" }
           if ($env:SIGN -eq 'true') {

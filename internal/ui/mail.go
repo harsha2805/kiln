@@ -9,10 +9,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // mailView is Mailpit on the Mail page and in the sidebar.
@@ -34,7 +34,7 @@ type siteMailView struct {
 	Mailer string `json:"mailer,omitempty"` // MAIL_MAILER
 	Host   string `json:"host,omitempty"`
 	Port   string `json:"port,omitempty"`
-	// Ours: the .env already sends to devstack's Mailpit.
+	// Ours: the .env already sends to kiln's Mailpit.
 	Ours bool `json:"ours"`
 }
 
@@ -151,7 +151,7 @@ func (s *Server) handleMail(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	if err := control.SetMail(r.Context(), root, req.On); err != nil {

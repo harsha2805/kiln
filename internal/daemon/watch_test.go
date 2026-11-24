@@ -3,7 +3,7 @@ package daemon
 import (
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/sites"
+	"github.com/harsha2805/kiln/internal/sites"
 )
 
 func TestSettler(t *testing.T) {

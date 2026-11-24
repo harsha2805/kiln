@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // cmdDNS turns <site>.<tld> addresses on or off, or reports their state.
@@ -19,14 +19,14 @@ func cmdDNS(ctx context.Context, e *env, args []string) error {
 	}
 	switch args[0] {
 	case "on":
-		fmt.Fprintln(e.stdout, "Windows will ask for administrator approval once, to send only *.test lookups to devstack.")
+		fmt.Fprintln(e.stdout, "Windows will ask for administrator approval once, to send only *.test lookups to kiln.")
 		if err := control.SetDNS(ctx, root, true); err != nil {
 			return err
 		}
 		s, _ := control.CheckDNS(ctx, root, true)
 		fmt.Fprintf(e.stdout, "On. Sites now answer at <name>.%s in every program", s.TLD)
 		if !s.Answers {
-			fmt.Fprint(e.stdout, " (while the servers run: start them with `devstack up`)")
+			fmt.Fprint(e.stdout, " (while the servers run: start them with `kiln up`)")
 		}
 		fmt.Fprintln(e.stdout, ".")
 		if l, err := stack.Load(ctx, root); err == nil && l.Stack != nil {
@@ -50,9 +50,9 @@ func cmdDNS(ctx context.Context, e *env, args []string) error {
 		}
 		switch {
 		case s.On && !s.Rule:
-			fmt.Fprintln(e.stdout, "\nThe Windows rule is missing. Run `devstack dns on` to add it again.")
+			fmt.Fprintln(e.stdout, "\nThe Windows rule is missing. Run `kiln dns on` to add it again.")
 		case !s.On && s.Rule:
-			fmt.Fprintln(e.stdout, "\nThe Windows rule is left over. Run `devstack dns off` to remove it.")
+			fmt.Fprintln(e.stdout, "\nThe Windows rule is left over. Run `kiln dns off` to remove it.")
 		}
 	}
 	return nil

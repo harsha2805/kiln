@@ -5,14 +5,14 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/harsha2805/devstack/internal/control"
+	"github.com/harsha2805/kiln/internal/control"
 )
 
 // handlePHPINI returns a PHP version's php.ini for the settings editor.
 func (s *Server) handlePHPINI(w http.ResponseWriter, r *http.Request) {
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	v, err := control.ReadPHPSettings(r.Context(), root, r.URL.Query().Get("php"))
@@ -37,7 +37,7 @@ func (s *Server) handlePHPINISave(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	rev, err := control.SavePHPSettings(r.Context(), root, req.PHP, req.PHPChange)

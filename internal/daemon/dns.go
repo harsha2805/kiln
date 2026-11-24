@@ -1,8 +1,8 @@
 package daemon
 
 import (
-	"github.com/harsha2805/devstack/internal/dns"
-	"github.com/harsha2805/devstack/internal/model"
+	"github.com/harsha2805/kiln/internal/dns"
+	"github.com/harsha2805/kiln/internal/model"
 )
 
 // applyDNS starts, retunes or stops the *.<tld> responder to match st, and
@@ -29,7 +29,7 @@ func (d *Daemon) applyDNS(st *model.Stack) {
 	}
 	if !dns.RuleInstalled(st.TLD) {
 		st.Warnings = append(st.Warnings, "dns: services.dns is on, but Windows doesn't send *."+st.TLD+
-			" lookups to devstack; turn .test addresses on again in the app (or run `devstack dns on`)")
+			" lookups to kiln; turn .test addresses on again in the app (or run `kiln dns on`)")
 	}
 }
 

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/discover"
+	"github.com/harsha2805/kiln/internal/discover"
 )
 
 func makeZip(t *testing.T, files map[string]string) []byte {

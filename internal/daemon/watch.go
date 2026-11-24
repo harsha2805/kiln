@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/sites"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/sites"
 )
 
 // watchInterval is how often www and the listed projects are rescanned. Polling a scan, rather than
 // file notifications, sees exactly what decides the config (folders,
-// .devstack.toml, docroot candidates, index.php) and ignores churn inside
+// .kiln.toml, docroot candidates, index.php) and ignores churn inside
 // projects such as vendor/ or node_modules/.
 var watchInterval = 1500 * time.Millisecond
 
@@ -24,7 +24,7 @@ const guideEvery = 20
 
 // watchSites reloads when sites change: a folder in www added, removed or
 // renamed, a project folder appearing or going (a drive plugged in or out), a
-// .devstack.toml edited, a public/ folder or index.php appearing; and when a
+// .kiln.toml edited, a public/ folder or index.php appearing; and when a
 // PHP version's etc-custom php.ini is saved. stack.toml is not watched; it
 // still takes an explicit reload.
 func (d *Daemon) watchSites(ctx context.Context) {

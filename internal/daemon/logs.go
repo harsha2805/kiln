@@ -5,14 +5,14 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/harsha2805/devstack/internal/logfile"
-	"github.com/harsha2805/devstack/internal/model"
+	"github.com/harsha2805/kiln/internal/logfile"
+	"github.com/harsha2805/kiln/internal/model"
 )
 
 // rotateLogs moves the logs nginx and PHP write themselves (site access logs,
 // nginx-error.log, php-X.Y-error.log) to .1 once they pass the size the
 // supervisor rotates its own logs at. It runs before the servers start, while
-// nothing has the files open; the logs devstack writes rotate as they grow.
+// nothing has the files open; the logs kiln writes rotate as they grow.
 func rotateLogs(st *model.Stack, l *log.Logger) {
 	paths := []string{filepath.Join(st.Logs, "nginx-error.log")}
 	for _, p := range st.PHP {

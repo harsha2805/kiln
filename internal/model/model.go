@@ -16,10 +16,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/phpini"
-	"github.com/harsha2805/devstack/internal/sites"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/phpini"
+	"github.com/harsha2805/kiln/internal/sites"
 )
 
 type Stack struct {
@@ -35,7 +35,7 @@ type Stack struct {
 	DNS      bool // services.dns: *.<TLD> resolves for every program, so URLs use it
 	HTTPPort int
 	// HTTPS is services.https: every site is also served on HTTPSPort with a
-	// certificate from devstack's local CA (package certs), kept in CertDir.
+	// certificate from kiln's local CA (package certs), kept in CertDir.
 	HTTPS     bool
 	HTTPSPort int
 	CertDir   string
@@ -71,7 +71,7 @@ type PHPPool struct {
 	ExtDir      string
 	Extensions  []string // what php.ini loads: requested names resolved to the DLLs in ExtDir (see ExtensionFile)
 	Missing     []string // requested, but no DLL in ExtDir
-	TS          bool     // a thread-safe build; devstack's own are NTS
+	TS          bool     // a thread-safe build; kiln's own are NTS
 	Opcache     bool
 	MaxRequests int
 	INI         map[string]string
@@ -103,7 +103,7 @@ type PhpMyAdmin struct {
 	Build discover.Build
 	// Config is the generated config.inc.php; the one in Build.Dir only loads it.
 	Config string
-	// Secrets is devstack's secrets file, read on each request for the MySQL root password.
+	// Secrets is kiln's secrets file, read on each request for the MySQL root password.
 	Secrets string
 	TempDir string
 }
@@ -120,7 +120,7 @@ type Site struct {
 	KeyFile   string
 }
 
-// URL is the site's address: <slug>.<tld> when devstack's DNS is on, else
+// URL is the site's address: <slug>.<tld> when kiln's DNS is on, else
 // <slug>.localhost, which browsers resolve with no setup; https when HTTPS is on.
 func (s Stack) URL(site Site) string {
 	host := site.Slug + ".localhost"
@@ -174,7 +174,7 @@ func Resolve(cfg config.Stack, found discover.Result, siteList []sites.Site, sit
 		DNS:       cfg.Services.DNS == "on",
 		HTTPS:     cfg.Services.HTTPS == "on",
 		HTTPSPort: cfg.Ports.HTTPS,
-		CertDir:   filepath.Join(cfg.Root, "data", "devstack", "certs"),
+		CertDir:   filepath.Join(cfg.Root, "data", "kiln", "certs"),
 		HTTPPort:  cfg.Ports.HTTP,
 		IPv6:      ipv6Loopback(),
 		Warnings:  append([]string(nil), siteWarns...),
@@ -281,7 +281,7 @@ func resolvePhpMyAdmin(cfg config.Stack, st *Stack, found discover.Result) *PhpM
 	}
 	_, isProject := cfg.Projects[PhpMyAdminSlug]
 	if taken || isProject {
-		st.Warnings = append(st.Warnings, "phpmyadmin: a site is already called \"phpmyadmin\", so devstack's phpMyAdmin isn't served")
+		st.Warnings = append(st.Warnings, "phpmyadmin: a site is already called \"phpmyadmin\", so kiln's phpMyAdmin isn't served")
 		return nil
 	}
 	site := Site{
@@ -298,7 +298,7 @@ func resolvePhpMyAdmin(cfg config.Stack, st *Stack, found discover.Result) *PhpM
 	return &PhpMyAdmin{
 		Site: site, Build: b,
 		Config:  filepath.Join(st.Etc, "phpmyadmin", "config.inc.php"),
-		Secrets: filepath.Join(st.Data, "devstack", "secrets.toml"),
+		Secrets: filepath.Join(st.Data, "kiln", "secrets.toml"),
 		TempDir: filepath.Join(st.Tmp, "phpmyadmin"),
 	}
 }
@@ -322,7 +322,7 @@ func newPool(cfg config.Stack, st *Stack, b discover.Build) *PHPPool {
 	p.TS = ThreadSafe(b)
 	// The version's own php.ini decides its extensions. Until it exists (or
 	// while it's 0.2.7's short add-on file), php.extensions does, and the
-	// php.ini devstack creates from it starts with the same ones.
+	// php.ini kiln creates from it starts with the same ones.
 	want := cfg.PHP.Extensions
 	if text := UserINI(p); phpini.Full(text) {
 		want = phpini.Extensions(text)
@@ -441,7 +441,7 @@ func ExtensionBase(name string) string {
 // entry, and returns the name php.ini loads it by. php.extensions is shared by
 // every PHP version, but Microsoft's SQL Server DLLs are built per version
 // (php_sqlsrv_83_nts_x64.dll), so "sqlsrv" and "sqlsrv_83_nts_x64" both find
-// php_sqlsrv.dll (devstack's download) or php_sqlsrv_<b's version>_nts_x64.dll.
+// php_sqlsrv.dll (kiln's download) or php_sqlsrv_<b's version>_nts_x64.dll.
 func ExtensionFile(b discover.Build, name string) (string, bool) {
 	base := ExtensionBase(name)
 	flavor := "nts"

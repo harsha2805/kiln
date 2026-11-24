@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/config"
+	"github.com/harsha2805/kiln/internal/config"
 )
 
 // Site is one project folder.
@@ -19,7 +19,7 @@ type Site struct {
 	Slug     string // DNS label: lowercase, [a-z0-9-]
 	Dir      string // absolute project folder
 	Docroot  string // absolute folder served by the web server
-	PHP      string // version constraint from .devstack.toml, "" = stack default
+	PHP      string // version constraint from .kiln.toml, "" = stack default
 	Aliases  []string
 	HasIndex bool // docroot has index.php, so unknown paths go to the front controller
 	Project  bool // listed in stack.toml's [projects] rather than found in www
@@ -32,14 +32,14 @@ type Project struct {
 	Dir  string // absolute folder
 }
 
-// DocrootCandidates are tried in order when .devstack.toml sets no docroot.
+// DocrootCandidates are tried in order when .kiln.toml sets no docroot.
 var DocrootCandidates = []string{"public", "web", "public_html"}
 
 // Scan lists every listed project and every site under www. Folders in www
 // starting with "." or "_" are skipped. A project's name is reserved before www
 // is read, so a new folder in www never takes a project's address; a folder that
 // is both listed and in www (linked in with mklink /J) is served once, as the
-// project. Problems with one site (bad .devstack.toml, a project folder that is
+// project. Problems with one site (bad .kiln.toml, a project folder that is
 // gone) are returned as warnings, and the rest are still served.
 func Scan(www string, projects []Project) ([]Site, []string, error) {
 	entries, err := os.ReadDir(www)
@@ -99,7 +99,7 @@ func Scan(www string, projects []Project) ([]Site, []string, error) {
 	return out, warns, nil
 }
 
-// load reads one site's folder: its .devstack.toml, docroot and front controller.
+// load reads one site's folder: its .kiln.toml, docroot and front controller.
 func load(name, slug, dir string) (Site, []string) {
 	var warns []string
 	s := Site{Name: name, Slug: slug, Dir: dir}

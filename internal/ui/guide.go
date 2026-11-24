@@ -6,9 +6,9 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/harsha2805/devstack/internal/aiguide"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // handleSiteGuide adds or removes a site's AI guide (see package aiguide).

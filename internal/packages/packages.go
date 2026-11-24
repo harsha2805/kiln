@@ -22,8 +22,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/shim"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/shim"
 )
 
 // Entry is one downloadable build.
@@ -69,7 +69,7 @@ type Catalog struct {
 	Composer   *Composer   `json:"composer,omitempty"`
 }
 
-// Composer is the composer.phar devstack's composer command runs.
+// Composer is the composer.phar kiln's composer command runs.
 type Composer struct {
 	Version string `json:"version"`
 	URL     string `json:"url"`
@@ -212,7 +212,7 @@ func (c Catalog) FindExtension(name, php string) (Extension, error) {
 		}
 	}
 	if !known {
-		return Extension{}, fmt.Errorf("devstack can't install the %s extension (it can install: %s)", name, strings.Join(c.ExtensionNames(), ", "))
+		return Extension{}, fmt.Errorf("kiln can't install the %s extension (it can install: %s)", name, strings.Join(c.ExtensionNames(), ", "))
 	}
 	return Extension{}, fmt.Errorf("no %s build for PHP %s", name, php)
 }
@@ -225,8 +225,8 @@ func Dir(binRoot string, kind discover.Kind, version string) string {
 // Progress reports bytes downloaded so far out of total (0 if unknown).
 type Progress func(done, total int64)
 
-// UserAgent identifies devstack to download servers (some reject Go's default).
-var UserAgent = "devstack"
+// UserAgent identifies kiln to download servers (some reject Go's default).
+var UserAgent = "kiln"
 
 var client = &http.Client{Timeout: 0} // large downloads; cancellation comes from ctx
 

@@ -1,8 +1,8 @@
 // Command php-shim is installed twice in <app>\shims, as php.exe and as
 // composer.exe, first on PATH. It runs the PHP of the site the current folder
-// belongs to, with the php.ini devstack generates for it, so `php artisan`,
+// belongs to, with the php.ini kiln generates for it, so `php artisan`,
 // `composer install` and the like match what the site is served with. As
-// composer.exe it runs devstack's pinned composer.phar with that PHP,
+// composer.exe it runs kiln's pinned composer.phar with that PHP,
 // downloading it the first time. See package shim.
 package main
 
@@ -16,17 +16,17 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/shim"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/shim"
 )
 
-// version is set at build time, like devstack's.
+// version is set at build time, like kiln's.
 var version = "dev"
 
 func main() {
 	code, err := run()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "devstack:", err)
+		fmt.Fprintln(os.Stderr, "kiln:", err)
 	}
 	os.Exit(code)
 }
@@ -38,15 +38,15 @@ func run() (int, error) {
 		return 1, err
 	}
 	settings, _ := appconf.Load()
-	root := shim.FindRoot(cwd, os.Getenv("DEVSTACK_ROOT"), settings.Root, appconf.Trusted)
+	root := shim.FindRoot(cwd, os.Getenv("KILN_ROOT"), settings.Root, appconf.Trusted)
 	if root == "" {
-		return 1, errors.New("no stack is set up yet; open the devstack app first")
+		return 1, errors.New("no stack is set up yet; open the kiln app first")
 	}
 	m, err := shim.Load(root)
 	if err != nil {
 		return 1, err
 	}
-	php, _, err := m.Pick(cwd, os.Getenv("DEVSTACK_PHP"))
+	php, _, err := m.Pick(cwd, os.Getenv("KILN_PHP"))
 	if err != nil {
 		return 1, err
 	}
@@ -79,19 +79,19 @@ func run() (int, error) {
 	return 0, nil
 }
 
-// composerPhar is devstack's composer.phar. The first time Composer is used,
-// devstack.exe downloads and verifies it (`pkg composer`): the shim itself
+// composerPhar is kiln's composer.phar. The first time Composer is used,
+// kiln.exe downloads and verifies it (`pkg composer`): the shim itself
 // doesn't link the downloader, since every php command starts it.
 func composerPhar(root string) (string, error) {
 	bin := filepath.Join(root, "bin")
 	if p, ok := shim.FindComposer(bin); ok {
 		return p, nil
 	}
-	devstack, err := devstackExe()
+	kiln, err := kilnExe()
 	if err != nil {
 		return "", err
 	}
-	cmd := exec.Command(devstack, "--root", root, "pkg", "composer")
+	cmd := exec.Command(kiln, "--root", root, "pkg", "composer")
 	cmd.Stdout, cmd.Stderr = io.Discard, os.Stderr // it prints its progress to stderr
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("installing Composer: %w", err)
@@ -99,23 +99,23 @@ func composerPhar(root string) (string, error) {
 	if p, ok := shim.FindComposer(bin); ok {
 		return p, nil
 	}
-	return "", errors.New("Composer didn't install; run `devstack pkg composer` to see why")
+	return "", errors.New("Composer didn't install; run `kiln pkg composer` to see why")
 }
 
-// devstackExe is the devstack.exe of this shim's installation (the shims
+// kilnExe is the kiln.exe of this shim's installation (the shims
 // folder's parent), else the one on PATH: the administrators-only copy of the
-// shims in Program Files has no devstack.exe beside it.
-func devstackExe() (string, error) {
+// shims in Program Files has no kiln.exe beside it.
+func kilnExe() (string, error) {
 	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(filepath.Dir(exe)), "devstack.exe")
+		p := filepath.Join(filepath.Dir(filepath.Dir(exe)), "kiln.exe")
 		if _, err := os.Stat(p); err == nil {
 			return p, nil
 		}
 	}
-	if p, err := exec.LookPath("devstack.exe"); err == nil {
+	if p, err := exec.LookPath("kiln.exe"); err == nil {
 		return p, nil
 	}
-	return "", errors.New("can't find devstack.exe to install Composer; reinstall devstack")
+	return "", errors.New("can't find kiln.exe to install Composer; reinstall kiln")
 }
 
 // setEnv replaces or adds key in a Windows environment, where names ignore case.

@@ -10,10 +10,10 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
-// window owns the dashboard window. Closing it only hides devstack to the
+// window owns the dashboard window. Closing it only hides kiln to the
 // tray; Show opens a new one or brings the existing one forward.
 type window struct {
 	url     string
@@ -31,11 +31,11 @@ const (
 )
 
 var (
-	user32               = windows.NewLazySystemDLL("user32.dll")
-	procShowWindow       = user32.NewProc("ShowWindow")
-	procSetForeground    = user32.NewProc("SetForegroundWindow")
-	procIsIconic         = user32.NewProc("IsIconic")
-	procGetDpiForSystem  = user32.NewProc("GetDpiForSystem")
+	user32              = windows.NewLazySystemDLL("user32.dll")
+	procShowWindow      = user32.NewProc("ShowWindow")
+	procSetForeground   = user32.NewProc("SetForegroundWindow")
+	procIsIconic        = user32.NewProc("IsIconic")
+	procGetDpiForSystem = user32.NewProc("GetDpiForSystem")
 )
 
 // Handle is the open window, 0 when it's closed or a browser shows the dashboard.
@@ -76,7 +76,7 @@ func (w *window) Show() {
 			DataPath:  w.dataDir,
 			AutoFocus: true,
 			WindowOptions: webview2.WindowOptions{
-				Title:  "devstack",
+				Title:  "kiln",
 				Width:  uint(winW * scale),
 				Height: uint(winH * scale),
 				IconId: 1,

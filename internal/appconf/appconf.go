@@ -1,4 +1,4 @@
-// Package appconf holds per-user app settings in %LOCALAPPDATA%\devstack:
+// Package appconf holds per-user app settings in %LOCALAPPDATA%\kiln:
 // which stack root the app manages, and app preferences. stack.toml stays
 // the source of truth for the stack itself.
 package appconf
@@ -15,7 +15,7 @@ type Settings struct {
 	Root string `json:"root"`
 	// StartServers starts the stack whenever the app starts.
 	StartServers bool `json:"start_servers"`
-	// CheckUpdates checks devstack.holostack.in for a newer release once a day.
+	// CheckUpdates checks kiln.holostack.in for a newer release once a day.
 	CheckUpdates bool `json:"check_updates"`
 	// ResumeServers restarts the stack once after an in-app update stopped it.
 	ResumeServers bool `json:"resume_servers,omitempty"`
@@ -26,16 +26,16 @@ type Settings struct {
 	SkipPasswordCheck bool `json:"skip_password_check,omitempty"`
 }
 
-// Dir is %LOCALAPPDATA%\devstack, or DEVSTACK_APPDATA when set (tests, previews).
+// Dir is %LOCALAPPDATA%\kiln, or KILN_APPDATA when set (tests, previews).
 func Dir() (string, error) {
-	if d := os.Getenv("DEVSTACK_APPDATA"); d != "" {
+	if d := os.Getenv("KILN_APPDATA"); d != "" {
 		return d, nil
 	}
 	base, err := os.UserCacheDir() // %LOCALAPPDATA% on Windows
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(base, "devstack"), nil
+	return filepath.Join(base, "kiln"), nil
 }
 
 func path() (string, error) {

@@ -1,9 +1,21 @@
 # Changelog
 
-All notable changes to devstack are documented here.
+All notable changes to kiln (called devstack up to 1.4.2) are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions use SemVer.
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
+
+## [2.0.0]
+
+### Changed
+- **devstack is now kiln.** The app is `kiln-app.exe`, the command is `kiln` (`kiln init`, `kiln reload`, …) and
+  the website is [kiln.holostack.in](https://kiln.holostack.in). New installs go in `C:\kiln`.
+- **Per-site settings live in `.kiln.toml`**, and the AI guide in `.kiln/ai-guide.md`. Rename a site's
+  `.devstack.toml` to keep its settings; kiln doesn't read the old name.
+- **Environment variables start with `KILN_`**: `KILN_ROOT`, `KILN_PHP` and the others replace `DEVSTACK_*`.
+- **kiln installs next to devstack, not over it.** Uninstall devstack first; it keeps your stack folder, sites
+  and databases. To use that folder with kiln, rename its `data\devstack` folder to `data\kiln` (it holds the
+  MySQL password). kiln has its own certificate authority, so Windows asks once to trust it.
 
 ## [1.4.2] — 2026-11-12
 

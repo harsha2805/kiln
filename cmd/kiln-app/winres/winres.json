@@ -8,10 +8,10 @@
     "#1": {
       "0409": {
         "identity": {
-          "name": "devstack.app",
+          "name": "kiln.app",
           "version": "0.1.0.0"
         },
-        "description": "devstack",
+        "description": "kiln",
         "minimum-os": "win10",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -38,11 +38,11 @@
         },
         "info": {
           "0409": {
-            "FileDescription": "devstack (tray app and dashboard)",
+            "FileDescription": "kiln (tray app and dashboard)",
             "FileVersion": "0.1.0",
-            "InternalName": "devstack-app",
-            "OriginalFilename": "devstack-app.exe",
-            "ProductName": "devstack",
+            "InternalName": "kiln-app",
+            "OriginalFilename": "kiln-app.exe",
+            "ProductName": "kiln",
             "ProductVersion": "0.1.0",
             "CompanyName": "HoloStack",
             "LegalCopyright": "Copyright (c) 2026 Harsha (HoloStack). Apache License 2.0."

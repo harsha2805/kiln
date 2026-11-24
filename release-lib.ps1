@@ -5,8 +5,8 @@
   build and the CI build package the same way.
 #>
 
-$ReleaseRepo = "harsha2805/devstack"
-$ReleaseSite = "https://devstack.holostack.in"
+$ReleaseRepo = "harsha2805/kiln"
+$ReleaseSite = "https://kiln.holostack.in"
 
 # The "## [x.y.z]" section of CHANGELOG.md, without its heading.
 function Get-ChangelogSection([string]$Version) {
@@ -31,7 +31,7 @@ $(Get-ChangelogSection $Version)
 
 ---
 
-**Install:** download ``devstack_setup_$Version.exe`` below and run it. It installs for your account, with no administrator prompt.
+**Install:** download ``kiln_setup_$Version.exe`` below and run it. It installs for your account, with no administrator prompt.
 **Verify:** the SHA-256 of each file is in ``SHA256SUMS.txt``.
 **Not code-signed:** if Windows says "Windows protected your PC", choose More info, then Run anyway.
 "@
@@ -45,16 +45,16 @@ function Find-Iscc {
     $iscc
 }
 
-# Builds dist\release\devstack_setup_<version>.exe from the exes in $Bin.
+# Builds dist\release\kiln_setup_<version>.exe from the exes in $Bin.
 function New-Installer([string]$Version, [string]$Bin) {
     $bin = (Resolve-Path $Bin).Path
-    & (Find-Iscc) /Q "/DAppVersion=$Version" "/DBin=$bin" (Join-Path $PSScriptRoot installer\devstack.iss)
+    & (Find-Iscc) /Q "/DAppVersion=$Version" "/DBin=$bin" (Join-Path $PSScriptRoot installer\kiln.iss)
     if ($LASTEXITCODE) { throw "Inno Setup failed" }
 }
 
 # Moves files of other versions out of $Out into $Out\old\<version>.
 function Move-OldReleaseFiles([string]$Out, [string]$Version) {
-    $previous = Get-ChildItem $Out -File | Where-Object { $_.Name -match '^devstack_(setup_)?(\d+\.\d+\.\d+)' -and $Matches[2] -ne $Version }
+    $previous = Get-ChildItem $Out -File | Where-Object { $_.Name -match '^kiln_(setup_)?(\d+\.\d+\.\d+)' -and $Matches[2] -ne $Version }
     foreach ($file in $previous) {
         $null = $file.Name -match '(\d+\.\d+\.\d+)'
         $archive = Join-Path $Out "old\$($Matches[1])"
@@ -68,9 +68,9 @@ function Move-OldReleaseFiles([string]$Out, [string]$Version) {
 
 # Writes the portable zip and SHA256SUMS.txt next to the installer.
 function New-ReleaseFiles([string]$Version, [string]$Bin, [string]$Out) {
-    $setup = "devstack_setup_$Version.exe"
-    $zip = "devstack_${Version}_portable.zip"
-    Compress-Archive -Path "$Bin\devstack-app.exe", "$Bin\devstack.exe", "$Bin\shims", (Join-Path $PSScriptRoot LICENSE), (Join-Path $PSScriptRoot NOTICE) -DestinationPath "$Out\$zip" -CompressionLevel Optimal -Force
+    $setup = "kiln_setup_$Version.exe"
+    $zip = "kiln_${Version}_portable.zip"
+    Compress-Archive -Path "$Bin\kiln-app.exe", "$Bin\kiln.exe", "$Bin\shims", (Join-Path $PSScriptRoot LICENSE), (Join-Path $PSScriptRoot NOTICE) -DestinationPath "$Out\$zip" -CompressionLevel Optimal -Force
     $lines = foreach ($name in $setup, $zip) { "{0}  {1}" -f (Get-FileHash "$Out\$name" -Algorithm SHA256).Hash.ToLower(), $name }
     $lines -join "`n" | Set-Content "$Out\SHA256SUMS.txt" -Encoding ascii -NoNewline
 }
@@ -78,7 +78,7 @@ function New-ReleaseFiles([string]$Version, [string]$Bin, [string]$Out) {
 # Writes latest.json for the installer in $Out and signs it with the offline
 # release key. Released apps ignore an unsigned or wrongly signed feed.
 function Write-UpdateFeed([string]$Version, [string]$Out, [string]$Notes) {
-    $setup = "devstack_setup_$Version.exe"
+    $setup = "kiln_setup_$Version.exe"
     [ordered]@{
         version = $Version
         url     = "https://github.com/$ReleaseRepo/releases/download/v$Version/$setup"

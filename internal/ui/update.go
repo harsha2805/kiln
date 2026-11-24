@@ -9,15 +9,15 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/update"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/update"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // updateJob is the job title for an in-app update.
-const updateJob = "Updating devstack"
+const updateJob = "Updating kiln"
 
 // updateState is what the app knows about newer releases. Guarded by Server.mu.
 type updateState struct {
@@ -160,9 +160,9 @@ func (s *Server) handleUpdateInstall(w http.ResponseWriter, r *http.Request) {
 // this exe, which the installer replaces), starts the installer and quits.
 // The new version starts the servers again.
 func (s *Server) runUpdate(ctx context.Context, j *Job, i update.Info) error {
-	label := "Downloading devstack " + i.Version
+	label := "Downloading kiln " + i.Version
 	s.step(j, label, "running", 0, 0)
-	path, err := update.Download(ctx, i, filepath.Join(os.TempDir(), "devstack-update"), func(done, total int64) {
+	path, err := update.Download(ctx, i, filepath.Join(os.TempDir(), "kiln-update"), func(done, total int64) {
 		s.step(j, label, "running", done, total)
 	})
 	if err != nil {

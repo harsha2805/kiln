@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/setup"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/setup"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // multiFlag collects a repeatable string flag.
@@ -96,6 +96,6 @@ func cmdInit(ctx context.Context, e *env, args []string) error {
 	if res.SampleSite != "" {
 		fmt.Fprintf(e.stdout, "Created sample site %s\n", res.SampleSite)
 	}
-	fmt.Fprintf(e.stdout, "Wrote %s. Edit it if needed, then run: devstack up\n", res.ConfigPath)
+	fmt.Fprintf(e.stdout, "Wrote %s. Edit it if needed, then run: kiln up\n", res.ConfigPath)
 	return nil
 }

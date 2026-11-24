@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>devstack sites</title>
+<title>kiln sites</title>
 <style>
   :root { --bg: #f7f7f5; --fg: #1d1d1b; --muted: #6b6b66; --line: #e2e2dd; --link: #0b5cad; }
   @media (prefers-color-scheme: dark) {
@@ -24,7 +24,7 @@
 </head>
 <body>
 <main>
-<h1>devstack</h1>
+<h1>kiln</h1>
 <p>{{len .Sites}} site{{if ne (len .Sites) 1}}s{{end}} in {{path .WWW}}</p>
 <table>
 <thead><tr><th>Site</th><th>PHP</th><th>Docroot</th></tr></thead>
@@ -32,7 +32,7 @@
 {{- range .Sites}}
 <tr><td><a href="{{$.URL .}}/">{{.Slug}}</a></td><td>{{if .PHP}}{{.PHP.Build.Version}}{{end}}</td><td class="dir">{{path .Docroot}}</td></tr>
 {{- else}}
-<tr><td colspan="3">No sites yet. Create a folder in {{path .WWW}} and run <code>devstack reload</code>.</td></tr>
+<tr><td colspan="3">No sites yet. Create a folder in {{path .WWW}} and run <code>kiln reload</code>.</td></tr>
 {{- end}}
 </tbody>
 </table>

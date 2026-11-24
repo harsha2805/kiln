@@ -27,13 +27,13 @@ func driveRootLike(t *testing.T, dir string) {
 func TestProtectFolder(t *testing.T) {
 	root := t.TempDir()
 	driveRootLike(t, root)
-	for _, d := range []string{"data/devstack", "www/site", "notes"} {
+	for _, d := range []string{"data/kiln", "www/site", "notes"} {
 		os.MkdirAll(filepath.Join(root, d), 0o755)
 	}
-	os.WriteFile(filepath.Join(root, "data", "devstack", "secrets.toml"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(root, "data", "kiln", "secrets.toml"), []byte("x"), 0o600)
 	os.WriteFile(filepath.Join(root, "stack.toml"), []byte("x"), 0o644)
 
-	if who, err := WritableByOthers(filepath.Join(root, "data", "devstack", "secrets.toml")); err != nil || who == "" {
+	if who, err := WritableByOthers(filepath.Join(root, "data", "kiln", "secrets.toml")); err != nil || who == "" {
 		t.Fatalf("before: secrets.toml writable by others = %q, %v; want Authenticated Users", who, err)
 	}
 	if Protected(root) {
@@ -43,7 +43,7 @@ func TestProtectFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	user, _ := CurrentUserSID()
-	for _, p := range []string{"", "data", "data/devstack/secrets.toml", "stack.toml"} {
+	for _, p := range []string{"", "data", "data/kiln/secrets.toml", "stack.toml"} {
 		if who, err := WritableByOthers(filepath.Join(root, p), user); err != nil || who != "" {
 			t.Errorf("after: %s writable by %q, %v", p, who, err)
 		}
@@ -51,7 +51,7 @@ func TestProtectFolder(t *testing.T) {
 	if !Protected(root) {
 		t.Error("after: not Protected")
 	}
-	// www and folders devstack doesn't own keep what they had.
+	// www and folders kiln doesn't own keep what they had.
 	for _, p := range []string{"www", "notes"} {
 		if who, _ := WritableByOthers(filepath.Join(root, p), user); who == "" {
 			t.Errorf("%s was changed; it should keep its permissions", p)

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // A daemon killed at Windows shutdown leaves daemon.json behind, and after the
@@ -17,7 +17,7 @@ import (
 // "not running", not as a daemon to send requests to.
 func TestReadStateReusedPID(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, "data", "devstack"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "data", "kiln"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	write := func() {
