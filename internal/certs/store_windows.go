@@ -11,7 +11,7 @@ import (
 )
 
 // ErrDeclined means the user answered No when Windows asked to trust the CA.
-var ErrDeclined = errors.New("Windows asked to trust the devstack certificate and the answer was No, so nothing changed")
+var ErrDeclined = errors.New("Windows asked to trust the kiln certificate and the answer was No, so nothing changed")
 
 // eachRoot calls fn for every certificate in the current user's Root store.
 // fn returns true to stop.
@@ -74,11 +74,11 @@ func (ca *CA) Trust() error {
 	return nil
 }
 
-// Untrust removes every devstack CA from the user's Root store (Windows asks
+// Untrust removes every kiln CA from the user's Root store (Windows asks
 // to confirm each). It returns how many were removed, checked by looking
 // again afterwards rather than trusting the delete calls.
 func Untrust() (int, error) {
-	before := countDevstack()
+	before := countKiln()
 	if before == 0 {
 		return 0, nil
 	}
@@ -111,14 +111,14 @@ func Untrust() (int, error) {
 	}
 	windows.CertCloseStore(store, 0)
 
-	after := countDevstack()
+	after := countKiln()
 	if after > 0 && len(errs) == 0 {
-		errs = append(errs, errors.New("Windows kept the devstack certificate in the Root store"))
+		errs = append(errs, errors.New("Windows kept the kiln certificate in the Root store"))
 	}
 	return before - after, errors.Join(errs...)
 }
 
-func countDevstack() int {
+func countKiln() int {
 	n := 0
 	eachRoot(func(_ *windows.CertContext, c *x509.Certificate) bool {
 		if c.IsCA && slices.Contains(c.Subject.Organization, Org) {

@@ -1,6 +1,6 @@
 //go:build windows
 
-// Package winproc wraps the Windows process APIs devstack needs: hidden and
+// Package winproc wraps the Windows process APIs kiln needs: hidden and
 // detached spawns, Job Objects for whole-tree kills, port owners, and file locks.
 package winproc
 

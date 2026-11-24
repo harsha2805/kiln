@@ -5,7 +5,7 @@ primary_target: "internal/ui/web/index.html"
 related_targets: ["internal/ui/web/app.css","internal/ui/web/app.js"]
 ---
 
-# devstack dashboard (Windows app window)
+# kiln dashboard (Windows app window)
 
 Scope: the whole dashboard in `internal/ui/web/` (shell, Sites + site panel, PHP, Database, Logs, Settings; setup screen and php.ini form restyled). Mode: Operate. Shown in a WebView2 window, default 1000×700, minimum 720×540, light and dark from Windows.
 

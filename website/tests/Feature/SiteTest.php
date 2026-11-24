@@ -62,11 +62,11 @@ class SiteTest extends TestCase
 
     public function test_home_links_the_release_from_the_feed(): void
     {
-        $url = 'https://github.com/harsha2805/devstack/releases/download/v0.1.0/devstack_setup_0.1.0.exe';
+        $url = 'https://github.com/harsha2805/kiln/releases/download/v0.1.0/kiln_setup_0.1.0.exe';
         $this->feed(['version' => '0.1.0', 'url' => $url, 'notes' => "Trusted HTTPS.\nAI guide per project.", 'signature' => 'x']);
 
         $this->get('/')->assertOk()
-            ->assertSee('Download devstack 0.1.0')
+            ->assertSee('Download kiln 0.1.0')
             ->assertSee($url, false)
             ->assertDontSee('Coming soon');
         $this->get('/download')->assertRedirect($url);
@@ -100,7 +100,7 @@ class SiteTest extends TestCase
                 ['version' => '0.3.0', 'date' => '2026-11-02', 'markdown' => "### Added\n- **Terminal.** <script>alert(1)</script>\n\n### Fixed\n$many"],
             ]]),
         ]);
-        $this->feed(['version' => '0.3.0', 'url' => Releases::DOWNLOADS.'v0.3.0/devstack_setup_0.3.0.exe']);
+        $this->feed(['version' => '0.3.0', 'url' => Releases::DOWNLOADS.'v0.3.0/kiln_setup_0.3.0.exe']);
 
         $html = $this->get('/changelog')->assertOk()->getContent();
         $this->assertStringContainsString('<a class="release-tag" id="v0.3.0-title" href="#v0.3.0">0.3.0</a>', $html);
@@ -115,7 +115,7 @@ class SiteTest extends TestCase
 
     public function test_privacy_page(): void
     {
-        $this->get('/privacy')->assertOk()->assertSee('devstack.holostack.in/latest.json')->assertSee('Check for updates automatically');
+        $this->get('/privacy')->assertOk()->assertSee('kiln.holostack.in/latest.json')->assertSee('Check for updates automatically');
         $this->get('/')->assertSee(route('privacy'), false)->assertSee('Run anyway')->assertDontSee('SignPath');
         $this->get('/code-signing')->assertRedirect('/');
     }
@@ -138,7 +138,7 @@ class SiteTest extends TestCase
 
     private function release010(): void
     {
-        $this->feed(['version' => '0.1.0', 'url' => 'https://github.com/harsha2805/devstack/releases/download/v0.1.0/devstack_setup_0.1.0.exe']);
+        $this->feed(['version' => '0.1.0', 'url' => 'https://github.com/harsha2805/kiln/releases/download/v0.1.0/kiln_setup_0.1.0.exe']);
     }
 
     private function asset(string $tag, string $name, int $count = 0): array
@@ -149,13 +149,13 @@ class SiteTest extends TestCase
     private function githubReleases(): array
     {
         return [
-            ['tag_name' => 'v0.3.0-rc1', 'prerelease' => true, 'assets' => [$this->asset('v0.3.0-rc1', 'devstack_setup_0.3.0.exe', 7)]],
+            ['tag_name' => 'v0.3.0-rc1', 'prerelease' => true, 'assets' => [$this->asset('v0.3.0-rc1', 'kiln_setup_0.3.0.exe', 7)]],
             ['tag_name' => 'v0.2.0', 'assets' => [
-                $this->asset('v0.2.0', 'devstack_setup_0.2.0.exe', 1000),
-                $this->asset('v0.2.0', 'devstack_0.2.0_portable.zip', 200),
+                $this->asset('v0.2.0', 'kiln_setup_0.2.0.exe', 1000),
+                $this->asset('v0.2.0', 'kiln_0.2.0_portable.zip', 200),
                 $this->asset('v0.2.0', 'SHA256SUMS.txt', 999),
             ]],
-            ['tag_name' => 'v0.1.0', 'assets' => [$this->asset('v0.1.0', 'devstack_setup_0.1.0.exe', 35)]],
+            ['tag_name' => 'v0.1.0', 'assets' => [$this->asset('v0.1.0', 'kiln_setup_0.1.0.exe', 35)]],
         ];
     }
 
@@ -165,14 +165,14 @@ class SiteTest extends TestCase
         $tag = 'v0.2.3';
         Http::fake([
             Releases::API.'*' => Http::response([['tag_name' => $tag, 'assets' => [
-                $this->asset($tag, 'devstack_setup_0.2.3.exe', 10),
-                $this->asset($tag, 'devstack_0.2.3_portable.zip', 2),
+                $this->asset($tag, 'kiln_setup_0.2.3.exe', 10),
+                $this->asset($tag, 'kiln_0.2.3_portable.zip', 2),
                 $this->asset($tag, 'SHA256SUMS.txt'),
                 $this->asset($tag, 'latest.json', 500),
                 $this->asset($tag, 'changelog.json'),
             ]]]),
             Releases::DOWNLOADS."$tag/latest.json" => Http::response($feed + $this->sign([
-                'version' => '0.2.3', 'url' => Releases::DOWNLOADS."$tag/devstack_setup_0.2.3.exe",
+                'version' => '0.2.3', 'url' => Releases::DOWNLOADS."$tag/kiln_setup_0.2.3.exe",
                 'sha256' => str_repeat('a', 64), 'notes' => 'php and composer per site.',
             ])),
             Releases::DOWNLOADS."$tag/changelog.json" => Http::response(['versions' => [
@@ -227,11 +227,11 @@ class SiteTest extends TestCase
         $this->assertSame('0.2.3', $feed['version'], 'public/latest.json serves the new signed feed');
         $this->assertTrue(Releases::signed($feed), 'served exactly as signed');
 
-        $this->get('/')->assertSee('Download devstack 0.2.3')
-            ->assertSee(Releases::DOWNLOADS.'v0.2.3/devstack_0.2.3_portable.zip', false)
+        $this->get('/')->assertSee('Download kiln 0.2.3')
+            ->assertSee(Releases::DOWNLOADS.'v0.2.3/kiln_0.2.3_portable.zip', false)
             ->assertSee(Releases::DOWNLOADS.'v0.2.3/SHA256SUMS.txt', false)
             ->assertSee('12'); // downloads: installer and zip, not latest.json
-        $this->get('/download/portable')->assertRedirect(Releases::DOWNLOADS.'v0.2.3/devstack_0.2.3_portable.zip');
+        $this->get('/download/portable')->assertRedirect(Releases::DOWNLOADS.'v0.2.3/kiln_0.2.3_portable.zip');
         $this->get('/changelog')->assertSee('October 28, 2026')->assertSee('php and composer per site.');
         Http::assertSentCount(3); // the release list, its latest.json and changelog.json; pages use the cache
     }
@@ -240,7 +240,7 @@ class SiteTest extends TestCase
     {
         config(['services.release_hook.token' => 'hook-secret']);
         $this->release010();
-        $feed = $this->sign(['version' => '0.2.3', 'url' => Releases::DOWNLOADS.'v0.2.3/devstack_setup_0.2.3.exe', 'sha256' => str_repeat('a', 64)]);
+        $feed = $this->sign(['version' => '0.2.3', 'url' => Releases::DOWNLOADS.'v0.2.3/kiln_setup_0.2.3.exe', 'sha256' => str_repeat('a', 64)]);
         Http::fake([
             // A fix for an older line, published after 0.2.3, comes first.
             Releases::API.'*' => Http::response([
@@ -288,7 +288,7 @@ class SiteTest extends TestCase
     public function test_the_feed_never_steps_back(): void
     {
         config(['services.release_hook.token' => 'hook-secret']);
-        $this->feed(['version' => '0.3.0', 'url' => Releases::DOWNLOADS.'v0.3.0/devstack_setup_0.3.0.exe', 'signature' => 'x']);
+        $this->feed(['version' => '0.3.0', 'url' => Releases::DOWNLOADS.'v0.3.0/kiln_setup_0.3.0.exe', 'signature' => 'x']);
         $this->fakeRelease023();
         $this->post('/hooks/release', [], ['Authorization' => 'Bearer hook-secret'])->assertJson(['version' => '0.3.0']);
     }
@@ -319,7 +319,7 @@ class SiteTest extends TestCase
         $this->release010();
         $other = sodium_crypto_sign_seed_keypair(str_repeat(chr(8), SODIUM_CRYPTO_SIGN_SEEDBYTES));
         $this->fakeRelease023($this->sign([
-            'version' => '0.2.3', 'url' => Releases::DOWNLOADS.'v0.2.3/devstack_setup_0.2.3.exe',
+            'version' => '0.2.3', 'url' => Releases::DOWNLOADS.'v0.2.3/kiln_setup_0.2.3.exe',
             'sha256' => str_repeat('a', 64), 'notes' => 'php and composer per site.',
         ], $other));
         $this->post('/hooks/release', [], ['Authorization' => 'Bearer hook-secret'])->assertJson(['version' => '0.1.0']);
@@ -327,7 +327,7 @@ class SiteTest extends TestCase
 
     public function test_the_release_key_verifies_a_feed_signed_by_the_release_tool(): void
     {
-        // public/latest.json as published for 0.2.5, signed by tools/release with the real key.
+        // public/latest.json as published for 0.2.5 (before the rename to kiln), signed by tools/release with the real key.
         Releases::$keys = null;
         $this->assertTrue(Releases::signed([
             'version' => '0.2.5',
@@ -344,7 +344,7 @@ class SiteTest extends TestCase
         Http::fake([Releases::API.'*' => Http::response('down', 500)]);
         $this->release010();
         // Every release names its files the same way, so the link works without GitHub.
-        $this->get('/')->assertSee(Releases::DOWNLOADS.'v0.1.0/devstack_0.1.0_portable.zip', false);
+        $this->get('/')->assertSee(Releases::DOWNLOADS.'v0.1.0/kiln_0.1.0_portable.zip', false);
     }
 
     public function test_no_total_when_github_was_never_reachable(): void
@@ -352,7 +352,7 @@ class SiteTest extends TestCase
         Http::fake([Releases::API.'*' => Http::response('down', 500)]);
         $this->release010();
 
-        $this->get('/')->assertOk()->assertSee('Download devstack 0.1.0')->assertDontSee('downloads so far');
+        $this->get('/')->assertOk()->assertSee('Download kiln 0.1.0')->assertDontSee('downloads so far');
     }
 
     public function test_no_github_call_before_the_first_release(): void

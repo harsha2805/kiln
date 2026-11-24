@@ -1,4 +1,4 @@
-// Package config loads stack.toml and per-site .devstack.toml files.
+// Package config loads stack.toml and per-site .kiln.toml files.
 //
 // The types here mirror the files on disk. Paths are kept as written; model.Resolve
 // turns them into absolute paths against the root.
@@ -15,15 +15,15 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // FileName is the name of the stack config file. Its folder is the stack root.
 const FileName = "stack.toml"
 
 // SiteFileName is the optional per-site override file.
-const SiteFileName = ".devstack.toml"
+const SiteFileName = ".kiln.toml"
 
 // Off disables an optional service, e.g. services.mysql = "off".
 const Off = "off"
@@ -74,7 +74,7 @@ type Ports struct {
 	Inbox int `toml:"inbox"` // Mailpit's inbox page
 }
 
-// Site is the optional www/<site>/.devstack.toml.
+// Site is the optional www/<site>/.kiln.toml.
 type Site struct {
 	Docroot string   `toml:"docroot"`
 	PHP     string   `toml:"php"`
@@ -211,7 +211,7 @@ func (c Stack) Validate() error {
 // ValidName reports whether name can be a project name: a DNS label.
 func ValidName(name string) bool { return nameRe.MatchString(name) }
 
-// LoadSite reads dir/.devstack.toml. A missing file is not an error.
+// LoadSite reads dir/.kiln.toml. A missing file is not an error.
 func LoadSite(dir string) (Site, bool, error) {
 	var s Site
 	path := filepath.Join(dir, SiteFileName)
@@ -239,7 +239,7 @@ func LoadSite(dir string) (Site, bool, error) {
 	return s, true, nil
 }
 
-// FindRoot picks the stack root: explicit flag, then DEVSTACK_ROOT, then the
+// FindRoot picks the stack root: explicit flag, then KILN_ROOT, then the
 // nearest parent of cwd holding stack.toml, then the folder of the executable,
 // then the root saved by the desktop app.
 //
@@ -258,12 +258,12 @@ func FindRoot(flag string) (string, error) {
 }
 
 // ErrUntrusted is returned by FindRoot for a stack.toml above the current
-// folder that devstack has not been told to trust.
+// folder that kiln has not been told to trust.
 type ErrUntrusted struct{ Root string }
 
 func (e ErrUntrusted) Error() string {
-	return fmt.Sprintf("%s has a %s that devstack hasn't run before, so it isn't used.\n"+
-		"If it is your stack, run `devstack --root \"%s\" <command>` once to trust it", e.Root, FileName, e.Root)
+	return fmt.Sprintf("%s has a %s that kiln hasn't run before, so it isn't used.\n"+
+		"If it is your stack, run `kiln --root \"%s\" <command>` once to trust it", e.Root, FileName, e.Root)
 }
 
 func findRoot(flag string) (string, error) {
@@ -274,7 +274,7 @@ func findRoot(flag string) (string, error) {
 		}
 		return abs, err
 	}
-	if env := os.Getenv("DEVSTACK_ROOT"); env != "" {
+	if env := os.Getenv("KILN_ROOT"); env != "" {
 		return filepath.Abs(env)
 	}
 	exeDir := ""
@@ -301,7 +301,7 @@ func findRoot(flag string) (string, error) {
 	if s, err := appconf.Load(); err == nil && s.Root != "" && fileExists(filepath.Join(s.Root, FileName)) {
 		return s.Root, nil
 	}
-	return "", fmt.Errorf("no %s found in this folder or its parents; run `devstack init` or pass --root", FileName)
+	return "", fmt.Errorf("no %s found in this folder or its parents; run `kiln init` or pass --root", FileName)
 }
 
 func fileExists(p string) bool {

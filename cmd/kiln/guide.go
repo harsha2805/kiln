@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/aiguide"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // cmdGuide adds, removes or prints a site's AI guide. With no SITE it uses the
@@ -64,7 +64,7 @@ func findSite(st *model.Stack, slug string) (model.Site, error) {
 				return s, nil
 			}
 		}
-		return model.Site{}, fmt.Errorf("no site %q; see `devstack sites`", slug)
+		return model.Site{}, fmt.Errorf("no site %q; see `kiln sites`", slug)
 	}
 	wd, err := os.Getwd()
 	if err != nil {
@@ -77,5 +77,5 @@ func findSite(st *model.Stack, slug string) (model.Site, error) {
 			return s, nil
 		}
 	}
-	return model.Site{}, fmt.Errorf("run this inside a site's folder, or name the site (see `devstack sites`)")
+	return model.Site{}, fmt.Errorf("run this inside a site's folder, or name the site (see `kiln sites`)")
 }

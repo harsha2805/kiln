@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/harsha2805/devstack/internal/control"
+	"github.com/harsha2805/kiln/internal/control"
 )
 
 // handleHTTPS turns trusted HTTPS on or off. It runs as a job because it
@@ -21,12 +21,12 @@ func (s *Server) handleHTTPS(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
-	title, step := "Turning off HTTPS", "Removing the devstack certificate"
+	title, step := "Turning off HTTPS", "Removing the kiln certificate"
 	if req.On {
-		title, step = "Turning on HTTPS", "Waiting for you to trust the devstack certificate"
+		title, step = "Turning on HTTPS", "Waiting for you to trust the kiln certificate"
 	}
 	s.startJob(w, title, func(ctx context.Context, j *Job) error {
 		s.step(j, step, "running", 0, 0)

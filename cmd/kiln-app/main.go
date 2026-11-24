@@ -1,10 +1,10 @@
-// Command devstack-app is the desktop app: a tray icon plus a dashboard
+// Command kiln-app is the desktop app: a tray icon plus a dashboard
 // window. It is built as a GUI program (no console):
 //
-//	go build -ldflags "-H windowsgui" -o dist\devstack-app.exe .\cmd\devstack-app
+//	go build -ldflags "-H windowsgui" -o dist\kiln-app.exe .\cmd\kiln-app
 //
-// It also runs the background daemon when started as `devstack-app --root X daemon`,
-// so it works without devstack.exe next to it. `devstack-app --quit` closes a
+// It also runs the background daemon when started as `kiln-app --root X daemon`,
+// so it works without kiln.exe next to it. `kiln-app --quit` closes a
 // running app and stops the servers; the installer runs it before replacing files.
 package main
 
@@ -23,24 +23,24 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/daemon"
-	"github.com/harsha2805/devstack/internal/logfile"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/ui"
-	"github.com/harsha2805/devstack/internal/update"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/daemon"
+	"github.com/harsha2805/kiln/internal/logfile"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/ui"
+	"github.com/harsha2805/kiln/internal/update"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 var version = "dev"
 
 func main() {
-	packages.UserAgent = "devstack/" + version
-	update.UserAgent = "devstack/" + version
+	packages.UserAgent = "kiln/" + version
+	update.UserAgent = "kiln/" + version
 	args := os.Args[1:]
 
-	// Daemon mode, used by Start: devstack-app --root <root> daemon
+	// Daemon mode, used by Start: kiln-app --root <root> daemon
 	if len(args) == 3 && args[0] == "--root" && args[2] == "daemon" {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
@@ -69,8 +69,8 @@ func main() {
 	if err != nil {
 		if err := showRunning(dir); err != nil {
 			log.Printf("second instance: %v", err)
-			winproc.MessageBox("devstack", "devstack is already running but didn't respond.\n\n"+
-				"Quit it from the tray icon (or end devstack-app.exe in Task Manager), then open it again.")
+			winproc.MessageBox("kiln", "kiln is already running but didn't respond.\n\n"+
+				"Quit it from the tray icon (or end kiln-app.exe in Task Manager), then open it again.")
 		}
 		return
 	}
@@ -78,9 +78,9 @@ func main() {
 
 	exe, _ := os.Executable()
 	srv := &ui.Server{Version: version, Exe: exe}
-	// The background service runs from devstack.exe when it sits next to the
+	// The background service runs from kiln.exe when it sits next to the
 	// app, so Task Manager tells it apart from the app itself.
-	if cli := filepath.Join(filepath.Dir(exe), "devstack.exe"); fileExists(cli) {
+	if cli := filepath.Join(filepath.Dir(exe), "kiln.exe"); fileExists(cli) {
 		srv.Daemon = cli
 	}
 	addr, err := srv.Listen()
@@ -88,7 +88,7 @@ func main() {
 		fatal(err)
 	}
 	writeInstance(dir, addr, srv.Token())
-	log.Printf("devstack-app %s listening on %s", version, addr)
+	log.Printf("kiln-app %s listening on %s", version, addr)
 
 	win := &window{url: srv.URL(), dataDir: filepath.Join(dir, "webview2")}
 	srv.OnShow = win.Show
@@ -157,7 +157,7 @@ func callRunning(dir, path string) error {
 	}
 	req, _ := http.NewRequest(http.MethodPost, "http://"+in.Addr+path, bytes.NewReader([]byte("{}")))
 	req.Header.Set("X-Token", in.Token)
-	req.Header.Set("X-Devstack", "1")
+	req.Header.Set("X-Kiln", "1")
 	c := &http.Client{Timeout: 3 * time.Second}
 	resp, err := c.Do(req)
 	if err != nil {
@@ -193,6 +193,6 @@ func quitRunning(dir string) {
 
 func fatal(err error) {
 	log.Print(err)
-	winproc.MessageBox("devstack", "devstack could not start:\n\n"+err.Error())
+	winproc.MessageBox("kiln", "kiln could not start:\n\n"+err.Error())
 	os.Exit(1)
 }

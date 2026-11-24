@@ -1,12 +1,12 @@
 // Package certs gives local sites trusted HTTPS.
 //
-// devstack keeps one certificate authority per Windows user in
-// %LOCALAPPDATA%\devstack\ca and adds it to the user's Root store (Windows
+// kiln keeps one certificate authority per Windows user in
+// %LOCALAPPDATA%\kiln\ca and adds it to the user's Root store (Windows
 // asks the user once; no administrator rights). The CA carries name
 // constraints: it can only sign localhost names, the stack's TLD and
 // loopback addresses, so even a stolen CA key can't mint certificates for
 // real websites. Each site gets its own certificate in
-// <root>/data/devstack/certs, reissued when its names change or it nears
+// <root>/data/kiln/certs, reissued when its names change or it nears
 // expiry.
 package certs
 
@@ -30,12 +30,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/appconf"
+	"github.com/harsha2805/kiln/internal/appconf"
 )
 
 const (
-	// Org marks devstack's CA in the Root store, so it can be found and removed.
-	Org = "devstack"
+	// Org marks kiln's CA in the Root store, so it can be found and removed.
+	Org = "kiln"
 
 	caFile  = "ca.crt"
 	keyFile = "ca.key"
@@ -47,7 +47,7 @@ const (
 	renewAt  = 30 * 24 * time.Hour  // reissue when less than this is left
 )
 
-// CA is devstack's local certificate authority.
+// CA is kiln's local certificate authority.
 type CA struct {
 	Cert *x509.Certificate
 	Key  crypto.Signer
@@ -64,7 +64,7 @@ func Dir() (string, error) {
 }
 
 // ErrNoCA means no CA has been made yet (HTTPS was never turned on).
-var ErrNoCA = errors.New("no devstack CA yet; turn HTTPS on first")
+var ErrNoCA = errors.New("no kiln CA yet; turn HTTPS on first")
 
 // Load reads the CA from Dir.
 func Load() (*CA, error) {
@@ -106,7 +106,7 @@ func LoadOrCreate(tld string) (*CA, error) {
 	ca, err := Load()
 	if err == nil {
 		if !ca.Covers(tld) {
-			return nil, fmt.Errorf("the devstack CA was made for other names and can't sign *.%s; turn HTTPS off and on again to replace it", tld)
+			return nil, fmt.Errorf("the kiln CA was made for other names and can't sign *.%s; turn HTTPS off and on again to replace it", tld)
 		}
 		return ca, nil
 	}
@@ -137,7 +137,7 @@ func create(dir, tld string) (*CA, error) {
 		Subject: pkix.Name{
 			Organization:       []string{Org},
 			OrganizationalUnit: []string{user + "@" + host},
-			CommonName:         "devstack local CA (" + user + "@" + host + ")",
+			CommonName:         "kiln local CA (" + user + "@" + host + ")",
 		},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(caLife),
@@ -295,7 +295,7 @@ func (ca *CA) current(path string, names []string, crl string) bool {
 
 func (ca *CA) issue(s Site, names []string, crl string) error {
 	if len(names) == 0 {
-		return errors.New("no names the devstack CA may sign")
+		return errors.New("no names the kiln CA may sign")
 	}
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {

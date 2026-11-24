@@ -57,10 +57,10 @@ Source: read-only survey of `D:\laragon` (config files, templates, folder layout
 ## 4. Architecture
 
 ```
-devstack.exe (Go, single binary)
-├── cli         devstack up | down | status | site ls | php use 8.4 | share kbs | logs
+kiln.exe (Go, single binary)
+├── cli         kiln up | down | status | site ls | php use 8.4 | share kbs | logs
 ├── daemon      supervisor + config renderer + HTTP API on 127.0.0.1 (for the UI)
-│   ├── config      load stack.toml + www/*/.devstack.toml → resolved model
+│   ├── config      load stack.toml + www/*/.kiln.toml → resolved model
 │   ├── render      model → httpd.conf / nginx.conf / vhosts / my.ini / php.ini / env script
 │   ├── supervisor  start/stop/restart, health checks, respawn, log capture (Windows Job Objects)
 │   ├── dns         tiny resolver: *.test → 127.0.0.1 (127.0.0.1:53)
@@ -77,8 +77,8 @@ Why Go: single static exe, easy Windows process control, built-in TLS/x509, simp
 `stack.toml` (user-edited):
 
 ```toml
-root = "D:/devstack"
-www  = "D:/devstack/www"
+root = "D:/kiln"
+www  = "D:/kiln/www"
 tld  = "test"
 
 [services]
@@ -98,7 +98,7 @@ autorun = true
 env     = { QUEUE = "default" }
 ```
 
-Optional per-site override `www/kbs/.devstack.toml`:
+Optional per-site override `www/kbs/.kiln.toml`:
 
 ```toml
 php     = "8.1"
@@ -115,14 +115,14 @@ Everything in `etc/` is **generated output**, fully rewritten on each change and
 - One-time admin step at install: add a Windows NRPT rule sending only `.test` queries to the local resolver:
   `Add-DnsClientNrptRule -Namespace ".test" -NameServers "127.0.0.1"`
 - After that, new sites and wildcard subdomains need no admin and no hosts-file edits.
-- Fallback mode: hosts-file entries between `# BEGIN devstack` / `# END devstack` markers, rewritten as one block.
+- Fallback mode: hosts-file entries between `# BEGIN kiln` / `# END kiln` markers, rewritten as one block.
 
 ### 4.3 Per-site PHP
 
 - Run one `php-cgi.exe -b 127.0.0.1:<port>` pool per installed PHP version (8.1 → 9081, 8.3 → 9083, ...), N workers each. There is no PHP-FPM on Windows, so the supervisor respawns php-cgi processes and sets `PHP_FCGI_MAX_REQUESTS`.
 - Nginx: per-site `fastcgi_pass 127.0.0.1:<port>`.
 - Apache: `mod_proxy_fcgi` with `SetHandler "proxy:fcgi://127.0.0.1:<port>"` per vhost (NTS PHP builds; no mod_php).
-- The terminal shim puts a small `php.exe` launcher first on `PATH`. It reads the nearest `.devstack.toml` (walking up from cwd) and runs the matching PHP version, so CLI PHP always equals web PHP.
+- The terminal shim puts a small `php.exe` launcher first on `PATH`. It reads the nearest `.kiln.toml` (walking up from cwd) and runs the matching PHP version, so CLI PHP always equals web PHP.
 
 ### 4.4 SSL
 
@@ -133,7 +133,7 @@ Everything in `etc/` is **generated output**, fully rewritten on each change and
 ### 4.5 Security defaults
 
 - All services bind `127.0.0.1` only. Opt-in LAN mode per site.
-- MySQL root password generated at first run and shown once in `devstack db creds`.
+- MySQL root password generated at first run and shown once in `kiln db creds`.
 - Admin tools (phpMyAdmin/Adminer) are local-only.
 - Package downloads are verified against sha256 pins in the package catalog.
 
@@ -145,18 +145,18 @@ The catalog is `packages.toml` with `name, version, url, sha256, layout` per ent
 
 | Milestone | Scope | Done when |
 |---|---|---|
-| M1 core | stack.toml loader, Nginx + one PHP version + MySQL supervisor, `up/down/status` | `devstack up` serves `www/foo` at `localhost` |
+| M1 core | stack.toml loader, Nginx + one PHP version + MySQL supervisor, `up/down/status` | `kiln up` serves `www/foo` at `localhost` |
 | M2 sites | www watcher, slugified `*.test` vhosts, hosts-file fallback | new folder reachable as `foo.test` without restart |
 | M3 DNS + SSL | local resolver + NRPT, local CA, wildcard certs | `https://api.foo.test` works with no browser warning |
-| M4 multi-PHP | php-cgi pools per version, per-site `.devstack.toml`, PATH shim | site A on 8.1 and site B on 8.4 at the same time; CLI matches |
+| M4 multi-PHP | php-cgi pools per version, per-site `.kiln.toml`, PATH shim | site A on 8.1 and site B on 8.4 at the same time; CLI matches |
 | M5 Apache | Apache renderer with mod_proxy_fcgi | `web = "apache"` passes the same tests |
-| M6 extras | procs (Procfile replacement), Redis, Mailpit, quick-app (`devstack new laravel foo`), auto DB create | |
+| M6 extras | procs (Procfile replacement), Redis, Mailpit, quick-app (`kiln new laravel foo`), auto DB create | |
 | M7 UI | Wails tray app over the daemon HTTP API | |
-| M8 packages | catalog, download/verify, `devstack php install 8.4` | |
+| M8 packages | catalog, download/verify, `kiln php install 8.4` | |
 
 ## 6. Migration from the current Laragon install
 
-A `devstack import D:\laragon` command could:
+A `kiln import D:\laragon` command could:
 - read `usr/profile/default.ini` + `usr/laragon.ini` → `stack.toml`
 - point `www` at `D:\laragon\www` (or copy)
 - reuse `data/mysql-8.4` once MySQL is stopped, with the same major version

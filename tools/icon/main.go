@@ -1,11 +1,11 @@
-// Command icon draws the devstack icons: a Terracotta tile with three stacked
+// Command icon draws the kiln icons: a Terracotta tile with three stacked
 // bars, plus a variant with a green "running" dot for the tray.
 //
 //	go run ./tools/icon
 //
-// Writes cmd/devstack-app/winres/icon.png (exe icon, 256px),
-// cmd/devstack-app/icons/{tray,tray-running}.ico (16-48px) and
-// installer/devstack.ico (Setup's own icon, 16-256px).
+// Writes cmd/kiln-app/winres/icon.png (exe icon, 256px),
+// cmd/kiln-app/icons/{tray,tray-running}.ico (16-48px) and
+// installer/kiln.ico (Setup's own icon, 16-256px).
 package main
 
 import (
@@ -28,14 +28,14 @@ var (
 
 func main() {
 	log.SetFlags(0)
-	app := "cmd/devstack-app"
+	app := "cmd/kiln-app"
 	must(os.MkdirAll(filepath.Join(app, "winres"), 0o755))
 	must(os.MkdirAll(filepath.Join(app, "icons"), 0o755))
 	must(writePNG(filepath.Join(app, "winres", "icon.png"), draw(256, false)))
 	must(writeICO(filepath.Join(app, "icons", "tray.ico"), false, 16, 20, 24, 32, 40, 48))
 	must(writeICO(filepath.Join(app, "icons", "tray-running.ico"), true, 16, 20, 24, 32, 40, 48))
 	must(os.MkdirAll("installer", 0o755))
-	must(writeICO(filepath.Join("installer", "devstack.ico"), false, 16, 24, 32, 48, 64, 128, 256))
+	must(writeICO(filepath.Join("installer", "kiln.ico"), false, 16, 24, 32, 48, 64, 128, 256))
 }
 
 // draw renders the icon at size px with 4x4 supersampling.

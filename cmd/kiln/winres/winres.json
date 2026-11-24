@@ -8,10 +8,10 @@
     "#1": {
       "0409": {
         "identity": {
-          "name": "devstack.cli",
+          "name": "kiln.cli",
           "version": "0.1.0.0"
         },
-        "description": "devstack command line",
+        "description": "kiln command line",
         "minimum-os": "win10",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -38,11 +38,11 @@
         },
         "info": {
           "0409": {
-            "FileDescription": "devstack (command line)",
+            "FileDescription": "kiln (command line)",
             "FileVersion": "0.1.0",
-            "InternalName": "devstack",
-            "OriginalFilename": "devstack.exe",
-            "ProductName": "devstack",
+            "InternalName": "kiln",
+            "OriginalFilename": "kiln.exe",
+            "ProductName": "kiln",
             "ProductVersion": "0.1.0",
             "CompanyName": "HoloStack",
             "LegalCopyright": "Copyright (c) 2026 Harsha (HoloStack). Apache License 2.0."

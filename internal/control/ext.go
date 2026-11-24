@@ -10,19 +10,19 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/phpini"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/phpini"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // ExtProgress reports one extension download: bytes done out of total.
 type ExtProgress func(x packages.Extension, done, total int64)
 
 // EnableExtensions turns on PHP extensions the catalog has (sqlsrv,
-// pdo_sqlsrv): it downloads each into every PHP version in devstack's bin/
+// pdo_sqlsrv): it downloads each into every PHP version in kiln's bin/
 // that lacks it, turns it on in each version's php.ini, adds the names to
 // php.extensions in stack.toml (what a new version's php.ini starts with), and
 // reloads the running stack so the PHP pools restart with them.
@@ -33,7 +33,7 @@ func EnableExtensions(ctx context.Context, root string, names []string, progress
 	}
 	for _, n := range names {
 		if !slices.Contains(cat.ExtensionNames(), n) {
-			return fmt.Errorf("devstack can't download the %s extension (it can: %s); php.net's PHP already includes the common ones, so check php.extensions in stack.toml",
+			return fmt.Errorf("kiln can't download the %s extension (it can: %s); php.net's PHP already includes the common ones, so check php.extensions in stack.toml",
 				n, strings.Join(cat.ExtensionNames(), ", "))
 		}
 	}
@@ -85,7 +85,7 @@ func DisableExtensions(ctx context.Context, root string, names []string) error {
 }
 
 // FetchExtensions downloads the named catalog extensions into every PHP
-// version under devstack's bin/ that lacks them; names the catalog doesn't
+// version under kiln's bin/ that lacks them; names the catalog doesn't
 // have are skipped. PHP builds in other paths.bin folders belong to other
 // tools and are left alone.
 func FetchExtensions(ctx context.Context, root string, names []string, progress ExtProgress) error {
@@ -144,7 +144,7 @@ func CheckExtensions(ctx context.Context, root string) ([]ExtensionStatus, ODBCS
 }
 
 // ExtensionsOf is CheckExtensions for a config and a scan already made. Only
-// the PHP builds under root/bin count: devstack installs extensions there alone.
+// the PHP builds under root/bin count: kiln installs extensions there alone.
 func ExtensionsOf(root string, cfg config.Stack, found discover.Result) ([]ExtensionStatus, ODBCStatus, error) {
 	odbc := ODBCStatus{URL: packages.ODBCDriverURL}
 	cat, err := packages.Default()

@@ -1,6 +1,6 @@
 // Package setup creates a new stack: it checks the folder, downloads the
 // servers that are missing, picks free ports, and writes stack.toml plus a
-// sample site. `devstack init` and the app's first-run screen both use it.
+// sample site. `kiln init` and the app's first-run screen both use it.
 package setup
 
 import (
@@ -12,12 +12,12 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // VCRedistURL is Microsoft's permanent link to the latest VC++ x64 runtime.
@@ -63,10 +63,10 @@ type Result struct {
 	VCRuntime  bool   // the Visual C++ runtime PHP and MySQL need is present
 }
 
-// DefaultRoot suggests C:\devstack (short, ASCII, outside the profile), or
-// %USERPROFILE%\devstack when C:\ isn't writable.
+// DefaultRoot suggests C:\kiln (short, ASCII, outside the profile), or
+// %USERPROFILE%\kiln when C:\ isn't writable.
 func DefaultRoot() string {
-	c := `C:\devstack`
+	c := `C:\kiln`
 	if st, err := os.Stat(c); err == nil && st.IsDir() {
 		return c
 	}
@@ -75,7 +75,7 @@ func DefaultRoot() string {
 		return c
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(winproc.LongPath(home), "devstack")
+		return filepath.Join(winproc.LongPath(home), "kiln")
 	}
 	return c
 }
@@ -84,11 +84,11 @@ func DefaultRoot() string {
 // characters and spaces break nginx, some PHP extensions and MySQL.
 func CheckRoot(root string) error {
 	if !filepath.IsAbs(root) {
-		return fmt.Errorf("\"%s\" is not a full path, e.g. C:\\devstack", root)
+		return fmt.Errorf("\"%s\" is not a full path, e.g. C:\\kiln", root)
 	}
 	for _, r := range root {
 		if r > 127 || r == ' ' {
-			return fmt.Errorf("\"%s\" has spaces or non-English letters; nginx, PHP and MySQL on Windows break on such paths. Use for example C:\\devstack", root)
+			return fmt.Errorf("\"%s\" has spaces or non-English letters; nginx, PHP and MySQL on Windows break on such paths. Use for example C:\\kiln", root)
 		}
 	}
 	return nil
@@ -317,7 +317,7 @@ func ensureSampleSite(www string) (string, error) {
 }
 
 const sampleIndex = `<?php
-// Sample site created by devstack. Delete this folder whenever you like.
+// Sample site created by kiln. Delete this folder whenever you like.
 $checks = [
     'PHP'        => PHP_VERSION,
     'SAPI'       => PHP_SAPI,
@@ -329,7 +329,7 @@ $checks = [
 ];
 ?><!doctype html>
 <meta charset="utf-8">
-<title>hello from devstack</title>
+<title>hello from kiln</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px}td{padding:4px 12px 4px 0}</style>
 <h1>It works.</h1>
 <table>
@@ -339,8 +339,8 @@ $checks = [
 </table>
 `
 
-var stackTemplate = template.Must(template.New("stack.toml").Parse(`# devstack configuration. This file is the only source of truth:
-# everything in etc/ is generated from it on each ` + "`devstack up`" + ` / ` + "`reload`" + `.
+var stackTemplate = template.Must(template.New("stack.toml").Parse(`# kiln configuration. This file is the only source of truth:
+# everything in etc/ is generated from it on each ` + "`kiln up`" + ` / ` + "`reload`" + `.
 
 # Project folders. Each subfolder becomes <name>.localhost (browsers and curl)
 # and, with services.dns = "on", <name>.<tld> (every program).
@@ -356,7 +356,7 @@ web   = "nginx"
 # "" = newest installed, "8.4" = newest 8.4.x, "off" = don't run MySQL.
 mysql = "{{.MySQL}}"
 # "on" answers *.<tld> for every program on this machine. Turn it on from the
-# app or with ` + "`devstack dns on`" + `: it needs one administrator approval.
+# app or with ` + "`kiln dns on`" + `: it needs one administrator approval.
 dns   = "off"
 # Mailpit catches every email your sites send, so none reach real inboxes:
 # "" = newest installed, "off" = don't run it.
@@ -384,7 +384,7 @@ smtp  = {{.SMTP}}          # Mailpit takes mail here (MAIL_PORT)
 inbox = {{.Inbox}}          # Mailpit's inbox page
 
 # Project folders kept outside www, by the name each is served under. Add them
-# from the app (Sites > Add folder) or with ` + "`devstack project add <folder>`" + `.
+# from the app (Sites > Add folder) or with ` + "`kiln project add <folder>`" + `.
 # [projects]
 # acme = "E:/clients/acme"
 `))

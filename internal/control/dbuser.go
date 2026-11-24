@@ -12,9 +12,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/aiguide"
-	"github.com/harsha2805/devstack/internal/services"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/services"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // SiteUser is the MySQL login SiteDBUser made for a site.
@@ -51,13 +51,13 @@ func SiteDBUser(ctx context.Context, root, slug string) (SiteUser, error) {
 	}
 	env, ok := aiguide.EnvDatabase(dir)
 	if !ok || !env.UsesMySQL(st.MySQL.Port) {
-		return SiteUser{}, fmt.Errorf("%s's .env doesn't point at devstack's MySQL (127.0.0.1:%d)", slug, st.MySQL.Port)
+		return SiteUser{}, fmt.Errorf("%s's .env doesn't point at kiln's MySQL (127.0.0.1:%d)", slug, st.MySQL.Port)
 	}
 	if env.Name == "" {
 		return SiteUser{}, fmt.Errorf("%s's .env names no database; set DB_DATABASE first", slug)
 	}
 	if !dbNameRe.MatchString(env.Name) {
-		return SiteUser{}, fmt.Errorf("devstack can only make users for database names of letters, digits, _ and $ (.env has %q)", env.Name)
+		return SiteUser{}, fmt.Errorf("kiln can only make users for database names of letters, digits, _ and $ (.env has %q)", env.Name)
 	}
 	user := SiteUserName(slug)
 	// A site named "root", or a .env naming a system schema, must not hand the
@@ -170,7 +170,7 @@ func SetEnv(path string, values map[string]string) error {
 		}
 	}
 	var add []string
-	for _, k := range envOrder { // a stable order for the keys devstack sets
+	for _, k := range envOrder { // a stable order for the keys kiln sets
 		if v, ok := values[k]; ok && !done[k] {
 			add = append(add, k+"="+v)
 			done[k] = true

@@ -9,10 +9,10 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/packages"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/packages"
 )
 
 func cmdPkg(ctx context.Context, e *env, args []string) error {
@@ -57,13 +57,13 @@ func cmdPkg(ctx context.Context, e *env, args []string) error {
 			return nil
 		}
 		if err == nil && kind == discover.PHP {
-			// Extensions devstack downloads (sqlsrv) aren't in php.net's zip.
+			// Extensions kiln downloads (sqlsrv) aren't in php.net's zip.
 			if cfg, cerr := config.Load(root); cerr == nil {
 				err = control.FetchExtensions(ctx, root, cfg.PHP.Extensions, extProgress(e))
 			}
 		}
 		if err == nil {
-			fmt.Fprintln(e.stdout, "Run `devstack reload` (or `up`) to use it.")
+			fmt.Fprintln(e.stdout, "Run `kiln reload` (or `up`) to use it.")
 		}
 		return err
 	case "composer":
@@ -74,14 +74,14 @@ func cmdPkg(ctx context.Context, e *env, args []string) error {
 			return nil
 		}
 		if cat.Composer == nil {
-			return errors.New("this devstack has no Composer to install")
+			return errors.New("this kiln has no Composer to install")
 		}
-		fmt.Fprintf(e.stderr, "devstack: downloading %s (once) ...\n", cat.Composer)
+		fmt.Fprintf(e.stderr, "kiln: downloading %s (once) ...\n", cat.Composer)
 		p, err := packages.InstallComposer(ctx, bin, *cat.Composer, nil)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(e.stderr, "devstack: %s verified and installed in %s\n\n", cat.Composer, filepath.Dir(p))
+		fmt.Fprintf(e.stderr, "kiln: %s verified and installed in %s\n\n", cat.Composer, filepath.Dir(p))
 		fmt.Fprintln(e.stdout, p)
 		return nil
 	case "remove", "rm":
@@ -128,7 +128,7 @@ func pkgList(ctx context.Context, e *env, cat packages.Catalog, bin string) erro
 	if err != nil || len(exts) == 0 {
 		return nil
 	}
-	fmt.Fprintln(e.stdout, "\nPHP extensions devstack can download (pkg install ext <name>):")
+	fmt.Fprintln(e.stdout, "\nPHP extensions kiln can download (pkg install ext <name>):")
 	tw = tabwriter.NewWriter(e.stdout, 0, 0, 3, ' ', 0)
 	fmt.Fprintln(tw, "EXTENSION\tSTATUS")
 	for _, x := range exts {

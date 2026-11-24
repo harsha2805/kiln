@@ -1,5 +1,5 @@
 // Package ui serves the desktop app's dashboard: embedded HTML/CSS/JS plus a
-// small JSON API on 127.0.0.1. The tray and window in cmd/devstack-app are a
+// small JSON API on 127.0.0.1. The tray and window in cmd/kiln-app are a
 // thin shell around it; it also works in an ordinary browser.
 package ui
 
@@ -26,29 +26,29 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/harsha2805/devstack/internal/aiguide"
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/appconf"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/logfile"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/services"
-	"github.com/harsha2805/devstack/internal/setup"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/supervisor"
-	"github.com/harsha2805/devstack/internal/update"
-	"github.com/harsha2805/devstack/internal/winauth"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/appconf"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/logfile"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/services"
+	"github.com/harsha2805/kiln/internal/setup"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/update"
+	"github.com/harsha2805/kiln/internal/winauth"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 //go:embed web
 var webFS embed.FS
 
 // AutostartName is the HKCU Run value the app uses.
-const AutostartName = "devstack"
+const AutostartName = "kiln"
 
 type Server struct {
 	Version string
@@ -139,7 +139,7 @@ func (s *Server) routes() http.Handler {
 			return
 		}
 		if !s.authed(r) {
-			http.Error(w, "Open devstack from its tray icon.", http.StatusForbidden)
+			http.Error(w, "Open kiln from its tray icon.", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -222,8 +222,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
-		if r.Method != http.MethodGet && r.Header.Get("X-Devstack") != "1" {
-			http.Error(w, "missing X-Devstack header", http.StatusForbidden)
+		if r.Method != http.MethodGet && r.Header.Get("X-Kiln") != "1" {
+			http.Error(w, "missing X-Kiln header", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -263,7 +263,7 @@ type siteView struct {
 	Slug    string   `json:"slug"`
 	URL     string   `json:"url"`
 	PHP     string   `json:"php"`
-	Pinned  bool     `json:"pinned"` // php set in .devstack.toml
+	Pinned  bool     `json:"pinned"` // php set in .kiln.toml
 	Guide   bool     `json:"guide"`  // has an AI guide (package aiguide)
 	Dir     string   `json:"dir"`
 	Docroot string   `json:"docroot"`
@@ -277,7 +277,7 @@ type siteView struct {
 
 type siteDBView struct {
 	aiguide.EnvDB
-	// Ours: the .env points at devstack's MySQL, so phpMyAdmin can open its database.
+	// Ours: the .env points at kiln's MySQL, so phpMyAdmin can open its database.
 	Ours bool `json:"ours"`
 }
 
@@ -409,7 +409,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 func (s *Server) fillStack(v *stateView, st *model.Stack, found discover.Result) {
 	v.WWW = st.WWW
 	v.RootURL = st.RootURL()
-	// Missing extensions devstack can download show on the extensions card
+	// Missing extensions kiln can download show on the extensions card
 	// with an Install button instead.
 	cat, _ := packages.Default()
 	handled := map[string]bool{}
@@ -467,7 +467,7 @@ func (s *Server) fillStack(v *stateView, st *model.Stack, found discover.Result)
 
 // suggestedRoot is the folder the first-run screen offers for the stack: the
 // folder picked in the installer, so www and the servers land where the user
-// chose to install devstack. Portable copies, and install folders the servers
+// chose to install kiln. Portable copies, and install folders the servers
 // can't run from (spaces, non-English letters), get setup.DefaultRoot.
 func (s *Server) suggestedRoot() string {
 	if s.Exe != "" && update.Installed(s.Exe) {
@@ -529,7 +529,7 @@ func (s *Server) startJob(w http.ResponseWriter, title string, fn func(ctx conte
 					st.State = "failed"
 				}
 			}
-		} else if s.job == j && j.Title != "Setting up devstack" {
+		} else if s.job == j && j.Title != "Setting up kiln" {
 			s.job = nil // routine jobs vanish when done; the dashboard shows the result
 		}
 		s.mu.Unlock()
@@ -553,7 +553,7 @@ func (s *Server) step(j *Job, label, state string, done, total int64) {
 func (s *Server) runStart(ctx context.Context, j *Job) error {
 	root := s.root()
 	if root == "" {
-		return errors.New("devstack is not set up yet")
+		return errors.New("kiln is not set up yet")
 	}
 	s.step(j, "Checking configuration", "running", 0, 0)
 	if c, err := api.Connect(root); err == nil {
@@ -649,7 +649,7 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		replyErr(w, http.StatusBadRequest, err)
 		return
 	}
-	s.startJob(w, "Setting up devstack", func(ctx context.Context, j *Job) error {
+	s.startJob(w, "Setting up kiln", func(ctx context.Context, j *Job) error {
 		o := setup.Options{Root: root, Download: true, PHP: req.PHP, MySQL: req.MySQL}
 		// An existing stack in this folder is adopted, not overwritten.
 		if _, err := os.Stat(filepath.Join(root, config.FileName)); err != nil {
@@ -736,7 +736,7 @@ func (s *Server) handleSiteDBUser(w http.ResponseWriter, r *http.Request) {
 	reply(w, u)
 }
 
-// handleSitePHP pins a site to a PHP version in its .devstack.toml ("" = default).
+// handleSitePHP pins a site to a PHP version in its .kiln.toml ("" = default).
 func (s *Server) handleSitePHP(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Slug string `json:"slug"`
@@ -792,7 +792,7 @@ func writeSiteFile(dir string, s config.Site) error {
 		return nil
 	}
 	var b strings.Builder
-	b.WriteString("# devstack settings for this site.\n")
+	b.WriteString("# kiln settings for this site.\n")
 	if err := toml.NewEncoder(&b).Encode(s); err != nil {
 		return err
 	}
@@ -821,7 +821,7 @@ func (s *Server) handlePackages(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if l, err := stack.Load(r.Context(), root); err == nil && l.Stack != nil {
-			// Only builds in devstack's own bin/ count; a stack may also use
+			// Only builds in kiln's own bin/ count; a stack may also use
 			// builds from other folders listed in paths.bin.
 			st := l.Stack
 			bin := strings.ToLower(filepath.Join(root, "bin")) + string(filepath.Separator)
@@ -901,7 +901,7 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 		if e.Kind != discover.PHP {
 			return nil
 		}
-		// Extensions devstack downloads (sqlsrv) aren't in php.net's zip.
+		// Extensions kiln downloads (sqlsrv) aren't in php.net's zip.
 		cfg, err := config.Load(root)
 		if err != nil {
 			return nil
@@ -1014,7 +1014,7 @@ func (s *Server) handleMySQL(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	v := req.Version
@@ -1114,7 +1114,7 @@ func (s *Server) handleDBReveal(w http.ResponseWriter, r *http.Request) {
 		replyErr(w, http.StatusConflict, errors.New("MySQL is off"))
 		return
 	}
-	if err := s.verifyUser("devstack wants to show your MySQL root password"); err != nil {
+	if err := s.verifyUser("kiln wants to show your MySQL root password"); err != nil {
 		replyErr(w, http.StatusForbidden, err)
 		return
 	}
@@ -1237,7 +1237,7 @@ var knownLinks = map[string]bool{
 	"https://www.mysql.com/about/legal/":                      true,
 	"https://www.phpmyadmin.net/license/":                     true,
 	"https://github.com/axllent/mailpit/blob/develop/LICENSE": true,
-	"https://github.com/harsha2805/devstack":                  true,
+	"https://github.com/harsha2805/kiln":                      true,
 	"https://github.com/sponsors/harsha2805":                  true,
 }
 
@@ -1263,7 +1263,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.PasswordCheck != nil && !*req.PasswordCheck && !s.passwordUnlocked() {
 		// Turning the check off is itself guarded, or anyone at the keyboard could.
-		if err := s.verifyUser("devstack wants to stop asking before it shows your MySQL password"); err != nil {
+		if err := s.verifyUser("kiln wants to stop asking before it shows your MySQL password"); err != nil {
 			replyErr(w, http.StatusForbidden, err)
 			return
 		}

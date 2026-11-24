@@ -1,5 +1,5 @@
 ---
-name: devstack
+name: kiln
 description: A shadow board for a local PHP stack. Every server and site has a slot, and you read its state from the slot's shape.
 colors:
   rail: "#24272B"
@@ -194,17 +194,17 @@ components:
     rounded: "{rounded.sheet}"
 ---
 
-# Design System: devstack
+# Design System: kiln
 
 ## Overview
 
 **Creative North Star: "The Shadow Board"**
 
-devstack is a workshop tool board. Every server and every site has a slot on the board, and you read its state from the slot's shape: a filled slot is running, an empty outline is stopped, a hatched slot is failing, a dashed outline is a missing project. A two-second glance answers "is everything there?" before any color is read. Color confirms the shape. It never carries state alone.
+kiln is a workshop tool board. Every server and every site has a slot on the board, and you read its state from the slot's shape: a filled slot is running, an empty outline is stopped, a hatched slot is failing, a dashed outline is a missing project. A two-second glance answers "is everything there?" before any color is read. Color confirms the shape. It never carries state alone.
 
 The window is a native Windows app shown in WebView2: the standard title bar, Segoe UI Variable, standard control sizes (30px fields and buttons), and light and dark taken from Windows. A graphite rail runs the full height in both modes, carrying the overall status, one slot per server, and the page nav. The main pane is a near-white (or near-black) ground with white cards, ruled in 1.5px lines. It is dense and quiet, sized for fewer than ten sites, with addresses, ports, versions and paths set in Cascadia Mono. Safety orange appears only where there is something to press first.
 
-The user rejected ornament: no stamps, postmarks or decorative marks. The direction also rejects the category default of a grey screen with one accent color and status pills. This app is the visual authority for devstack. The marketing site in `website/` still uses the older warm-neutral and terracotta look, and it should be brought in line with this system rather than the other way round.
+The user rejected ornament: no stamps, postmarks or decorative marks. The direction also rejects the category default of a grey screen with one accent color and status pills. This app is the visual authority for kiln. The marketing site in `website/` still uses the older warm-neutral and terracotta look, and it should be brought in line with this system rather than the other way round.
 
 **Key Characteristics:**
 - State is carried by shape (filled, outline, hatched, dashed), and color confirms it.

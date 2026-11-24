@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // Kind names a service family.

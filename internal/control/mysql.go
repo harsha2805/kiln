@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // SetMySQL sets services.mysql and reloads a running stack. version is

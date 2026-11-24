@@ -7,19 +7,19 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/shim"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/shim"
 )
 
 // cmdShims reports or fixes whether `php` and `composer` in terminals run
-// devstack's shims, which pick each site's PHP.
+// kiln's shims, which pick each site's PHP.
 func cmdShims(ctx context.Context, e *env, args []string) error {
 	if len(args) == 2 && args[0] == "fix-system" {
 		// Run as administrator by FixShimPath. The shims beside this
-		// devstack.exe are copied; the argument only has to agree.
+		// kiln.exe are copied; the argument only has to agree.
 		dir := shim.Dir()
 		if dir == "" || !strings.EqualFold(filepath.Clean(args[1]), dir) {
-			return fmt.Errorf("fix-system: %s isn't this devstack's shims folder", args[1])
+			return fmt.Errorf("fix-system: %s isn't this kiln's shims folder", args[1])
 		}
 		return control.InstallSystemShims(dir)
 	}
@@ -32,7 +32,7 @@ func cmdShims(ctx context.Context, e *env, args []string) error {
 	}
 	s, ok := control.ShimStatus()
 	if !ok {
-		return fmt.Errorf("this devstack.exe has no shims folder next to it; install devstack with its installer")
+		return fmt.Errorf("this kiln.exe has no shims folder next to it; install kiln with its installer")
 	}
 	if len(args) == 1 && args[0] == "fix" && !s.OK() {
 		if s.NeedsAdmin() {
@@ -45,14 +45,14 @@ func cmdShims(ctx context.Context, e *env, args []string) error {
 	}
 	fmt.Fprintf(e.stdout, "shims   %s\n", s.Dir)
 	if !s.OK() {
-		fmt.Fprintf(e.stdout, "\n%s\nRun `devstack shims fix` to put devstack's php and composer first.\n", s.Problem())
+		fmt.Fprintf(e.stdout, "\n%s\nRun `kiln shims fix` to put kiln's php and composer first.\n", s.Problem())
 		return nil
 	}
 	fmt.Fprintln(e.stdout, "first on PATH: php and composer in new terminals run each site's PHP.")
 	if root, err := e.root(); err == nil {
 		if m, err := shim.Load(root); err == nil {
 			cwd, _ := os.Getwd()
-			if b, site, err := m.Pick(cwd, os.Getenv("DEVSTACK_PHP")); err == nil {
+			if b, site, err := m.Pick(cwd, os.Getenv("KILN_PHP")); err == nil {
 				where := "outside every site: the default PHP"
 				if site != nil {
 					where = "site " + site.Name

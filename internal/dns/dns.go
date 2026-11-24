@@ -29,7 +29,7 @@ const (
 	rcodeNotImp  = 4
 	rcodeRefused = 5
 
-	ttl = 30 // seconds; short, since the names only work while devstack runs
+	ttl = 30 // seconds; short, since the names only work while kiln runs
 )
 
 type zone struct {

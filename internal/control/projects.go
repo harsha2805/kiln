@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/aiguide"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/sites"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/sites"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // Added is what AddProject did: the name the folder is served under, and
@@ -97,7 +97,7 @@ func freeName(base string, used map[string]string) string {
 }
 
 // RemoveProject stops serving a listed project. The folder stays as it is,
-// except for devstack's own AI guide, whose addresses would no longer work.
+// except for kiln's own AI guide, whose addresses would no longer work.
 func RemoveProject(ctx context.Context, root, name string) error {
 	cfg, err := config.Load(root)
 	if err != nil {

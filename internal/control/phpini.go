@@ -10,11 +10,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/phpini"
-	"github.com/harsha2805/devstack/internal/render"
-	"github.com/harsha2805/devstack/internal/stack"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/phpini"
+	"github.com/harsha2805/kiln/internal/render"
+	"github.com/harsha2805/kiln/internal/stack"
 )
 
 // CustomPHPINI is the path of the php.ini for PHP version key ("8.3"), the
@@ -41,7 +41,7 @@ func phpPool(ctx context.Context, root, key string) (*model.PHPPool, error) {
 		}
 		have = append(have, p.Key)
 	}
-	return nil, fmt.Errorf("devstack doesn't run PHP %s (it runs %s)", key, strings.Join(have, ", "))
+	return nil, fmt.Errorf("kiln doesn't run PHP %s (it runs %s)", key, strings.Join(have, ", "))
 }
 
 func writeUserINI(p *model.PHPPool) error {
@@ -53,7 +53,7 @@ func writeUserINI(p *model.PHPPool) error {
 }
 
 // setExtensionINIs turns the named extensions on or off in the php.ini of
-// every PHP version root runs, so the app's switches and `devstack ext` do
+// every PHP version root runs, so the app's switches and `kiln ext` do
 // what an edit by hand would. A version whose ext folder lacks the DLL is
 // left alone when turning on.
 func setExtensionINIs(ctx context.Context, root string, names []string, on bool) error {
@@ -92,7 +92,7 @@ type PHPSettings struct {
 	Settings   map[string]string `json:"settings"`   // the active key = value lines, the last one per key
 	Order      []string          `json:"order"`      // Settings' keys in file order
 	Stack      map[string]string `json:"stack"`      // stack.toml [php.ini], which wins over the file
-	Owned      []string          `json:"owned"`      // set by devstack after the file
+	Owned      []string          `json:"owned"`      // set by kiln after the file
 	Extensions []phpini.Ext      `json:"extensions"` // every extension= line, on or off
 }
 
@@ -165,7 +165,7 @@ func SavePHPSettings(ctx context.Context, root, key string, ch PHPChange) (strin
 		case strings.EqualFold(k, "extension") || strings.EqualFold(k, "zend_extension"):
 			return errors.New("turn extensions on and off in the Extensions list")
 		case slices.ContainsFunc(render.Owned, func(o string) bool { return strings.EqualFold(o, k) }):
-			return fmt.Errorf("devstack sets %s itself, because it points into devstack's folders", k)
+			return fmt.Errorf("kiln sets %s itself, because it points into kiln's folders", k)
 		}
 		return nil
 	}

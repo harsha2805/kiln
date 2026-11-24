@@ -9,11 +9,11 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/daemon"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/daemon"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/supervisor"
 )
 
 func cmdUp(ctx context.Context, e *env, args []string) error {
@@ -30,7 +30,7 @@ func cmdUp(ctx context.Context, e *env, args []string) error {
 	}
 
 	if c, err := api.Connect(root); err == nil {
-		fmt.Fprintln(e.stdout, "devstack is already running; applying changes.")
+		fmt.Fprintln(e.stdout, "kiln is already running; applying changes.")
 		res, err := c.Reload(ctx)
 		printActions(e, res.Actions)
 		if err != nil {
@@ -66,7 +66,7 @@ func cmdUp(ctx context.Context, e *env, args []string) error {
 		}
 	})
 	if err != nil {
-		return fmt.Errorf("%w (logs: devstack logs NAME)", err)
+		return fmt.Errorf("%w (logs: kiln logs NAME)", err)
 	}
 	return printUpSummary(ctx, e, root)
 }
@@ -90,7 +90,7 @@ func cmdDown(ctx context.Context, e *env, args []string) error {
 		return err
 	}
 	if _, err := api.Connect(root); errors.Is(err, api.ErrNotRunning) {
-		fmt.Fprintln(e.stdout, "devstack is not running.")
+		fmt.Fprintln(e.stdout, "kiln is not running.")
 		return nil
 	}
 	fmt.Fprint(e.stdout, "Stopping")
@@ -118,7 +118,7 @@ func cmdStatus(ctx context.Context, e *env, args []string) error {
 		if *asJSON {
 			return json.NewEncoder(e.stdout).Encode(map[string]string{"phase": "stopped"})
 		}
-		fmt.Fprintln(e.stdout, "devstack is not running. Start it with: devstack up")
+		fmt.Fprintln(e.stdout, "kiln is not running. Start it with: kiln up")
 		return nil
 	}
 	if err != nil {
@@ -133,7 +133,7 @@ func cmdStatus(ctx context.Context, e *env, args []string) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(s)
 	}
-	fmt.Fprintf(e.stdout, "devstack %s  pid %d  up %s  api %s\n\n", s.Phase, s.PID, since(s.Started), c.State.Addr)
+	fmt.Fprintf(e.stdout, "kiln %s  pid %d  up %s  api %s\n\n", s.Phase, s.PID, since(s.Started), c.State.Addr)
 	groups := control.Groups(s.Units)
 	tw := tabwriter.NewWriter(e.stdout, 0, 0, 3, ' ', 0)
 	fmt.Fprintln(tw, "SERVICE\tVERSION\tSTATE\tPORT\tPID\tRESTARTS")
@@ -198,7 +198,7 @@ func connect(e *env) (*api.Client, error) {
 	}
 	c, err := api.Connect(root)
 	if errors.Is(err, api.ErrNotRunning) {
-		return nil, errors.New("devstack is not running; start it with `devstack up`")
+		return nil, errors.New("kiln is not running; start it with `kiln up`")
 	}
 	return c, err
 }

@@ -9,18 +9,18 @@ import (
 
 	"golang.org/x/sys/windows/registry"
 
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
-// RuleComment tags devstack's NRPT rule, so it can be found and removed
+// RuleComment tags kiln's NRPT rule, so it can be found and removed
 // without touching rules from anything else.
-const RuleComment = "devstack"
+const RuleComment = "kiln"
 
 const policyKey = `SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig`
 
 var tldRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-// RuleInstalled reports whether Windows sends *.tld lookups to devstack's
+// RuleInstalled reports whether Windows sends *.tld lookups to kiln's
 // responder. Reading the rules needs no administrator rights.
 func RuleInstalled(tld string) bool {
 	root, err := registry.OpenKey(registry.LOCAL_MACHINE, policyKey, registry.ENUMERATE_SUB_KEYS)
@@ -54,8 +54,8 @@ func RuleInstalled(tld string) bool {
 	return false
 }
 
-// SetRule adds (on) or removes devstack's rule for *.tld, with one
-// administrator prompt. Adding replaces any earlier devstack rule, so a
+// SetRule adds (on) or removes kiln's rule for *.tld, with one
+// administrator prompt. Adding replaces any earlier kiln rule, so a
 // changed tld doesn't leave the old one behind.
 func SetRule(on bool, tld string) error {
 	if !tldRe.MatchString(tld) {

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/model"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/model"
 )
 
 // withMailpit is the fixture with Mailpit running on ports.smtp 2525.
@@ -30,14 +30,14 @@ func TestPHPINISendsMailToMailpit(t *testing.T) {
 		t.Errorf("php.ini without Mailpit sets smtp_port:\n%s", got)
 	}
 	got := ini(withMailpit(t, nil))
-	for _, want := range []string{"SMTP = 127.0.0.1\r\n", "smtp_port = 2525\r\n", `sendmail_from = "devstack@localhost"`} {
+	for _, want := range []string{"SMTP = 127.0.0.1\r\n", "smtp_port = 2525\r\n", `sendmail_from = "kiln@localhost"`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("php.ini lacks %q:\n%s", want, got)
 		}
 	}
 	// A sender the user set is theirs.
 	got = ini(withMailpit(t, func(c *config.Stack) { c.PHP.INI["sendmail_from"] = "me@example.test" }))
-	if strings.Contains(got, "devstack@localhost") {
+	if strings.Contains(got, "kiln@localhost") {
 		t.Errorf("php.ini overrides the user's sendmail_from:\n%s", got)
 	}
 }

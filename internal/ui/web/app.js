@@ -1,4 +1,4 @@
-// devstack dashboard. Polls /api/state and redraws only the parts that changed,
+// kiln dashboard. Polls /api/state and redraws only the parts that changed,
 // so open dropdowns and focus survive the refresh.
 "use strict";
 
@@ -35,7 +35,7 @@ const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 16 16" aria-h
 async function api(path, body, signal) {
   const opts = body === undefined ? {} : {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Devstack": "1" },
+    headers: { "Content-Type": "application/json", "X-Kiln": "1" },
     body: JSON.stringify(body),
   };
   if (signal) opts.signal = signal;
@@ -132,7 +132,7 @@ async function poll() {
   } catch (e) {
     if (seq !== pollSeq) return;
     const line = $("#state-line");
-    if (line) line.textContent = "Lost contact with the devstack app: " + e.message;
+    if (line) line.textContent = "Lost contact with the kiln app: " + e.message;
     schedule();
     return;
   }
@@ -163,7 +163,7 @@ function schedule() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
 function render() {
-  const setupMode = S.needs_setup || (S.job && S.job.title === "Setting up devstack");
+  const setupMode = S.needs_setup || (S.job && S.job.title === "Setting up kiln");
   $("#setup").hidden = !setupMode;
   $("#dash").hidden = setupMode;
   if (setupMode) { renderSetup(); patchProgress(); return; }
@@ -296,7 +296,7 @@ function renderAlerts() {
       const v = g.name.startsWith("php-") ? g.name.slice(4) : null;
       const hit = v ? S.sites.filter((s) => s.php === v).map((s) => s.slug) : [];
       const who = hit.length ? ` ${hit.slice(0, 4).join(", ")}${hit.length > 4 ? ` and ${hit.length - 4} more` : ""} ${hit.length === 1 ? "isn't" : "aren't"} answering.` : "";
-      const why = g.state === "backoff" ? ` keeps stopping${g.restarts ? ` (${plural(g.restarts, "restart")})` : ""}; devstack is trying again.` : ` stopped${g.restarts ? ` after ${plural(g.restarts, "restart")}` : ""}.`;
+      const why = g.state === "backoff" ? ` keeps stopping${g.restarts ? ` (${plural(g.restarts, "restart")})` : ""}; kiln is trying again.` : ` stopped${g.restarts ? ` after ${plural(g.restarts, "restart")}` : ""}.`;
       return `<div class="alert"><i class="mark bad"></i><div class="grow"><b>${esc(label(g.name))}</b>${esc(why)}${esc(who)}
           ${g.last_error ? `<div class="muted mono" style="margin-top:2px">${esc(g.last_error.split("\n")[0])}</div>` : ""}</div>
         <button class="btn small" data-log="${esc(logFor(g.name))}">Log</button>
@@ -304,7 +304,7 @@ function renderAlerts() {
     });
     // A stopped server already has its own row above.
     for (const e of S.errors.filter((e) => !bad.some((g) => e.startsWith(g.name + ": ")))) rows.push(`<div class="alert"><i class="mark bad"></i><div class="grow">${esc(e.split("\n")[0])}</div>
-      <button class="btn small" data-log="devstack.log">Log</button></div>`);
+      <button class="btn small" data-log="kiln.log">Log</button></div>`);
     if (job) rows.push(`<div class="alert"><i class="mark bad"></i><div class="grow"><b>${esc(job.title)} failed.</b> ${esc(job.error.split("\n")[0])}</div>
       <button class="btn small ghost" id="job-dismiss">Dismiss</button></div>`);
     $("#alerts").innerHTML = rows.join("");
@@ -399,13 +399,13 @@ function renderSites() {
     const el = $("#sites");
     const d = S.dns, sh = S.shims;
     const todo = [];
-    // php and composer in terminals pick each site's PHP only while devstack's shims come first on PATH.
+    // php and composer in terminals pick each site's PHP only while kiln's shims come first on PATH.
     if (sh && !sh.ok && S.sites.length) todo.push(`<div class="todo-item"><i class="mark off" style="margin-top:4px"></i><div class="grow"><b>Terminals don't use each site's PHP yet</b>
-      ${esc(sh.problem)} ${sh.needs_admin ? "Fixing it puts an administrators-only copy of devstack's php first on the system PATH; Windows asks for administrator approval once." : "Fixing it puts devstack's php first on your PATH."}
+      ${esc(sh.problem)} ${sh.needs_admin ? "Fixing it puts an administrators-only copy of kiln's php first on the system PATH; Windows asks for administrator approval once." : "Fixing it puts kiln's php first on your PATH."}
       Terminals opened afterwards pick it up.</div><div class="acts"><button class="btn small primary" id="shims-fix">Fix</button></div></div>`);
     if (d && !d.on && !d.asked && S.sites.length) todo.push(`<div class="todo-item"><i class="mark off" style="margin-top:4px"></i><div class="grow"><b>Use ${esc(S.sites[0].slug)}.${esc(d.tld)} addresses?</b>
       Sites answer at <span class="mono">name.localhost</span> now, which only browsers and curl understand. With <span class="mono">.${esc(d.tld)}</span> addresses
-      PHP, Postman and terminals reach them too. Windows asks for administrator approval once; only <span class="mono">*.${esc(d.tld)}</span> lookups go to devstack.</div>
+      PHP, Postman and terminals reach them too. Windows asks for administrator approval once; only <span class="mono">*.${esc(d.tld)}</span> lookups go to kiln.</div>
       <div class="acts"><button class="btn small primary" id="dns-yes">Turn on</button><button class="btn small ghost" id="dns-no">Not now</button></div></div>`);
     const todoCard = todo.length ? `<div class="todo"><div class="todo-head"><b>Finish setting up</b><span class="muted">${plural(todo.length, "step")} left, each optional</span></div>${todo.join("")}</div>` : "";
     const addAsk = adding ? `<div class="todo"><div class="todo-item"><i class="mark gone" style="margin-top:4px"></i><div class="grow"><b>Pick another name for this folder</b>
@@ -518,7 +518,7 @@ function renderPanel() {
         </div>
         <div class="php-line"><span class="group-label">PHP version <small class="star-key">★ default</small></span><select id="p-php" class="php-pick" aria-label="PHP version for ${esc(s.slug)}; ★ marks the default" title="php and composer in this site's terminal use it too">${phpOptions(s)}</select></div>
         <div><div class="group-label">AI guide</div>
-          <label class="toggle-row" title="Writes .devstack/ai-guide.md (kept out of git) and a short pointer in AGENTS.md and CLAUDE.md. Your own text there is left alone."><span class="switch"><input type="checkbox" id="p-guide" ${s.guide ? "checked" : ""}><span></span></span>
+          <label class="toggle-row" title="Writes .kiln/ai-guide.md (kept out of git) and a short pointer in AGENTS.md and CLAUDE.md. Your own text there is left alone."><span class="switch"><input type="checkbox" id="p-guide" ${s.guide ? "checked" : ""}><span></span></span>
             ${s.guide ? "On: coding agents know this site's URL, PHP, database and logs." : "Off: tell coding agents how this site runs here."}</label>
           </div>
         <div><div class="group-label">Database <span class="muted" style="font-weight:400">shared by every site</span></div>${dbHTML}</div>
@@ -566,7 +566,7 @@ function envDB(e) {
       : "This site's .env uses this MySQL but doesn't name a database yet (DB_DATABASE).";
   } else if (e.conn === "mysql" || e.conn === "mariadb") {
     const at = `${e.host || "127.0.0.1"}:${e.port || "3306"}`;
-    text = `This site's .env points at <span class="mono">${esc(at)}</span>${db && db.enabled ? `, not devstack's MySQL on <span class="mono">127.0.0.1:${esc(db.port)}</span>` : ""}.`;
+    text = `This site's .env points at <span class="mono">${esc(at)}</span>${db && db.enabled ? `, not kiln's MySQL on <span class="mono">127.0.0.1:${esc(db.port)}</span>` : ""}.`;
   } else {
     text = `This site's .env uses ${esc(CONN_NAMES[e.conn] || e.conn)}${e.name ? ` (<span class="mono">${esc(e.name)}</span>)` : ""}, not MySQL.`;
   }
@@ -581,7 +581,7 @@ function pmaURL(s) {
 }
 
 // siteUser offers a MySQL user of the site's own, limited to its database,
-// in place of root. Shown when the .env names a database on devstack's MySQL.
+// in place of root. Shown when the .env names a database on kiln's MySQL.
 function siteUser(s, busy) {
   const e = s.db;
   if (!e || !e.ours || !e.name) return "";
@@ -598,10 +598,10 @@ function siteUser(s, busy) {
 function createSiteUser(s, renew) {
   const own = s.slug.replace(/-/g, "_").slice(0, 32);
   const q = renew
-    ? `Give ${own} a new password? devstack writes it to ${s.slug}'s .env (DB_PASSWORD).`
+    ? `Give ${own} a new password? kiln writes it to ${s.slug}'s .env (DB_PASSWORD).`
     : `Create MySQL user ${own} with access to only the ${s.db.name} database (created if it's missing)?
 
-devstack writes its login to ${s.slug}'s .env as DB_USERNAME and DB_PASSWORD.`;
+kiln writes its login to ${s.slug}'s .env as DB_USERNAME and DB_PASSWORD.`;
   if (!confirm(q)) return;
   act("/api/site/dbuser", { slug: s.slug }).then((r) => {
     toast(r.config_cached
@@ -800,7 +800,7 @@ function renderPHP() {
   });
 }
 
-// extensionsSection lists the PHP extensions devstack downloads itself (php.net's
+// extensionsSection lists the PHP extensions kiln downloads itself (php.net's
 // zips leave them out), with the ODBC driver they need.
 const EXT_TITLES = { sqlsrv: "Microsoft SQL Server", pdo_sqlsrv: "Microsoft SQL Server for PDO" };
 function extensionsSection() {
@@ -1039,7 +1039,7 @@ function panelMail(s) {
 
 function siteToMailpit(s) {
   const m = S.mail;
-  if (!confirm(`Send ${s.slug}'s mail to Mailpit? devstack sets these in its .env:\n\n${mailEnv(m)}`)) return;
+  if (!confirm(`Send ${s.slug}'s mail to Mailpit? kiln sets these in its .env:\n\n${mailEnv(m)}`)) return;
   act("/api/site/mail", { slug: s.slug }).then((r) => {
     toast(r.config_cached
       ? "Done. Laravel has cached its config: run php artisan config:clear"
@@ -1281,7 +1281,7 @@ function addINISetting() {
   $("#ini-add-key").classList.remove("bad");
   if (!/^[A-Za-z0-9_.\-]+$/.test(key)) return fail("A setting name is letters, digits, _ . and - only, like zend.assertions.");
   if (/^(zend_)?extension$/i.test(key)) return fail("Turn extensions on and off in the Extensions list above.");
-  if (ed.data.owned.some((o) => o.toLowerCase() === key.toLowerCase())) return fail(`devstack sets ${key} itself, because it points into devstack's folders.`);
+  if (ed.data.owned.some((o) => o.toLowerCase() === key.toLowerCase())) return fail(`kiln sets ${key} itself, because it points into kiln's folders.`);
   const have = Object.keys(ed.cur).find((k) => k.toLowerCase() === key.toLowerCase());
   if (have !== undefined) {
     const row = $(`#ini [data-row="${CSS.escape(have)}"]`);
@@ -1477,7 +1477,7 @@ window.addEventListener("focus", () => { if (ed?.data && !ed.saving && !iniChang
 
 // ---- logs --------------------------------------------------------------------------
 
-let logTimer, logFiles = [], logName = localStorageGet("log") || "devstack.log";
+let logTimer, logFiles = [], logName = localStorageGet("log") || "kiln.log";
 
 // showLog opens the Logs page on one file.
 function showLog(name) {
@@ -1502,9 +1502,9 @@ async function refreshLog() {
     logFiles = r.files;
     if (r.files.length && !r.files.includes(logName)) {
       // That log isn't written yet (a server that never logged an error): show the
-      // server's main log, or devstack's own.
+      // server's main log, or kiln's own.
       const base = logName.replace(/-error\.log$/, ".log");
-      logName = r.files.includes(base) ? base : r.files.includes("devstack.log") ? "devstack.log" : r.files[0];
+      logName = r.files.includes(base) ? base : r.files.includes("kiln.log") ? "kiln.log" : r.files[0];
       return refreshLog();
     }
     drawLogFiles();
@@ -1525,7 +1525,7 @@ function drawLogFiles() {
     const item = (f, text) => `<button data-file="${esc(f)}" aria-current="${f === logName}" title="${esc(f)}">${esc(text)}</button>`;
     const own = logFiles.filter((f) => !f.startsWith("sites/"));
     const sites = logFiles.filter((f) => f.startsWith("sites/"));
-    $("#log-files").innerHTML = `<h3>devstack and servers</h3>${own.map((f) => item(f, f)).join("")}` +
+    $("#log-files").innerHTML = `<h3>kiln and servers</h3>${own.map((f) => item(f, f)).join("")}` +
       (sites.length ? `<h3>Site access logs</h3>${sites.map((f) => item(f, f.replace(/^sites\//, "").replace(/\.access\.log$/, ""))).join("")}` : "");
     $("#log-files").querySelectorAll("[data-file]").forEach((b) => (b.onclick = () => {
       logName = b.dataset.file;
@@ -1547,15 +1547,15 @@ function renderSettings() {
     $("#settings").innerHTML = `
       ${S.dns || S.https ? `<div class="section"><h2>Addresses</h2><div class="rows">${S.dns ? dnsRow(S.dns) : ""}${S.https ? httpsRow(S.https) : ""}</div></div>` : ""}
       <div class="section"><h2>Startup</h2><div class="rows">
-        ${row("Start servers when devstack opens", "Your sites are up as soon as the app is.", sw("set-start", S.settings.start_servers, "Start servers when devstack opens"))}
-        ${row("Open devstack when you sign in", "Starts in the tray, without a window.", sw("set-autostart", S.settings.autostart, "Open devstack when you sign in"))}
+        ${row("Start servers when kiln opens", "Your sites are up as soon as the app is.", sw("set-start", S.settings.start_servers, "Start servers when kiln opens"))}
+        ${row("Open kiln when you sign in", "Starts in the tray, without a window.", sw("set-autostart", S.settings.autostart, "Open kiln when you sign in"))}
       </div></div>
       <div class="section"><h2>Privacy</h2><div class="rows">
         ${row("Ask Windows before showing the MySQL password", "Windows Hello, or your Windows password, before the password is shown or copied. Then it stays visible for one minute.", sw("set-pwcheck", S.settings.password_check, "Ask Windows before showing the MySQL password"))}
       </div></div>
       <div class="section"><h2>Updates</h2><div class="rows">
         <div class="rowi" id="update-card"></div>
-        ${row("Check for updates automatically", "Once a day, from devstack.holostack.in. Updates install only when you choose.", sw("set-updates", S.settings.check_updates, "Check for updates automatically"))}
+        ${row("Check for updates automatically", "Once a day, from kiln.holostack.in. Updates install only when you choose.", sw("set-updates", S.settings.check_updates, "Check for updates automatically"))}
       </div></div>
       <div class="section"><h2>Stack</h2><div class="rows">
         ${row("Stack folder", `<span class="mono">${esc(S.root)}</span>`, `<button class="btn small" id="open-root">${icon("folder")}Open</button>`)}
@@ -1567,13 +1567,13 @@ function renderSettings() {
       </div>
       <p style="margin:10px 0 6px" class="muted">nginx versions</p>${versionRows("nginx")}</div>
       <div class="section"><h2>About</h2><div class="rows">
-        ${row(`devstack ${esc(S.version)}`, `Open source. Runs unmodified builds of nginx (<button class="link" data-link="https://nginx.org/LICENSE">BSD</button>),
+        ${row(`kiln ${esc(S.version)}`, `Open source. Runs unmodified builds of nginx (<button class="link" data-link="https://nginx.org/LICENSE">BSD</button>),
           PHP (<button class="link" data-link="https://www.php.net/license/">PHP License</button>),
           MySQL (<button class="link" data-link="https://www.mysql.com/about/legal/">GPLv2</button>),
           phpMyAdmin (<button class="link" data-link="https://www.phpmyadmin.net/license/">GPLv2</button>) and
           Mailpit (<button class="link" data-link="https://github.com/axllent/mailpit/blob/develop/LICENSE">MIT</button>), downloaded from their publishers.`,
-          `<button class="btn small" data-link="https://github.com/harsha2805/devstack">${icon("open")}Source</button>`)}
-        ${row("Support devstack", "devstack is free and open source. Sponsoring on GitHub keeps it going.",
+          `<button class="btn small" data-link="https://github.com/harsha2805/kiln">${icon("open")}Source</button>`)}
+        ${row("Support kiln", "kiln is free and open source. Sponsoring on GitHub keeps it going.",
           `<button class="btn small" data-link="https://github.com/sponsors/harsha2805">${icon("heart")}Sponsor</button>`)}
       </div></div>`;
     $("#open-root").onclick = () => open("folder", S.root);
@@ -1583,7 +1583,7 @@ function renderSettings() {
     $("#set-updates").onchange = (e) => act("/api/settings", { check_updates: e.target.checked }).catch(() => {});
     $("#set-pwcheck").onchange = (e) => {
       const on = e.target.checked;
-      act("/api/settings", { password_check: on }, on ? "devstack asks Windows before showing the password" : "")
+      act("/api/settings", { password_check: on }, on ? "kiln asks Windows before showing the password" : "")
         .then(() => loadServerData())
         .catch(() => (e.target.checked = !on));
     };
@@ -1606,9 +1606,9 @@ function dnsRow(d) {
   const sw = `<label class="switch"><input type="checkbox" id="set-dns" ${d.on ? "checked" : ""} aria-label=".${esc(d.tld)} addresses"><span></span></label>`;
   let desc;
   if (d.on && !d.rule) {
-    desc = `<span class="error-text">The Windows rule that sends <span class="mono">*.${esc(d.tld)}</span> lookups to devstack is missing, so these addresses don't resolve.</span>`;
+    desc = `<span class="error-text">The Windows rule that sends <span class="mono">*.${esc(d.tld)}</span> lookups to kiln is missing, so these addresses don't resolve.</span>`;
   } else if (d.on) {
-    desc = `Sites answer at <span class="mono">name.${esc(d.tld)}</span> in every program while the servers run. Only <span class="mono">*.${esc(d.tld)}</span> lookups go to devstack; entries in the hosts file still win.`;
+    desc = `Sites answer at <span class="mono">name.${esc(d.tld)}</span> in every program while the servers run. Only <span class="mono">*.${esc(d.tld)}</span> lookups go to kiln; entries in the hosts file still win.`;
   } else {
     desc = `Sites answer at <span class="mono">name.localhost</span> (browsers and curl). Turn this on so <span class="mono">name.${esc(d.tld)}</span> works in PHP, Postman and terminals too. Windows asks for administrator approval once.`;
   }
@@ -1622,12 +1622,12 @@ function httpsRow(h) {
   const port = h.port === 443 ? "" : ` on port ${h.port}`;
   let desc;
   if (h.on && !h.trusted) {
-    desc = `<span class="error-text">Windows no longer trusts the devstack certificate, so browsers will warn.</span>`;
+    desc = `<span class="error-text">Windows no longer trusts the kiln certificate, so browsers will warn.</span>`;
   } else if (h.on) {
     desc = `Every site also answers at <span class="mono">https://</span>${esc(port)} with a certificate Windows trusts (Edge, Chrome, curl, PowerShell).
       PHP, Node and Python keep their own trust lists: point them at <span class="mono">${esc(h.ca)}</span> if they call a site over HTTPS.`;
   } else {
-    desc = `Serve every site over <span class="mono">https://</span> too, with a certificate browsers trust. Windows asks you once to trust devstack's
+    desc = `Serve every site over <span class="mono">https://</span> too, with a certificate browsers trust. Windows asks you once to trust kiln's
       local certificate authority, which can only sign local names, never real websites. No administrator rights needed.`;
   }
   return `<div class="rowi"><div class="grow"><div class="set-title">HTTPS</div><div class="set-desc">${desc}</div></div>
@@ -1637,7 +1637,7 @@ function httpsRow(h) {
 // renderUpdate draws the update row: up to date, available, downloading, or failed.
 function renderUpdate() {
   const u = S.update;
-  const job = S.job && S.job.title === "Updating devstack" ? S.job : null;
+  const job = S.job && S.job.title === "Updating kiln" ? S.job : null;
   draw("update", [u, progressKey(job)], () => {
     const el = $("#update-card");
     if (!el) return;
@@ -1656,23 +1656,23 @@ function renderUpdate() {
         : `<div class="bar-track update-bar indeterminate"><div class="bar-fill" style="animation-delay:-${(Date.now() % 1400) / 1000}s"></div></div>`;
       const desc = known ? `${size(st.done || 0)} of ${size(st.total)} · ${pct}%`
         : st.done > 0 ? `${size(st.done)} downloaded`
-        : "devstack closes and reopens itself once the installer starts.";
+        : "kiln closes and reopens itself once the installer starts.";
       text = `<div class="set-title">${esc(st.label)}…</div>${bar}<div class="set-desc num">${job.steps.length ? pctText(st, "update", desc) : desc}</div>`;
     } else if (u.version) {
-      text = `<div class="set-title">devstack ${esc(u.version)} is available</div>
+      text = `<div class="set-title">kiln ${esc(u.version)} is available</div>
         ${u.notes ? `<div class="set-desc notes">${esc(u.notes)}</div>` : ""}
         ${job && job.error ? `<div class="set-desc error-text">${esc(job.error)}</div>` : ""}
         <div class="set-desc">${u.size ? `<span class="num">${size(u.size)}</span> download. ` : ""}${u.installed ? "Running servers stop for the update and start again afterwards." : "This copy isn't installed, so the download page opens."}</div>`;
       action = `<button class="btn small primary" id="update-now">${u.installed ? "Update now" : "Download"}${u.size ? ` <span class="num">(${size(u.size)})</span>` : ""}</button>`;
     } else {
       const status = u.checking ? "Checking…" : u.error ? esc(u.error) : checked ? `You're up to date. Last checked ${esc(checked)}.` : "Not checked yet.";
-      text = `<div class="set-title">devstack ${esc(S.version)}</div><div class="set-desc ${u.error && !u.checking ? "error-text" : ""}">${status}</div>`;
+      text = `<div class="set-title">kiln ${esc(S.version)}</div><div class="set-desc ${u.error && !u.checking ? "error-text" : ""}">${status}</div>`;
       action = `<button class="btn small" id="update-check" ${u.checking ? "disabled" : ""}>${icon("reload")}Check now</button>`;
     }
     el.innerHTML = `<div class="grow">${text}</div>${action}`;
     $("#update-check") && ($("#update-check").onclick = () => {
       $("#update-check").disabled = true;
-      api("/api/update/check", {}).then((v) => { if (!v.version) toast("devstack is up to date"); })
+      api("/api/update/check", {}).then((v) => { if (!v.version) toast("kiln is up to date"); })
         .catch((e) => toast(e.message, true)).finally(() => poll(true));
     });
     $("#update-now") && ($("#update-now").onclick = () => {
@@ -1687,7 +1687,7 @@ function renderUpdate() {
 const choice = { php: null, mysql: null, root: null };
 
 function renderSetup() {
-  const job = S.job && S.job.title === "Setting up devstack" ? S.job : null;
+  const job = S.job && S.job.title === "Setting up kiln" ? S.job : null;
   if (job) return drawSetupProgress(job);
   const o = S.setup;
   if (!o) return;
@@ -1701,7 +1701,7 @@ function renderSetup() {
     const mysqlOpts = o.mysql.map((x) => ({ value: x.value, text: x.value + (x.label ? " " + x.label : "") }))
       .concat([{ value: "off", text: "None" }]);
     $("#setup-card").innerHTML = `
-      <h1>Set up devstack</h1>
+      <h1>Set up kiln</h1>
       <p class="lead">nginx, PHP and MySQL for every project folder, from one place. Pick where it lives and which versions to run.</p>
       <div class="field"><label for="root">Folder for your sites and servers</label>
         <input type="text" id="root" value="${esc(choice.root)}" spellcheck="false">
@@ -1773,15 +1773,15 @@ function drawSetupProgress(job) {
     const created = job.steps.some((s) => s.label.startsWith("Create ") && s.state === "done")
       || (job.steps.length > 0 && !job.steps.some((s) => s.label.startsWith("Create ")));
     const startFailed = job.error && created;
-    let title = "Setting up devstack", lead = "This takes a minute or two, mostly downloading.";
+    let title = "Setting up kiln", lead = "This takes a minute or two, mostly downloading.";
     if (startFailed) {
       title = "Set up, but not started";
-      lead = "devstack is installed. The servers couldn't start because of the problem below; fix it, then press Start.";
+      lead = "kiln is installed. The servers couldn't start because of the problem below; fix it, then press Start.";
     } else if (job.error) {
       title = "Setup stopped";
       lead = "Finished downloads are kept and nothing partial was left behind. Fix the problem below and try again.";
     } else if (job.finished) {
-      title = "devstack is ready";
+      title = "kiln is ready";
       lead = "Your servers are running.";
     }
     $("#setup-card").innerHTML = `

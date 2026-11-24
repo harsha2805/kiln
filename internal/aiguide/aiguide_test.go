@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/sites"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/sites"
 )
 
 func testStack(t *testing.T) (*model.Stack, model.Site) {
@@ -51,14 +51,14 @@ func read(t *testing.T, p string) string {
 
 func TestInstallRemoveFreshProject(t *testing.T) {
 	st, site := testStack(t)
-	if err := Install(st, site, "devstack"); err != nil {
+	if err := Install(st, site, "kiln"); err != nil {
 		t.Fatal(err)
 	}
 	if !Installed(site.Dir) {
 		t.Fatal("not installed")
 	}
 	guide := read(t, filepath.Join(site.Dir, Dir, File))
-	for _, want := range []string{"http://my-app.localhost:8080", "PHP 8.3.36", "port `3307`", "devstack db creds", "php-8.3-error.log", "PHPRC"} {
+	for _, want := range []string{"http://my-app.localhost:8080", "PHP 8.3.36", "port `3307`", "kiln db creds", "php-8.3-error.log", "PHPRC"} {
 		if !strings.Contains(guide, want) {
 			t.Errorf("guide lacks %q", want)
 		}
@@ -66,7 +66,7 @@ func TestInstallRemoveFreshProject(t *testing.T) {
 	if read(t, filepath.Join(site.Dir, Dir, ".gitignore")) != gitignore {
 		t.Error("gitignore")
 	}
-	if !strings.Contains(read(t, filepath.Join(site.Dir, "AGENTS.md")), ".devstack/ai-guide.md") {
+	if !strings.Contains(read(t, filepath.Join(site.Dir, "AGENTS.md")), ".kiln/ai-guide.md") {
 		t.Error("AGENTS.md pointer")
 	}
 	if !strings.Contains(read(t, filepath.Join(site.Dir, "CLAUDE.md")), "@AGENTS.md") {
@@ -89,7 +89,7 @@ func TestKeepsProjectInstructions(t *testing.T) {
 	os.WriteFile(filepath.Join(site.Dir, "CLAUDE.md"), []byte(claude), 0o644)
 
 	for i := 0; i < 2; i++ { // installing twice must not duplicate the block
-		if err := Install(st, site, "devstack"); err != nil {
+		if err := Install(st, site, "kiln"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -111,21 +111,21 @@ func TestKeepsProjectInstructions(t *testing.T) {
 		t.Fatalf("after remove: %q", got)
 	}
 	if _, err := os.Stat(filepath.Join(site.Dir, Dir)); !os.IsNotExist(err) {
-		t.Error(".devstack folder left behind")
+		t.Error(".kiln folder left behind")
 	}
 }
 
 func TestSync(t *testing.T) {
 	st, site := testStack(t)
-	if changed, _ := Sync(st, "devstack"); len(changed) != 0 {
+	if changed, _ := Sync(st, "kiln"); len(changed) != 0 {
 		t.Fatalf("synced a site without a guide: %v", changed)
 	}
-	Install(st, site, "devstack")
-	if changed, _ := Sync(st, "devstack"); len(changed) != 0 {
+	Install(st, site, "kiln")
+	if changed, _ := Sync(st, "kiln"); len(changed) != 0 {
 		t.Fatalf("rewrote an unchanged guide: %v", changed)
 	}
 	st.HTTPPort = 9090
-	changed, err := Sync(st, "devstack")
+	changed, err := Sync(st, "kiln")
 	if err != nil || len(changed) != 1 {
 		t.Fatalf("changed %v, err %v", changed, err)
 	}
@@ -139,11 +139,11 @@ func TestMissingExtensions(t *testing.T) {
 	site.PHP.ExtDir = filepath.Join(site.PHP.Build.Dir, "ext")
 	site.PHP.Extensions = []string{"curl", "mbstring"}
 	site.PHP.Missing = []string{"sqlsrv_83_nts_x64", "pdo_sqlsrv_83_nts_x64"}
-	guide := Render(st, site, "devstack")
+	guide := Render(st, site, "kiln")
 	for _, want := range []string{
 		"Build: NTS x64",
 		"but not loaded, because `" + site.PHP.ExtDir + "` has no DLL for them: sqlsrv_83_nts_x64, pdo_sqlsrv_83_nts_x64",
-		"`devstack pkg install ext sqlsrv pdo_sqlsrv`",
+		"`kiln pkg install ext sqlsrv pdo_sqlsrv`",
 	} {
 		if !strings.Contains(guide, want) {
 			t.Errorf("guide lacks %q", want)
@@ -163,11 +163,11 @@ func TestDatabaseFromEnv(t *testing.T) {
 	env := "APP_NAME=x\n# DB_CONNECTION=mysql\nDB_CONNECTION=sqlsrv\nDB_HOST=\"sql.example.com\"\nDB_PORT=1433 # default\n"
 	os.WriteFile(filepath.Join(site.Dir, ".env"), []byte(env), 0o644)
 
-	guide := Render(st, site, "devstack")
+	guide := Render(st, site, "kiln")
 	for _, want := range []string{
 		"`DB_CONNECTION=sqlsrv` on `sql.example.com:1433`",
 		"doesn't load `pdo_sqlsrv`, so database calls fail",
-		"`devstack pkg install ext pdo_sqlsrv`",
+		"`kiln pkg install ext pdo_sqlsrv`",
 		"ODBC Driver for SQL Server isn't installed",
 		"This project's database is elsewhere",
 	} {
@@ -185,7 +185,7 @@ func TestDatabaseFromEnv(t *testing.T) {
 
 	odbc = []string{"ODBC Driver 18 for SQL Server"}
 	site.PHP.Extensions = []string{"pdo_sqlsrv_83_nts_x64"}
-	guide = Render(st, site, "devstack")
+	guide = Render(st, site, "kiln")
 	for _, want := range []string{"loads `pdo_sqlsrv`, the driver it needs", "connects through ODBC Driver 18 for SQL Server, the only"} {
 		if !strings.Contains(guide, want) {
 			t.Errorf("guide lacks %q", want)
@@ -199,7 +199,7 @@ func TestDatabaseFromEnv(t *testing.T) {
 	odbc = []string{"ODBC Driver 18 for SQL Server", "ODBC Driver 17 for SQL Server"}
 	env = "DB_CONNECTION=sqlsrv\nDB_HOST=REPLACE_ME\nDB_PORT=1433\nDB_DATABASE=axis\nDB_PASSWORD=your_password\n"
 	os.WriteFile(filepath.Join(site.Dir, ".env"), []byte(env), 0o644)
-	guide = Render(st, site, "devstack")
+	guide = Render(st, site, "kiln")
 	for _, want := range []string{
 		"Installed ODBC drivers: ODBC Driver 18 for SQL Server, ODBC Driver 17 for SQL Server. `pdo_sqlsrv` connects through ODBC Driver 17 for SQL Server",
 		"ODBC Driver 18 encrypts by default",
@@ -214,7 +214,7 @@ func TestDatabaseFromEnv(t *testing.T) {
 	}
 
 	os.WriteFile(filepath.Join(site.Dir, ".env"), []byte("DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\n"), 0o644)
-	if guide := Render(st, site, "devstack"); !strings.Contains(guide, "Ask the user before turning it on") {
+	if guide := Render(st, site, "kiln"); !strings.Contains(guide, "Ask the user before turning it on") {
 		t.Error("MySQL on this machine is off, but the guide doesn't say to ask")
 	}
 }
@@ -224,22 +224,22 @@ func TestShimsInGuide(t *testing.T) {
 	t.Cleanup(func() { shimsFirst = orig })
 	st, site := testStack(t)
 
-	shimsFirst = func() (string, bool) { return `C:\devstack\shims`, true }
-	guide := Render(st, site, "devstack")
-	for _, want := range []string{"`C:\\devstack\\shims`) come first on PATH", "plain `php artisan ...` and `composer install` already run PHP 8.3.36", "PHPRC"} {
+	shimsFirst = func() (string, bool) { return `C:\kiln\shims`, true }
+	guide := Render(st, site, "kiln")
+	for _, want := range []string{"`C:\\kiln\\shims`) come first on PATH", "plain `php artisan ...` and `composer install` already run PHP 8.3.36", "PHPRC"} {
 		if !strings.Contains(guide, want) {
 			t.Errorf("guide lacks %q", want)
 		}
 	}
 
 	shimsFirst = func() (string, bool) { return "", false }
-	if guide := Render(st, site, "devstack"); strings.Contains(guide, "come first on PATH") || !strings.Contains(guide, "set it up in the terminal first") {
+	if guide := Render(st, site, "kiln"); strings.Contains(guide, "come first on PATH") || !strings.Contains(guide, "set it up in the terminal first") {
 		t.Error("guide claims shims that aren't set up")
 	}
 }
 
 func TestMsysPath(t *testing.T) {
-	if got := msysPath(`C:\devstack\bin\php\8.3.36`); got != "/c/devstack/bin/php/8.3.36" {
+	if got := msysPath(`C:\kiln\bin\php\8.3.36`); got != "/c/kiln/bin/php/8.3.36" {
 		t.Fatal(got)
 	}
 }
@@ -280,7 +280,7 @@ func TestGuideSiteUserAndPhpMyAdmin(t *testing.T) {
 	st.PhpMyAdmin = &model.PhpMyAdmin{Site: pma, Build: discover.Build{Version: discover.Version{5, 2, 3}}}
 
 	os.WriteFile(filepath.Join(site.Dir, ".env"), []byte("DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3307\nDB_DATABASE=shop\nDB_USERNAME=root\nDB_PASSWORD=secret123\n"), 0o644)
-	guide := Render(st, site, "devstack")
+	guide := Render(st, site, "kiln")
 	for _, want := range []string{
 		"`.env` signs in as root, which can reach every database",
 		"Create a user for this site",
@@ -295,7 +295,7 @@ func TestGuideSiteUserAndPhpMyAdmin(t *testing.T) {
 	}
 
 	os.WriteFile(filepath.Join(site.Dir, ".env"), []byte("DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3307\nDB_DATABASE=shop\nDB_USERNAME=my_app\n"), 0o644)
-	if guide := Render(st, site, "devstack"); !strings.Contains(guide, "signs in as `my_app`, a MySQL user devstack made for this site with access to only `shop`") {
+	if guide := Render(st, site, "kiln"); !strings.Contains(guide, "signs in as `my_app`, a MySQL user kiln made for this site with access to only `shop`") {
 		t.Error("the guide doesn't recognize the site's own user")
 	}
 }

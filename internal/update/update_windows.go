@@ -13,8 +13,8 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// uninstallKey is Inno Setup's "<AppId>_is1"; AppId is pinned in installer/devstack.iss.
-const uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\devstack_is1`
+// uninstallKey is Inno Setup's "<AppId>_is1"; AppId is pinned in installer/kiln.iss.
+const uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\kiln_is1`
 
 // Installed reports whether exe lives in the folder the installer registered.
 // Portable copies are updated by downloading a new zip instead.

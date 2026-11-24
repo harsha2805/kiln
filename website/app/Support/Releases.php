@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * What the site knows about devstack's releases, from GitHub Releases: the
+ * What the site knows about kiln's releases, from GitHub Releases: the
  * signed update feed (latest.json) and changelog.json the release workflow
  * attaches, each release's files, and the download total.
  *
@@ -25,9 +25,9 @@ use Throwable;
  */
 class Releases
 {
-    public const API = 'https://api.github.com/repos/harsha2805/devstack/releases';
+    public const API = 'https://api.github.com/repos/harsha2805/kiln/releases';
 
-    public const DOWNLOADS = 'https://github.com/harsha2805/devstack/releases/download/';
+    public const DOWNLOADS = 'https://github.com/harsha2805/kiln/releases/download/';
 
     /**
      * The release signing keys (base64 Ed25519 public keys): the same list as
@@ -91,7 +91,7 @@ class Releases
     }
 
     /**
-     * A release's files by name, e.g. "devstack_0.2.3_portable.zip" => its URL.
+     * A release's files by name, e.g. "kiln_0.2.3_portable.zip" => its URL.
      * Falls back to the names every release uses when GitHub hasn't been asked.
      *
      * @return array<string, string>
@@ -104,7 +104,7 @@ class Releases
         }
         $base = self::DOWNLOADS.'v'.$version.'/';
 
-        return collect(["devstack_setup_$version.exe", "devstack_{$version}_portable.zip", 'SHA256SUMS.txt'])
+        return collect(["kiln_setup_$version.exe", "kiln_{$version}_portable.zip", 'SHA256SUMS.txt'])
             ->mapWithKeys(fn ($name) => [$name => $base.$name])->all();
     }
 
@@ -211,6 +211,7 @@ class Releases
             }
             $fields[$name] = $value;
         }
+        // The prefix predates the rename to kiln and stays, like the app's (internal/update).
         $payload = "devstack update feed v1\n"
             ."version={$fields['version']}\n"
             ."url={$fields['url']}\n"
@@ -250,6 +251,6 @@ class Releases
 
     private static function http()
     {
-        return Http::connectTimeout(3)->timeout(5)->withHeaders(['Accept' => 'application/vnd.github+json', 'User-Agent' => 'devstack-website']);
+        return Http::connectTimeout(3)->timeout(5)->withHeaders(['Accept' => 'application/vnd.github+json', 'User-Agent' => 'kiln-website']);
     }
 }

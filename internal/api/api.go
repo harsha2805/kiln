@@ -16,11 +16,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/supervisor"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
-// State is data/devstack/daemon.json, written by the daemon while it runs.
+// State is data/kiln/daemon.json, written by the daemon while it runs.
 type State struct {
 	PID     int       `json:"pid"`
 	Addr    string    `json:"addr"`
@@ -29,13 +29,13 @@ type State struct {
 	Version string    `json:"version"`
 }
 
-func StatePath(root string) string { return filepath.Join(root, "data", "devstack", "daemon.json") }
+func StatePath(root string) string { return filepath.Join(root, "data", "kiln", "daemon.json") }
 
 // LockPath is held by the daemon for as long as it runs.
-func LockPath(root string) string { return filepath.Join(root, "data", "devstack", "daemon.lock") }
+func LockPath(root string) string { return filepath.Join(root, "data", "kiln", "daemon.lock") }
 
 // ErrNotRunning means there is no live daemon for this root.
-var ErrNotRunning = errors.New("devstack is not running")
+var ErrNotRunning = errors.New("kiln is not running")
 
 // ReadState returns the daemon state, cleaning up a file left by a dead daemon.
 //

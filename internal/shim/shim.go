@@ -1,10 +1,10 @@
 // Package shim lets plain `php` and `composer` in a terminal run the PHP a
-// site is served with. devstack installs a small php.exe and composer.exe in
+// site is served with. kiln installs a small php.exe and composer.exe in
 // <app>\shims, first on PATH. Each looks up the folder it was started in, in a
-// map devstack writes on every render, and runs that site's PHP build with
-// devstack's php.ini; outside every site it runs the default PHP.
+// map kiln writes on every render, and runs that site's PHP build with
+// kiln's php.ini; outside every site it runs the default PHP.
 //
-// This package is shared by devstack (which writes the map) and the shim
+// This package is shared by kiln (which writes the map) and the shim
 // executable (which reads it), so it stays small: no config, model or
 // discovery code.
 package shim
@@ -20,7 +20,7 @@ import (
 )
 
 // MapFile is the map's path under the stack root.
-var MapFile = filepath.Join("data", "devstack", "php-shims.json")
+var MapFile = filepath.Join("data", "kiln", "php-shims.json")
 
 // Map is what the shims need to pick a PHP for a folder.
 type Map struct {
@@ -33,7 +33,7 @@ type Map struct {
 type Build struct {
 	Version string `json:"version"` // "8.5.12"
 	Exe     string `json:"exe"`     // php.exe
-	INI     string `json:"ini"`     // the php.ini devstack generates for it
+	INI     string `json:"ini"`     // the php.ini kiln generates for it
 }
 
 // Site is a project folder and the PHP key it runs on.
@@ -69,7 +69,7 @@ func Load(root string) (Map, error) {
 	var m Map
 	b, err := os.ReadFile(filepath.Join(root, MapFile))
 	if errors.Is(err, os.ErrNotExist) {
-		return m, fmt.Errorf("devstack hasn't set up PHP in %s yet; open the devstack app, or run `devstack render`", root)
+		return m, fmt.Errorf("kiln hasn't set up PHP in %s yet; open the kiln app, or run `kiln render`", root)
 	}
 	if err != nil {
 		return m, err
@@ -81,7 +81,7 @@ func Load(root string) (Map, error) {
 }
 
 // Pick returns the PHP for a command started in dir: the PHP of the site
-// that holds dir, else the default. force ("8.3", from DEVSTACK_PHP) wins
+// that holds dir, else the default. force ("8.3", from KILN_PHP) wins
 // over both. site is nil outside every site.
 func (m Map) Pick(dir, force string) (Build, *Site, error) {
 	if force != "" {
@@ -90,7 +90,7 @@ func (m Map) Pick(dir, force string) (Build, *Site, error) {
 				return b, nil, nil
 			}
 		}
-		return Build{}, nil, fmt.Errorf("DEVSTACK_PHP=%s, but devstack runs PHP %s", force, strings.Join(m.keys(), ", "))
+		return Build{}, nil, fmt.Errorf("KILN_PHP=%s, but kiln runs PHP %s", force, strings.Join(m.keys(), ", "))
 	}
 	if s := m.siteOf(dir); s != nil {
 		if b, ok := m.PHP[s.PHP]; ok {
@@ -99,7 +99,7 @@ func (m Map) Pick(dir, force string) (Build, *Site, error) {
 	}
 	b, ok := m.PHP[m.Default]
 	if !ok {
-		return Build{}, nil, errors.New("devstack has no PHP installed; add one in the devstack app")
+		return Build{}, nil, errors.New("kiln has no PHP installed; add one in the kiln app")
 	}
 	return b, nil, nil
 }
@@ -151,8 +151,8 @@ func within(dir, base string) bool {
 }
 
 // FindRoot is the stack whose map a shim started in dir should use:
-// DEVSTACK_ROOT, else the nearest folder above dir holding a map that trusted
-// accepts, else fallback (the app's stack). A map in a folder devstack never
+// KILN_ROOT, else the nearest folder above dir holding a map that trusted
+// accepts, else fallback (the app's stack). A map in a folder kiln never
 // set up (one shipped inside a cloned project) is passed over: it names the
 // php.exe to run.
 func FindRoot(dir, env, fallback string, trusted func(string) bool) string {
@@ -169,7 +169,7 @@ func FindRoot(dir, env, fallback string, trusted func(string) bool) string {
 	}
 }
 
-// Dir is the shims folder that belongs to the running devstack executable
+// Dir is the shims folder that belongs to the running kiln executable
 // (<app>\shims), or "" when it has none (a development build without them).
 func Dir() string {
 	exe, err := os.Executable()

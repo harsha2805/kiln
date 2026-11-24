@@ -1,11 +1,11 @@
 // Package aiguide writes a guide for AI coding agents into a site's project
 // folder: how this machine serves the project (URL, PHP binary, database,
-// logs, devstack commands) and what not to touch.
+// logs, kiln commands) and what not to touch.
 //
-// The details are machine-specific, so they go in .devstack/ai-guide.md, which
-// ignores itself in git (.devstack/.gitignore is "*"). AGENTS.md gets a short
+// The details are machine-specific, so they go in .kiln/ai-guide.md, which
+// ignores itself in git (.kiln/.gitignore is "*"). AGENTS.md gets a short
 // pointer block that is safe to commit, and CLAUDE.md imports AGENTS.md for
-// Claude Code. devstack only ever edits between its markers, so a project's
+// Claude Code. kiln only ever edits between its markers, so a project's
 // own instructions in those files are left alone.
 package aiguide
 
@@ -21,31 +21,31 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/harsha2805/devstack/internal/certs"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/shim"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/certs"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/shim"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 const (
-	// Dir is the per-project folder devstack owns.
-	Dir = ".devstack"
+	// Dir is the per-project folder kiln owns.
+	Dir = ".kiln"
 	// File is the guide itself, inside Dir.
 	File = "ai-guide.md"
 
-	begin     = "<!-- devstack:begin -->"
-	end       = "<!-- devstack:end -->"
-	gitignore = "# Written by devstack: machine-specific, not for git.\n*\n"
+	begin     = "<!-- kiln:begin -->"
+	end       = "<!-- kiln:end -->"
+	gitignore = "# Written by kiln: machine-specific, not for git.\n*\n"
 )
 
 // pointer is the AGENTS.md block: no paths, so it is right on every machine.
-const pointer = `## Local environment (devstack)
+const pointer = `## Local environment (kiln)
 
-This project is served locally by [devstack](https://devstack.holostack.in). Before running PHP, Composer,
-database or web server commands, read ` + "`.devstack/ai-guide.md`" + ` if it exists. It has this machine's site
-URL, PHP binary, database connection, log files and devstack commands. It is not committed, and devstack rewrites
+This project is served locally by [kiln](https://kiln.holostack.in). Before running PHP, Composer,
+database or web server commands, read ` + "`.kiln/ai-guide.md`" + ` if it exists. It has this machine's site
+URL, PHP binary, database connection, log files and kiln commands. It is not committed, and kiln rewrites
 it whenever the local setup changes.`
 
 // Installed reports whether the project in dir has the guide.
@@ -115,22 +115,22 @@ func Sync(st *model.Stack, cli string) ([]string, error) {
 	return changed, errors.Join(errs...)
 }
 
-// CLI is how the guide calls devstack: "devstack" when its folder is on PATH
-// (a normal install), else the full path of devstack.exe next to the running
+// CLI is how the guide calls kiln: "kiln" when its folder is on PATH
+// (a normal install), else the full path of kiln.exe next to the running
 // program.
 func CLI() string {
 	exe, err := os.Executable()
 	if err != nil {
-		return "devstack"
+		return "kiln"
 	}
 	dir := filepath.Dir(exe)
-	p := filepath.Join(dir, "devstack.exe")
+	p := filepath.Join(dir, "kiln.exe")
 	if !fileExists(p) {
-		return "devstack"
+		return "kiln"
 	}
 	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
 		if strings.EqualFold(strings.TrimRight(filepath.Clean(d), `\`), strings.TrimRight(dir, `\`)) {
-			return "devstack"
+			return "kiln"
 		}
 	}
 	return p
@@ -172,14 +172,14 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 	w := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
 	url := st.URL(site)
 	host := site.Slug + ".localhost"
-	cmd := "devstack"
+	cmd := "kiln"
 
 	w("# Local environment for %s", site.Name)
 	w("")
-	w("Written by devstack for this machine and rewritten when the setup changes. Don't edit it; it is not committed.")
-	if cli != "" && cli != "devstack" {
+	w("Written by kiln for this machine and rewritten when the setup changes. Don't edit it; it is not committed.")
+	if cli != "" && cli != "kiln" {
 		w("")
-		w("`devstack` is not on PATH here. Run it as `%s` wherever this guide says `devstack`.", cli)
+		w("`kiln` is not on PATH here. Run it as `%s` wherever this guide says `kiln`.", cli)
 	}
 	w("")
 	w("## Site")
@@ -200,14 +200,14 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 		if st.HTTPPort != 80 {
 			plain += fmt.Sprintf(":%d", st.HTTPPort)
 		}
-		ca := "the devstack CA"
+		ca := "the kiln CA"
 		if d, err := certs.Dir(); err == nil {
 			ca = "`" + filepath.Join(d, "ca.crt") + "`"
 		}
-		w("- HTTPS uses devstack's local CA, which Windows programs trust. PHP, Node and Python don't by default: from code, call %s, or trust %s.", plain, ca)
+		w("- HTTPS uses kiln's local CA, which Windows programs trust. PHP, Node and Python don't by default: from code, call %s, or trust %s.", plain, ca)
 	}
 	if st.DNS {
-		w("- `*.%s` names resolve for every program on this machine while devstack runs.", st.TLD)
+		w("- `*.%s` names resolve for every program on this machine while kiln runs.", st.TLD)
 	} else {
 		w("- Browsers and curl resolve `*.localhost` on their own. If another tool can't, use `http://127.0.0.1:%d` with the header `Host: %s`.", st.HTTPPort, host)
 	}
@@ -220,9 +220,9 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 		w("The site runs PHP %s (`php-cgi`). Command-line PHP and Composer must use the same build with the same php.ini.", p.Build.Version)
 		w("")
 		if dir, ok := shims.dir, shims.ok; ok {
-			w("devstack's `php` and `composer` (`%s`) come first on PATH and pick each site's PHP by folder, so here", dir)
+			w("kiln's `php` and `composer` (`%s`) come first on PATH and pick each site's PHP by folder, so here", dir)
 			w("plain `php artisan ...` and `composer install` already run PHP %s with its php.ini. Check with `php -v`.", p.Build.Version)
-			w("If it shows another version, the terminal was opened before devstack set that up; set it by hand:")
+			w("If it shows another version, the terminal was opened before kiln set that up; set it by hand:")
 		} else {
 			w("Not whatever `php` is on PATH: set it up in the terminal first.")
 		}
@@ -291,9 +291,9 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 	}
 	localMySQL := (conn == "mysql" || conn == "mariadb") && isLocal(env["DB_HOST"])
 	if m := st.MySQL; m != nil {
-		w("- devstack's MySQL %s: host `127.0.0.1`, port `%d`, user `root`", m.Build.Version, m.Port)
+		w("- kiln's MySQL %s: host `127.0.0.1`, port `%d`, user `root`", m.Build.Version, m.Port)
 		if port := env["DB_PORT"]; localMySQL && port != "" && port != strconv.Itoa(m.Port) {
-			w("- `.env` has `DB_PORT=%s`, but devstack's MySQL listens on %d.", port, m.Port)
+			w("- `.env` has `DB_PORT=%s`, but kiln's MySQL listens on %d.", port, m.Port)
 		}
 		w("- Password: run `%s db creds`. Don't write it into committed files; `.env` is the place for it.", cmd)
 		w("- Create databases with any client, for example `CREATE DATABASE %s;`", strings.ReplaceAll(site.Slug, "-", "_"))
@@ -304,9 +304,9 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 			}
 			switch user {
 			case own:
-				w("- `.env` signs in as `%s`, a MySQL user devstack made for this site with access to only `%s`. Keep it; don't switch the site to root.", own, db)
+				w("- `.env` signs in as `%s`, a MySQL user kiln made for this site with access to only `%s`. Keep it; don't switch the site to root.", own, db)
 			case "root", "":
-				w("- `.env` signs in as root, which can reach every database. The user can give this site a MySQL user of its own, limited to `%s`, from the devstack app (the site's details → Create a user for this site); devstack then writes `DB_USERNAME` and `DB_PASSWORD` into `.env`.", db)
+				w("- `.env` signs in as root, which can reach every database. The user can give this site a MySQL user of its own, limited to `%s`, from the kiln app (the site's details → Create a user for this site); kiln then writes `DB_USERNAME` and `DB_PASSWORD` into `.env`.", db)
 			}
 		}
 		if p := st.PhpMyAdmin; p != nil {
@@ -318,9 +318,9 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 		}
 		w("- MySQL log: `%s`", filepath.Join(st.Logs, "mysql.log"))
 	} else if conn == "" || localMySQL {
-		w("- devstack's MySQL is turned off. Ask the user before turning it on or adding one.")
+		w("- kiln's MySQL is turned off. Ask the user before turning it on or adding one.")
 	} else {
-		w("- devstack's MySQL is turned off. This project's database is elsewhere, so it doesn't need it.")
+		w("- kiln's MySQL is turned off. This project's database is elsewhere, so it doesn't need it.")
 	}
 
 	w("")
@@ -333,13 +333,13 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 	w("")
 	w("- Requests to this site: `%s`", site.AccessLog)
 	w("- nginx errors: `%s`", filepath.Join(st.Logs, "nginx-error.log"))
-	w("- devstack itself: `%s`", filepath.Join(st.Logs, "devstack.log"))
+	w("- kiln itself: `%s`", filepath.Join(st.Logs, "kiln.log"))
 
 	w("")
-	w("## devstack commands")
+	w("## kiln commands")
 	w("")
 	w("- `%s status`: what is running", cmd)
-	w("- `%s reload`: apply changes to `stack.toml` or `.devstack.toml` without downtime", cmd)
+	w("- `%s reload`: apply changes to `stack.toml` or `.kiln.toml` without downtime", cmd)
 	if site.PHP != nil {
 		w("- `%s restart %s`: restart PHP for this site", cmd, site.PHP.Name)
 		w("- `%s logs %s -n 50`: recent PHP errors", cmd, site.PHP.Name)
@@ -349,9 +349,9 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 	w("")
 	w("## Rules")
 	w("")
-	w("- Per-site settings go in `.devstack.toml` in the project folder (`docroot`, `php`, `aliases`), then reload.")
+	w("- Per-site settings go in `.kiln.toml` in the project folder (`docroot`, `php`, `aliases`), then reload.")
 	w("- Never edit `%s`: it is regenerated on every reload. Extra nginx config goes in `%s`.", st.Etc, filepath.Join(st.EtcCustom, "nginx"))
-	w("- Don't install, download or upgrade PHP, nginx, MySQL or Mailpit yourself; ask the user to do it in devstack.")
+	w("- Don't install, download or upgrade PHP, nginx, MySQL or Mailpit yourself; ask the user to do it in kiln.")
 	w("- Ask before editing `stack.toml` or stopping the servers: other projects use them too.")
 	return b.String()
 }
@@ -360,10 +360,10 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 func mailLines(w func(string, ...any), st *model.Stack, site model.Site) {
 	m := st.Mail
 	if m == nil {
-		w("- devstack's Mailpit is off, so mail goes wherever `.env` says, which can be real inboxes. Ask the user before sending test mail.")
+		w("- kiln's Mailpit is off, so mail goes wherever `.env` says, which can be real inboxes. Ask the user before sending test mail.")
 		return
 	}
-	w("- devstack runs Mailpit %s, which catches mail instead of delivering it: nothing reaches real inboxes. SMTP: `127.0.0.1:%d`, no encryption; any login, or none, is accepted.", m.Build.Version, m.SMTPPort)
+	w("- kiln runs Mailpit %s, which catches mail instead of delivering it: nothing reaches real inboxes. SMTP: `127.0.0.1:%d`, no encryption; any login, or none, is accepted.", m.Build.Version, m.SMTPPort)
 	settings := fmt.Sprintf("`MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=%d`", m.SMTPPort)
 	em, _ := EnvMail(site.Dir)
 	switch {
@@ -374,7 +374,7 @@ func mailLines(w func(string, ...any), st *model.Stack, site model.Site) {
 		if em.Mailer == "smtp" && em.Host != "" {
 			to = fmt.Sprintf(" to `%s:%s`", em.Host, em.Port)
 		}
-		w("- `.env` sends mail with `MAIL_MAILER=%s`%s, not to Mailpit. To catch it, set %s; the user can also do it from the devstack app (the site's details → Send mail to Mailpit).", em.Mailer, to, settings)
+		w("- `.env` sends mail with `MAIL_MAILER=%s`%s, not to Mailpit. To catch it, set %s; the user can also do it from the kiln app (the site's details → Send mail to Mailpit).", em.Mailer, to, settings)
 	case fileExists(filepath.Join(site.Dir, ".env")):
 		w("- `.env` sets no `MAIL_MAILER`. To catch the site's mail, set %s.", settings)
 	}
@@ -388,7 +388,7 @@ var pdoDriver = map[string]string{
 	"mysql": "pdo_mysql", "mariadb": "pdo_mysql", "pgsql": "pdo_pgsql", "sqlite": "pdo_sqlite", "sqlsrv": "pdo_sqlsrv",
 }
 
-// shimsFirst reports whether devstack's php and composer shims come first on
+// shimsFirst reports whether kiln's php and composer shims come first on
 // the PATH new terminals get, and where they are; tests replace it.
 var shimsFirst = func() (string, bool) {
 	dir := shim.Dir()
@@ -441,7 +441,7 @@ func placeholders(env map[string]string, conn string) []string {
 	return out
 }
 
-// downloadable lists the extensions devstack can download (sqlsrv, pdo_sqlsrv).
+// downloadable lists the extensions kiln can download (sqlsrv, pdo_sqlsrv).
 var downloadable = sync.OnceValue(func() []string {
 	c, err := packages.Default()
 	if err != nil {
@@ -465,7 +465,7 @@ func driverLine(p *model.PHPPool, drv, cmd string) string {
 }
 
 // installHint is the sentence asking the user to download the extensions in
-// names that devstack can fetch, or "" when it can fetch none of them.
+// names that kiln can fetch, or "" when it can fetch none of them.
 func installHint(cmd string, names []string) string {
 	var get []string
 	for _, n := range names {
@@ -521,7 +521,7 @@ func (env Env) Database() (db EnvDB, ok bool) {
 }
 
 // UsesMySQL reports whether db is a MySQL database on this machine at port,
-// that is, on devstack's MySQL when port is its port. An unset DB_PORT is 3306.
+// that is, on kiln's MySQL when port is its port. An unset DB_PORT is 3306.
 func (db EnvDB) UsesMySQL(port int) bool {
 	if db.Conn != "mysql" && db.Conn != "mariadb" || !isLocal(db.Host) {
 		return false
@@ -609,7 +609,7 @@ func msysPath(p string) string {
 
 // ---- marked blocks -------------------------------------------------------------
 
-// upsertBlock puts body between devstack's markers in path, replacing an old
+// upsertBlock puts body between kiln's markers in path, replacing an old
 // block or appending one, and keeps the file's line endings.
 func upsertBlock(path, body string) error {
 	old, err := os.ReadFile(path)

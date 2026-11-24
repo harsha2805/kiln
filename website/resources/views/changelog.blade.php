@@ -1,14 +1,14 @@
 @extends('layout')
 
-@section('title', 'Changelog · devstack')
-@section('description', 'What changed in each version of devstack.')
+@section('title', 'Changelog · kiln')
+@section('description', 'What changed in each version of kiln.')
 
 @section('content')
 <section class="band changelog">
   <div class="wrap">
     <header class="changelog-head">
       <h1>Changelog</h1>
-      <p class="lede">What changed in each version of devstack.
+      <p class="lede">What changed in each version of kiln.
         @if ($release) The newest is <a href="{{ $release['url'] }}">{{ $release['version'] }}</a>; installed copies offer it in Settings → Updates.@endif</p>
     </header>
 

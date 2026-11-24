@@ -8,14 +8,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /**
- * The devstack website. It has no database: the current release comes from
+ * The kiln website. It has no database: the current release comes from
  * public/latest.json (the same signed feed the app reads) and the changelog
  * from the newest release's changelog.json, both kept current from GitHub by
  * App\Support\Releases. deploy.ps1 ships copies of both, used until then.
  */
 class SiteController extends Controller
 {
-    public const REPO = 'https://github.com/harsha2805/devstack';
+    public const REPO = 'https://github.com/harsha2805/kiln';
 
     public const SPONSOR = 'https://github.com/sponsors/harsha2805';
 
@@ -49,7 +49,7 @@ class SiteController extends Controller
     public function portable(): RedirectResponse
     {
         $release = $this->release();
-        $zip = $release ? (Releases::files($release['version'])["devstack_{$release['version']}_portable.zip"] ?? null) : null;
+        $zip = $release ? (Releases::files($release['version'])["kiln_{$release['version']}_portable.zip"] ?? null) : null;
 
         return redirect()->away($zip ?? self::REPO.'/releases');
     }

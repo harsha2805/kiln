@@ -7,7 +7,7 @@
 web
 
 The dashboard is plain HTML/CSS/JS (`internal/ui/web/`) served on 127.0.0.1 behind a per-launch token and shown in a
-WebView2 window by the tray app (`cmd/devstack-app`); without WebView2 it opens in the browser. Window default
+WebView2 window by the tray app (`cmd/kiln-app`); without WebView2 it opens in the browser. Window default
 1000×700, minimum 720×540 (96-DPI pixels). The marketing site (`website/`, Laravel) is a separate surface.
 
 ## Users
@@ -26,7 +26,7 @@ A typical user has **under 10 sites**.
 
 ## Product Purpose
 
-devstack serves every project folder: drop a folder into `www` (or add one from anywhere) and it is live at
+kiln serves every project folder: drop a folder into `www` (or add one from anywhere) and it is live at
 `name.test` seconds later, on the PHP version it needs, over trusted HTTPS, with MySQL beside it. Success is a
 developer who never thinks about vhosts, hosts files, PATH or php.ini paths again, and whose terminal, browser and AI
 agent all agree on how each site runs.
@@ -50,9 +50,9 @@ The dashboard is used two ways, and both matter:
 - **Hands-on control panel:** change a site's PHP version, turn extensions on, edit php.ini settings, install another
   PHP version, read logs while debugging, copy the database password.
 
-Closing the window keeps devstack in the tray; "Stop servers and quit" ends everything. Everything the app does is
-also available from the `devstack` CLI, and the README documents both. First run is a setup screen: pick a folder,
-PHP and MySQL versions, then devstack downloads and starts them.
+Closing the window keeps kiln in the tray; "Stop servers and quit" ends everything. Everything the app does is
+also available from the `kiln` CLI, and the README documents both. First run is a setup screen: pick a folder,
+PHP and MySQL versions, then kiln downloads and starts them.
 
 ## Capabilities and Constraints
 
@@ -61,10 +61,10 @@ PHP and MySQL versions, then devstack downloads and starts them.
   listed, not dropped.
 - Services: nginx, one php-cgi pool per installed PHP version, MySQL; each has a state, ports, restarts and a log.
 - PHP per version: a php.ini settings form (grouped settings, extension switches, search, undo, locked values from
-  `stack.toml`), open-as-text, and extensions devstack downloads itself (`sqlsrv`, `pdo_sqlsrv`, needing Microsoft's
+  `stack.toml`), open-as-text, and extensions kiln downloads itself (`sqlsrv`, `pdo_sqlsrv`, needing Microsoft's
   ODBC driver).
 - Versions: PHP 8.1–8.5, MySQL and nginx builds to install or remove from a pinned catalog.
-- Optional one-time setups: `.test` addresses (one admin prompt), trusted HTTPS (one Windows trust prompt), devstack's
+- Optional one-time setups: `.test` addresses (one admin prompt), trusted HTTPS (one Windows trust prompt), kiln's
   php first on PATH (admin prompt only when another PHP is on the system PATH; the system PATH then gets an
   administrators-only copy of the shims in Program Files).
 - Settings: stack folder, `stack.toml`, start servers on open, open at sign-in, daily update check, update download
@@ -74,7 +74,7 @@ PHP and MySQL versions, then devstack downloads and starts them.
 
 ## Brand Commitments
 
-- Name is **devstack**, always lowercase. Publisher is HoloStack; author credit is in `NOTICE`.
+- Name is **kiln**, always lowercase. Publisher is HoloStack; author credit is in `NOTICE`.
 - Voice, as in `CHANGELOG.md` and the app's copy: plain words, concrete outcomes, no unexplained jargon. Say what
   Windows will ask before it asks, and what a change does to files ("your files stay where they are").
 - Never use Laragon's name, icons or language files in the product (clean-room rule, `docs/SPEC.md`).
@@ -83,7 +83,7 @@ PHP and MySQL versions, then devstack downloads and starts them.
 ## Evidence on Hand
 
 - Dashboard screenshots: `website/public/img/dashboard-light.png`, `dashboard-dark.png`; app icon
-  `website/public/img/icon.png`, `installer/devstack.ico`, tray icons in `cmd/devstack-app/icons/`.
+  `website/public/img/icon.png`, `installer/kiln.ico`, tray icons in `cmd/kiln-app/icons/`.
 - Feature truth: `README.md`, `CHANGELOG.md`, `docs/SPEC.md`, `docs/PLAN.md`.
 - No testimonials, user counts, reviews or benchmarks exist. Don't invent them; the download badge is GitHub's live
   count.
@@ -98,7 +98,7 @@ PHP and MySQL versions, then devstack downloads and starts them.
    never touch.
 4. **Fast for the glance, complete for the fix.** The two-second check (running? open site) must stay instant, while
    deeper controls (php.ini, extensions, versions, logs) stay one clear step away, not on the same screen.
-5. **Your files are yours.** devstack never deletes or rewrites user content without saying so; removing a site stops
+5. **Your files are yours.** kiln never deletes or rewrites user content without saying so; removing a site stops
    serving it, and edits keep comments.
 
 ## Accessibility & Inclusion

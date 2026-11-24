@@ -11,12 +11,12 @@ import (
 
 	"fyne.io/systray"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/supervisor"
-	"github.com/harsha2805/devstack/internal/ui"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/supervisor"
+	"github.com/harsha2805/kiln/internal/ui"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 var (
@@ -50,10 +50,10 @@ func (a *trayApp) run() {
 
 func (a *trayApp) ready() {
 	systray.SetIcon(iconStopped)
-	systray.SetTooltip("devstack")
+	systray.SetTooltip("kiln")
 	systray.SetOnTapped(a.win.Show)
 
-	open := systray.AddMenuItem("Open devstack", "")
+	open := systray.AddMenuItem("Open kiln", "")
 	systray.AddSeparator()
 	a.toggle = systray.AddMenuItem("Start servers", "")
 	a.sites = systray.AddMenuItem("Sites", "")
@@ -112,23 +112,23 @@ func (a *trayApp) refresh() {
 	defer a.mu.Unlock()
 	root := a.srv.Root()
 	busy := a.srv.Busy()
-	state, tip := "stopped", "devstack: stopped"
+	state, tip := "stopped", "kiln: stopped"
 	if root == "" {
-		tip = "devstack: not set up yet"
+		tip = "kiln: not set up yet"
 	} else if c, err := api.Connect(root); err == nil {
-		state, tip = "running", "devstack: running"
+		state, tip = "running", "kiln: running"
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		if s, err := c.Status(ctx); err == nil {
 			for _, g := range control.Groups(s.Units) {
 				if g.State != supervisor.Running {
-					state, tip = "attention", fmt.Sprintf("devstack: %s is %s", g.Name, g.State)
+					state, tip = "attention", fmt.Sprintf("kiln: %s is %s", g.Name, g.State)
 				}
 			}
 		}
 		cancel()
 	}
 	if busy != "" {
-		tip = "devstack: " + busy + "…"
+		tip = "kiln: " + busy + "…"
 	}
 	if state == "stopped" {
 		systray.SetIcon(iconStopped)
@@ -214,7 +214,7 @@ func (a *trayApp) quit() {
 	if a.quitting.Swap(true) {
 		return
 	}
-	systray.SetTooltip("devstack: stopping…")
+	systray.SetTooltip("kiln: stopping…")
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	a.srv.StopServers(ctx)

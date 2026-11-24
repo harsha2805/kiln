@@ -139,7 +139,7 @@ func hello(owner uintptr, message string) (bool, error) {
 // credential prompt and checks it with LogonUser. Wrong passwords ask again,
 // and so does another account's valid password: only the signed-in user passes.
 func password(owner uintptr, message string) error {
-	caption, _ := windows.UTF16PtrFromString("devstack")
+	caption, _ := windows.UTF16PtrFromString("kiln")
 	text, _ := windows.UTF16PtrFromString(message)
 	info := struct {
 		size    uint32

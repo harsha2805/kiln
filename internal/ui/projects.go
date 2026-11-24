@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/sites"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/sites"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // projectView is a folder listed in stack.toml's [projects] that isn't being
@@ -41,7 +41,7 @@ func (s *Server) handleProjectAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	res, err := control.AddProject(r.Context(), root, req.Dir, req.Name)
@@ -70,7 +70,7 @@ func (s *Server) handleProjectRemove(w http.ResponseWriter, r *http.Request) {
 	}
 	root := s.root()
 	if root == "" {
-		replyErr(w, http.StatusConflict, errors.New("devstack is not set up yet"))
+		replyErr(w, http.StatusConflict, errors.New("kiln is not set up yet"))
 		return
 	}
 	if err := control.RemoveProject(r.Context(), root, req.Name); err != nil {

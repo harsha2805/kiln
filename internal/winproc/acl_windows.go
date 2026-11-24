@@ -13,10 +13,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// Folder permissions. devstack installs into a folder the user picks, by
-// default at a drive root (C:\devstack), and a folder made there inherits the
+// Folder permissions. kiln installs into a folder the user picks, by
+// default at a drive root (C:\kiln), and a folder made there inherits the
 // drive's "Authenticated Users: Modify": every local account could read the
-// MySQL root password and the API token, or swap devstack's programs. The
+// MySQL root password and the API token, or swap kiln's programs. The
 // stack folder gets a DACL of its own instead (ProtectFolder), and the copy of
 // the shims on the system PATH lives in an administrators-only folder
 // (SystemShimDir).
@@ -103,7 +103,7 @@ func Protected(dir string) bool {
 	return err == nil && who == ""
 }
 
-// ownedNames are the parts of a stack folder devstack makes and owns; files
+// ownedNames are the parts of a stack folder kiln makes and owns; files
 // directly in it count too. ProtectFolder re-applies the folder's permissions
 // to these. Everything else (www, folders the user keeps there) keeps what it
 // has, because www can hold hundreds of thousands of files.
@@ -112,7 +112,7 @@ var ownedNames = []string{"bin", "data", "etc", "etc-custom", "logs", "shims", "
 // ProtectFolder gives dir a DACL of its own: full control for the signed-in
 // user, SYSTEM and Administrators, and nothing inherited from the drive.
 // Files and folders created in dir afterwards inherit it. Of what is already
-// there, devstack's own folders and the files directly in dir take it on;
+// there, kiln's own folders and the files directly in dir take it on;
 // www and anything else keep their permissions.
 func ProtectFolder(dir string) error {
 	user, err := CurrentUserSID()
@@ -178,7 +178,7 @@ func ProtectAdminFolder(dir string) error {
 }
 
 // SystemShimDir is where the administrator-only copy of the shims goes when
-// they must come first on the system PATH: %ProgramFiles%\devstack\shims.
+// they must come first on the system PATH: %ProgramFiles%\kiln\shims.
 func SystemShimDir() string {
 	pf, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0)
 	if err != nil || pf == "" {
@@ -187,7 +187,7 @@ func SystemShimDir() string {
 	if pf == "" {
 		return ""
 	}
-	return filepath.Join(pf, "devstack", "shims")
+	return filepath.Join(pf, "kiln", "shims")
 }
 
 var procSetFileSecurity = windows.NewLazySystemDLL("advapi32.dll").NewProc("SetFileSecurityW")

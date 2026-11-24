@@ -1,4 +1,4 @@
-module github.com/harsha2805/devstack
+module github.com/harsha2805/kiln
 
 go 1.27.3
 

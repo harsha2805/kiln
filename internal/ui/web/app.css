@@ -1,4 +1,4 @@
-/* devstack: Shadow Board. A graphite rail where every server has its slot,
+/* kiln: Shadow Board. A graphite rail where every server has its slot,
    and state is read from the slot's shape: filled running, outlined stopped,
    hatched failing, dashed missing. Safety orange marks only what you can press
    first; green and crimson carry state. */

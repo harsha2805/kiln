@@ -1,4 +1,4 @@
-// Command devstack runs a local web dev stack (nginx, PHP, MySQL) from one config file.
+// Command kiln runs a local web dev stack (nginx, PHP, MySQL) from one config file.
 package main
 
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --out rsrc
@@ -14,9 +14,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/packages"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/packages"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // version is set at build time: -ldflags "-X main.version=0.1.0".
@@ -73,7 +73,7 @@ func init() {
 }
 
 func main() {
-	packages.UserAgent = "devstack/" + version
+	packages.UserAgent = "kiln/" + version
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr))
@@ -83,7 +83,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	e := &env{stdout: stdout, stderr: stderr}
 	args, rootFlag, err := extractRoot(args)
 	if err != nil {
-		fmt.Fprintln(stderr, "devstack:", err)
+		fmt.Fprintln(stderr, "kiln:", err)
 		return 2
 	}
 	e.rootFlag = rootFlag
@@ -104,22 +104,22 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		case errors.Is(err, flag.ErrHelp):
 			return 0
 		case errors.As(err, &ue):
-			fmt.Fprintf(stderr, "devstack %s: %s\nusage: devstack %s %s\n", c.name, ue.msg, c.name, c.args)
+			fmt.Fprintf(stderr, "kiln %s: %s\nusage: kiln %s %s\n", c.name, ue.msg, c.name, c.args)
 			return 2
 		default:
-			fmt.Fprintf(stderr, "devstack %s: %v\n", c.name, err)
+			fmt.Fprintf(stderr, "kiln %s: %v\n", c.name, err)
 			return 1
 		}
 	}
-	fmt.Fprintf(stderr, "devstack: unknown command %q\n\n", args[0])
+	fmt.Fprintf(stderr, "kiln: unknown command %q\n\n", args[0])
 	usage(stderr)
 	return 2
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "devstack: local nginx + PHP + MySQL for *.test sites")
+	fmt.Fprintln(w, "kiln: local nginx + PHP + MySQL for *.test sites")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "usage: devstack [--root DIR] <command> [options]")
+	fmt.Fprintln(w, "usage: kiln [--root DIR] <command> [options]")
 	fmt.Fprintln(w)
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	for _, c := range commands {
@@ -129,8 +129,8 @@ func usage(w io.Writer) {
 	}
 	tw.Flush()
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "The root is the folder holding stack.toml: --root, else DEVSTACK_ROOT, else the")
-	fmt.Fprintln(w, "nearest parent of the current folder, else the folder of devstack.exe. A stack.toml")
+	fmt.Fprintln(w, "The root is the folder holding stack.toml: --root, else KILN_ROOT, else the")
+	fmt.Fprintln(w, "nearest parent of the current folder, else the folder of kiln.exe. A stack.toml")
 	fmt.Fprintln(w, "found in a parent is only used once the stack has been set up, started or passed")
 	fmt.Fprintln(w, "with --root on this account, so a cloned project can't bring its own.")
 }
@@ -178,7 +178,7 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 }
 
 func cmdVersion(_ context.Context, e *env, _ []string) error {
-	fmt.Fprintln(e.stdout, "devstack", version)
+	fmt.Fprintln(e.stdout, "kiln", version)
 	return nil
 }
 

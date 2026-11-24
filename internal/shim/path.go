@@ -23,10 +23,10 @@ type PathStatus struct {
 	// BlockerSystem is true when Blocker is on the system PATH, which comes
 	// before every user entry, so moving the shims needs administrator rights.
 	BlockerSystem bool `json:"blocker_system,omitempty"`
-	// Unsafe is true when Dir itself is on the system PATH (devstack 1.4.1 and
+	// Unsafe is true when Dir itself is on the system PATH (kiln 1.4.1 and
 	// earlier put it there).
 	Unsafe bool `json:"unsafe,omitempty"`
-	// Stale is true when System holds shims from another devstack version.
+	// Stale is true when System holds shims from another kiln version.
 	Stale bool `json:"stale,omitempty"`
 }
 
@@ -47,11 +47,11 @@ func (s PathStatus) Problem() string {
 		}
 		return "Terminals run the PHP in " + s.Blocker + " (on " + where + ") instead of each site's PHP."
 	case s.Unsafe:
-		return "The system PATH runs devstack's php and composer from " + s.Dir + ", which isn't limited to administrators, so programs run as administrator could be made to run something else."
+		return "The system PATH runs kiln's php and composer from " + s.Dir + ", which isn't limited to administrators, so programs run as administrator could be made to run something else."
 	case s.Stale:
-		return "The copy of devstack's php and composer in " + s.System + " is from another devstack version."
+		return "The copy of kiln's php and composer in " + s.System + " is from another kiln version."
 	case !s.OnPath:
-		return "devstack's php and composer (" + s.Dir + ") aren't on PATH, so terminals don't use each site's PHP."
+		return "kiln's php and composer (" + s.Dir + ") aren't on PATH, so terminals don't use each site's PHP."
 	}
 	return ""
 }

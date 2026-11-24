@@ -1,4 +1,4 @@
-// Package update checks devstack's release feed and installs a newer release
+// Package update checks kiln's release feed and installs a newer release
 // in place.
 //
 // The feed (latest.json) is signed offline with an Ed25519 key (tools/release),
@@ -28,7 +28,7 @@ import (
 )
 
 // FeedURL is where released apps look for updates.
-const FeedURL = "https://devstack.holostack.in/latest.json"
+const FeedURL = "https://kiln.holostack.in/latest.json"
 
 // TrustedKeys are the release signing keys (base64 Ed25519 public keys). Add a
 // new key here and ship it before retiring an old one, so feeds signed with
@@ -37,8 +37,8 @@ var TrustedKeys = []string{
 	"n40UCrPqQCdg6/uEsdNj83sUDJp7kFTj3EpIf1tpFsQ=", // 2026-10-26
 }
 
-// UserAgent identifies devstack to the update server.
-var UserAgent = "devstack"
+// UserAgent identifies kiln to the update server.
+var UserAgent = "kiln"
 
 // Info is a release advertised by the feed.
 type Info struct {
@@ -69,6 +69,7 @@ func Payload(i Info) ([]byte, error) {
 			return nil, fmt.Errorf("%s must be a single line", name)
 		}
 	}
+	// The prefix predates the rename to kiln; feeds signed since 0.2.x use it, so it stays.
 	return []byte("devstack update feed v1\n" +
 		"version=" + i.Version + "\n" +
 		"url=" + i.URL + "\n" +
@@ -242,7 +243,7 @@ func Download(ctx context.Context, i Info, dir string, progress func(done, total
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	target := filepath.Join(dir, "devstack_setup_"+i.Version+".exe")
+	target := filepath.Join(dir, "kiln_setup_"+i.Version+".exe")
 	partial := target + ".partial"
 	defer os.Remove(partial)
 
@@ -310,6 +311,6 @@ func Download(ctx context.Context, i Info, dir string, progress func(done, total
 
 var errIntegrity = errors.New("the downloaded installer failed its integrity check, so it wasn't run")
 
-// InstallerArgs upgrade in place without questions: Setup closes devstack,
-// keeps the user's choices, and reopens devstack when it's done.
+// InstallerArgs upgrade in place without questions: Setup closes kiln,
+// keeps the user's choices, and reopens kiln when it's done.
 var InstallerArgs = []string{"/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"}

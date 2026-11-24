@@ -49,12 +49,12 @@ func TestScan(t *testing.T) {
 	write("<?php", "Laravel_App", "public", "index.php")
 	mk("plain")
 	mk("custom", "dist")
-	write("docroot = \"dist\"\nphp = \"8.1\"\naliases = [\"API\"]\n", "custom", ".devstack.toml")
+	write("docroot = \"dist\"\nphp = \"8.1\"\naliases = [\"API\"]\n", "custom", ".kiln.toml")
 	mk("laravel-app") // collides with Laravel_App
 	mk(".hidden")
 	mk("_skip")
 	mk("broken")
-	write("nope = 1\n", "broken", ".devstack.toml")
+	write("nope = 1\n", "broken", ".kiln.toml")
 
 	got, warns, err := Scan(www, nil)
 	if err != nil {
@@ -82,7 +82,7 @@ func TestScan(t *testing.T) {
 		t.Errorf("custom overrides not applied: %+v", c)
 	}
 	if _, ok := bySlug["broken"]; !ok {
-		t.Error("a site with a bad .devstack.toml should still be served")
+		t.Error("a site with a bad .kiln.toml should still be served")
 	}
 	if len(warns) != 2 { // collision + unknown key
 		t.Errorf("want 2 warnings, got %q", warns)

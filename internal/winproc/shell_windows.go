@@ -38,7 +38,7 @@ func AllowForeground(pid int) {
 	procAllowSetForeground.Call(uintptr(uint32(int32(pid))))
 }
 
-const runKey =`Software\Microsoft\Windows\CurrentVersion\Run`
+const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 
 // Autostart reports whether HKCU\...\Run has a value named name.
 func Autostart(name string) bool {

@@ -1,4 +1,4 @@
-# The website (devstack.holostack.in)
+# The website (kiln.holostack.in)
 
 A small Laravel 13 app in `website/`: home page, changelog, `/download` and `/sponsor` redirects, and the app's update
 feed at `/latest.json`. It has no database and no Node build, so it runs on ordinary shared hosting.
@@ -21,8 +21,8 @@ php artisan serve          # http://localhost:8000
 php artisan test
 ```
 
-Or let devstack serve it: link the folder into your stack's `www` (`mklink /J D:\devstack\www\devstack-web D:\devstack-development\website`)
-and open `https://devstack-web.test`.
+Or let kiln serve it: link the folder into your stack's `www` (`mklink /J D:\kiln\www\kiln-web D:\devstack-development\website`)
+and open `https://kiln-web.test`.
 
 ## Releases and deploys
 
@@ -36,13 +36,13 @@ the hook answers 404 and the site refreshes daily.
 ## Hosting layout
 
 holostack.in's hosting (Apache, `host8.cloudindianserver.com`, IP `103.235.104.192`) gives each domain a fixed web
-root, `domains/devstack.holostack.in/public_html`, which can't be pointed at Laravel's `public/`. So the app sits
+root, `domains/kiln.holostack.in/public_html`, which can't be pointed at Laravel's `public/`. So the app sits
 next to it, outside the web root:
 
 ```
-domains/devstack.holostack.in/
-├── devstack/      the Laravel app: .env, app/, storage/, vendor/ ... (not reachable from the web)
-└── public_html/   Laravel's public files, and an index.php that loads ../devstack
+domains/kiln.holostack.in/
+├── kiln/      the Laravel app: .env, app/, storage/, vendor/ ... (not reachable from the web)
+└── public_html/   Laravel's public files, and an index.php that loads ../kiln
 ```
 
 The `index.php` calls `$app->usePublicPath(__DIR__)`, so Laravel treats `public_html/` as its public folder; that's
@@ -54,27 +54,27 @@ default). For a host that can point the web root at `public/`, use `-Layout publ
 1. **PHP 8.3 or newer** for the domain (Laravel 13 needs it), with `mbstring`, `openssl`, `fileinfo`, `tokenizer`,
    `ctype` and `xml` (on by default on most hosts).
 2. **DNS:** holostack.in uses the hosting's nameservers (`ns11`/`ns12.dnshorizon.com`). In the panel's DNS zone for
-   `holostack.in`, add an `A` record: name `devstack`, value `103.235.104.192` (or a `CNAME` `devstack` →
-   `holostack.in`). Check with `nslookup devstack.holostack.in 8.8.8.8`.
-3. **HTTPS:** once that name resolves, issue a Let's Encrypt certificate for `devstack.holostack.in` in the panel's
+   `holostack.in`, add an `A` record: name `kiln`, value `103.235.104.192` (or a `CNAME` `kiln` →
+   `holostack.in`). Check with `nslookup kiln.holostack.in 8.8.8.8`.
+3. **HTTPS:** once that name resolves, issue a Let's Encrypt certificate for `kiln.holostack.in` in the panel's
    SSL section. Until then the server answers with its own `host8.cloudindianserver.com` certificate, which
    browsers and the app reject. The app only accepts an `https://` feed.
 
 ## Each deploy
 
-1. Run `website\deploy.ps1`. It writes `dist\website.zip` with `devstack/` and `public_html/` inside.
-2. In the File Manager, open `domains/devstack.holostack.in/`, upload the zip there (next to `public_html`, not in
+1. Run `website\deploy.ps1`. It writes `dist\website.zip` with `kiln/` and `public_html/` inside.
+2. In the File Manager, open `domains/kiln.holostack.in/`, upload the zip there (next to `public_html`, not in
    it) and extract it, overwriting existing files.
-3. Make sure `devstack/storage/` and `devstack/bootstrap/cache/` are writable (755 folders is usual), and that
+3. Make sure `kiln/storage/` and `kiln/bootstrap/cache/` are writable (755 folders is usual), and that
    PHP can write `public_html/latest.json` (it replaces it when a release is published).
 4. Delete the uploaded zip.
-5. Check `https://devstack.holostack.in/` and `https://devstack.holostack.in/latest.json`.
+5. Check `https://kiln.holostack.in/` and `https://kiln.holostack.in/latest.json`.
 
 Files removed from the site in a later version stay on the server until deleted by hand; extracting only adds and
 overwrites.
 
 With SSH or a panel terminal, run `php artisan config:cache && php artisan route:cache && php artisan view:cache` in
-`devstack/` after extracting, and `php artisan optimize:clear` before the next upload.
+`kiln/` after extracting, and `php artisan optimize:clear` before the next upload.
 
 `website/.env.production` holds the production `APP_KEY`. `deploy.ps1` creates it the first time; it is not in git,
 so back it up with the release signing key.

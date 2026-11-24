@@ -10,7 +10,7 @@ import (
 
 func testServer(t *testing.T) *Server {
 	t.Helper()
-	t.Setenv("DEVSTACK_APPDATA", t.TempDir())
+	t.Setenv("KILN_APPDATA", t.TempDir())
 	s := &Server{Version: "test"}
 	if _, err := s.Listen(); err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestAPIGuard(t *testing.T) {
 		t.Errorf("DNS-rebound host: got %d, want 403", rec.Code)
 	}
 	if rec := do(t, s, "POST", "/api/stop", withToken); rec.Code != http.StatusForbidden {
-		t.Errorf("POST without X-Devstack: got %d, want 403", rec.Code)
+		t.Errorf("POST without X-Kiln: got %d, want 403", rec.Code)
 	}
 	if rec := do(t, s, "GET", "/api/state", withToken); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"needs_setup":true`) {
 		t.Errorf("authorized state: %d %s", rec.Code, rec.Body.String())
@@ -82,7 +82,7 @@ func TestOpenRefusesArbitraryTargets(t *testing.T) {
 	} {
 		req := httptest.NewRequest("POST", "http://"+s.addr+"/api/open", strings.NewReader(body))
 		req.Header.Set("X-Token", s.token)
-		req.Header.Set("X-Devstack", "1")
+		req.Header.Set("X-Kiln", "1")
 		rec := httptest.NewRecorder()
 		s.routes().ServeHTTP(rec, req)
 		if rec.Code != http.StatusForbidden {

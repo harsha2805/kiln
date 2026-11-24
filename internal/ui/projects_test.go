@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/config"
+	"github.com/harsha2805/kiln/internal/config"
 )
 
 func TestProjectAddRemove(t *testing.T) {
@@ -22,7 +22,7 @@ func TestProjectAddRemove(t *testing.T) {
 	post := func(path, body string) *http.Response {
 		return do(t, s, "POST", path, func(r *http.Request) {
 			r.Header.Set("X-Token", s.token)
-			r.Header.Set("X-Devstack", "1")
+			r.Header.Set("X-Kiln", "1")
 			r.Body = io.NopCloser(strings.NewReader(body))
 		}).Result()
 	}

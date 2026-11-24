@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 func writeConfig(t *testing.T, body string) string {
@@ -115,8 +115,8 @@ func TestFindRoot(t *testing.T) {
 	sub := filepath.Join(root, "www", "site")
 	os.MkdirAll(sub, 0o755)
 	t.Chdir(sub)
-	t.Setenv("DEVSTACK_ROOT", "")
-	t.Setenv("DEVSTACK_APPDATA", t.TempDir())
+	t.Setenv("KILN_ROOT", "")
+	t.Setenv("KILN_APPDATA", t.TempDir())
 	// Not trusted yet: a stack.toml above cwd could have come with a cloned
 	// project, and loading it runs the servers it names.
 	var untrusted ErrUntrusted
@@ -130,9 +130,9 @@ func TestFindRoot(t *testing.T) {
 	if err != nil || got != root {
 		t.Errorf("FindRoot from subfolder = %q, %v; want %q", got, err, root)
 	}
-	t.Setenv("DEVSTACK_ROOT", sub)
+	t.Setenv("KILN_ROOT", sub)
 	if got, _ := FindRoot(""); got != sub {
-		t.Errorf("DEVSTACK_ROOT ignored: %q", got)
+		t.Errorf("KILN_ROOT ignored: %q", got)
 	}
 	if got, _ := FindRoot(root); got != root {
 		t.Errorf("flag ignored: %q", got)

@@ -1,5 +1,5 @@
 // Command catalog regenerates internal/packages/catalog.json, the pinned list
-// of server builds devstack can download. Run it at release time:
+// of server builds kiln can download. Run it at release time:
 //
 //	go run ./tools/catalog
 //
@@ -28,11 +28,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/packages"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/packages"
 )
 
-const userAgent = "devstack-catalog"
+const userAgent = "kiln-catalog"
 
 func main() {
 	out := flag.String("out", "internal/packages/catalog.json", "catalog file to write")

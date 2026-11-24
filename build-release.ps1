@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds a devstack release locally into dist\release: the installer, a
+  Builds a kiln release locally into dist\release: the installer, a
   portable zip and SHA256SUMS.txt, to try out before tagging.
 
 .DESCRIPTION
@@ -22,7 +22,7 @@ Set-Location $PSScriptRoot
 . .\release-lib.ps1
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3" }
-Write-Host "Building devstack $Version" -ForegroundColor Cyan
+Write-Host "Building kiln $Version" -ForegroundColor Cyan
 
 # Every release is written up in CHANGELOG.md first; fail now rather than at publish time.
 $null = Get-UpdateNotes $Version

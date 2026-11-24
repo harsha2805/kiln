@@ -12,17 +12,17 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/harsha2805/devstack/internal/api"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/control"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/logfile"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/render"
-	"github.com/harsha2805/devstack/internal/services"
-	"github.com/harsha2805/devstack/internal/setup"
-	"github.com/harsha2805/devstack/internal/stack"
-	"github.com/harsha2805/devstack/internal/winproc"
+	"github.com/harsha2805/kiln/internal/api"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/control"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/logfile"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/render"
+	"github.com/harsha2805/kiln/internal/services"
+	"github.com/harsha2805/kiln/internal/setup"
+	"github.com/harsha2805/kiln/internal/stack"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 func cmdSites(ctx context.Context, e *env, args []string) error {
@@ -90,7 +90,7 @@ func cmdRender(ctx context.Context, e *env, args []string) error {
 	if !res.Changed() {
 		fmt.Fprintln(e.stdout, "etc/ is up to date.")
 	} else if _, err := api.Connect(root); err == nil {
-		fmt.Fprintln(e.stdout, "devstack is running; run `devstack reload` to apply.")
+		fmt.Fprintln(e.stdout, "kiln is running; run `kiln reload` to apply.")
 	}
 	return nil
 }
@@ -116,7 +116,7 @@ func cmdDB(ctx context.Context, e *env, args []string) error {
 		return err
 	}
 	if sec.MySQLRootPassword == "" || !sec.MySQLRootApplied {
-		return fmt.Errorf("no root password yet; it is set the first time `devstack up` starts MySQL")
+		return fmt.Errorf("no root password yet; it is set the first time `kiln up` starts MySQL")
 	}
 	tw := tabwriter.NewWriter(e.stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintf(tw, "host\t127.0.0.1\n")
@@ -148,7 +148,7 @@ func cmdLogs(ctx context.Context, e *env, args []string) error {
 	if *list {
 		return listLogs(e, dir)
 	}
-	name := "devstack"
+	name := "kiln"
 	if len(pos) == 1 {
 		name = pos[0]
 	}
@@ -166,7 +166,7 @@ func cmdLogs(ctx context.Context, e *env, args []string) error {
 
 // findLog maps a short name to a file under logs/.
 func findLog(dir, name string) (string, error) {
-	special := map[string]string{"nginx": "nginx-error.log", "mysql": "mysql.log", "devstack": "devstack.log"}
+	special := map[string]string{"nginx": "nginx-error.log", "mysql": "mysql.log", "kiln": "kiln.log"}
 	cands := []string{special[name], name + "-error.log", name + ".log", filepath.Join("sites", name+".access.log"), name}
 	for _, c := range cands {
 		if c == "" {
@@ -177,7 +177,7 @@ func findLog(dir, name string) (string, error) {
 			return p, nil
 		}
 	}
-	return "", fmt.Errorf("no log named %q; see `devstack logs --list`", name)
+	return "", fmt.Errorf("no log named %q; see `kiln logs --list`", name)
 }
 
 func listLogs(e *env, dir string) error {
@@ -268,7 +268,7 @@ func cmdDoctor(ctx context.Context, e *env, args []string) error {
 	}
 	ok("%s parsed", config.FileName)
 	for _, b := range stack.BinRoots(l.Config) {
-		// <root>/bin stays empty until devstack can download builds (M8).
+		// <root>/bin stays empty until kiln can download builds (M8).
 		if b == filepath.Join(root, "bin") {
 			continue
 		}
@@ -325,7 +325,7 @@ func cmdDoctor(ctx context.Context, e *env, args []string) error {
 		if s.OK() {
 			ok("php and composer in terminals run each site's PHP (%s)", s.Dir)
 		} else {
-			warn("%s Run `devstack shims fix`.", s.Problem())
+			warn("%s Run `kiln shims fix`.", s.Problem())
 		}
 	}
 	if v, has := winproc.VCRuntime(); has {
@@ -347,7 +347,7 @@ func cmdDoctor(ctx context.Context, e *env, args []string) error {
 		}
 	}
 
-	probe := filepath.Join(root, ".devstack-write-test")
+	probe := filepath.Join(root, ".kiln-write-test")
 	if werr := os.WriteFile(probe, nil, 0o644); werr != nil {
 		fail("cannot write to %s: %v", root, werr)
 	} else {

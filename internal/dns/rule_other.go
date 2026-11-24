@@ -4,7 +4,7 @@ package dns
 
 import "errors"
 
-const RuleComment = "devstack"
+const RuleComment = "kiln"
 
 func RuleInstalled(string) bool { return false }
 

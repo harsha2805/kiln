@@ -12,14 +12,14 @@ M1 from the roadmap, plus the cheap parts of M2 that M1 needs to be useful:
 
 - `stack.toml` loader with defaults and validation.
 - Discovery of installed Nginx / PHP / MySQL builds in one or more `bin` folders.
-- Site scan of `www/`: slugs, docroot detection, optional `.devstack.toml` per site.
+- Site scan of `www/`: slugs, docroot detection, optional `.kiln.toml` per site.
 - Renderer: `nginx.conf`, one server block per site, `php.ini` per PHP version, `my.ini`.
 - Supervisor: start, health-check, respawn, graceful stop, log capture; Windows Job Objects so nothing is orphaned.
 - Daemon with a token-protected HTTP API on `127.0.0.1`, plus a CLI that talks to it.
 - Commands: `init`, `doctor`, `up`, `down`, `restart`, `reload`, `status`, `sites`, `logs`, `render`, `db creds`, `version`.
 
-**Done when:** on this machine, with Laragon still running, `devstack up` serves `www/hello/index.php` at
-`http://hello.localhost:8080/` through PHP 8.3, MySQL accepts the generated root password on its port, and `devstack down`
+**Done when:** on this machine, with Laragon still running, `kiln up` serves `www/hello/index.php` at
+`http://hello.localhost:8080/` through PHP 8.3, MySQL accepts the generated root password on its port, and `kiln down`
 leaves no `nginx.exe`, `php-cgi.exe` or `mysqld.exe` of ours running.
 
 Not in M1: watcher (M2), hosts-file writing (M2), DNS + SSL (M3), PATH shim (M4), Apache (M5), Redis/Mailpit/procs (M6),
@@ -30,21 +30,21 @@ UI (M7), downloads (M8). The model and renderer are shaped so these slot in with
 ### 1.1 First run
 
 ```text
-> devstack init
+> kiln init
 Found:  nginx 1.30.4   D:\laragon\bin\nginx\nginx-1.30.4
         php   8.3.36   D:\laragon\bin\php\php8.3.36
         mysql 8.4.3    D:\laragon\bin\mysql\mysql-8.4.3-winx64
 Ports:  http 80 is taken (httpd.exe pid 8256) -> using 8080
         mysql 3306 is taken (mysqld.exe pid 10164) -> using 3307
-Wrote D:\devstack\stack.toml. Edit it, then run: devstack up
+Wrote D:\kiln\stack.toml. Edit it, then run: kiln up
 
-> devstack up
+> kiln up
 Rendering config ......... ok (etc\ rewritten, 3 sites)
 mysql: first run, initializing data\mysql\8.4 ... ok (12s)
 Starting nginx ........... ok  :8080
 Starting php-8.3 x4 ...... ok  :9830-9833
 Starting mysql ........... ok  :3307
-mysql: root password set. See it with: devstack db creds
+mysql: root password set. See it with: kiln db creds
 
   hello   http://hello.localhost:8080   php 8.3   www\hello
   kbs     http://kbs.localhost:8080     php 8.3   www\kbs\public
@@ -53,21 +53,21 @@ mysql: root password set. See it with: devstack db creds
 ### 1.2 Day to day
 
 ```text
-> devstack status
-devstack running  pid 14420  up 2h13m  api 127.0.0.1:52811
+> kiln status
+kiln running  pid 14420  up 2h13m  api 127.0.0.1:52811
 
 SERVICE   VERSION  STATE    PORT        PID     RESTARTS
 nginx     1.30.4   running  8080        9912    0
 php-8.3   8.3.36   running  9830-9833   4 procs 3
 mysql     8.4.3    running  3307        10220   0
 
-> devstack logs nginx -f        # tail logs\nginx-error.log
-> devstack logs php-8.3 -n 100
-> devstack reload               # rescan www, re-render, nginx -s reload (no downtime)
-> devstack restart mysql
-> devstack sites                # works without the daemon
-> devstack doctor               # config, binaries, ports, folders; prints fixes
-> devstack down
+> kiln logs nginx -f        # tail logs\nginx-error.log
+> kiln logs php-8.3 -n 100
+> kiln reload               # rescan www, re-render, nginx -s reload (no downtime)
+> kiln restart mysql
+> kiln sites                # works without the daemon
+> kiln doctor               # config, binaries, ports, folders; prints fixes
+> kiln down
 ```
 
 `*.localhost` resolves to 127.0.0.1 in Chrome, Edge, Firefox and curl without DNS or hosts edits, so M1 sites
@@ -76,8 +76,8 @@ are reachable on day one. `*.test` names are rendered too and start resolving on
 ### 1.3 Folder layout (root = folder holding `stack.toml`)
 
 ```text
-D:\devstack\
-  devstack.exe
+D:\kiln\
+  kiln.exe
   stack.toml            user-edited, the only source of truth
   www\<site>\           projects (or point `www` elsewhere, e.g. D:\laragon\www)
   bin\<svc>\<ver>\      server builds (M8 fills this; until then add more folders to paths.bin)
@@ -89,8 +89,8 @@ D:\devstack\
     mysql\my.ini
   etc-custom\           user config, included but never touched (nginx\*.conf)
   data\mysql\8.4\       MySQL datadir (per major.minor)
-  data\devstack\        daemon.json (pid, api addr, token), secrets.toml
-  logs\                 nginx-error.log, php-8.3.log, mysql.log, sites\<slug>.access.log, devstack.log
+  data\kiln\        daemon.json (pid, api addr, token), secrets.toml
+  logs\                 nginx-error.log, php-8.3.log, mysql.log, sites\<slug>.access.log, kiln.log
   tmp\                  nginx prefix + temp dirs, php sessions/uploads
 ```
 
@@ -124,7 +124,7 @@ mysql = 3307
 php   = 9000                # base; version X.Y uses base + X*100 + Y*10 + worker (8.3 -> 9830..)
 ```
 
-Per site, optional `www/kbs/.devstack.toml`:
+Per site, optional `www/kbs/.kiln.toml`:
 
 ```toml
 docroot = "public"          # default: first of public, web, public_html, else the folder itself
@@ -135,8 +135,8 @@ aliases = ["api"]           # api.kbs.localhost / api.kbs.test
 ## 2. Code layout
 
 ```text
-cmd/devstack/main.go        flag parsing, dispatch, exit codes (0 ok, 1 error, 2 usage)
-internal/config/            stack.toml + .devstack.toml types, defaults, validation, root discovery
+cmd/kiln/main.go        flag parsing, dispatch, exit codes (0 ok, 1 error, 2 usage)
+internal/config/            stack.toml + .kiln.toml types, defaults, validation, root discovery
 internal/discover/          find nginx/php/mysql builds, probe versions, pick by constraint
 internal/sites/             scan www, slugify, docroot detection, collisions
 internal/model/             Resolve(config, discovered, sites) -> Stack (everything concrete: abs paths, ports)
@@ -170,12 +170,12 @@ and deletes generated files that no longer belong. This is what fixes SPEC probl
 
 ### 4.1 Daemon lifecycle
 
-- `devstack up` runs preflight (load, resolve, port check, render) in the CLI so errors show in the terminal. If no
-  daemon is alive it spawns `devstack daemon` detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`, with
+- `kiln up` runs preflight (load, resolve, port check, render) in the CLI so errors show in the terminal. If no
+  daemon is alive it spawns `kiln daemon` detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`, with
   `CREATE_BREAKAWAY_FROM_JOB` when allowed so closing the terminal doesn't kill it), then polls `/v1/status` and
   prints progress until every unit is running or one fails.
-- `devstack up --foreground` runs the daemon in the terminal. Ctrl+C means graceful shutdown. It is used for debugging and tests.
-- The daemon takes an exclusive lock on `data/devstack/daemon.lock`, listens on `127.0.0.1:0`, and writes
+- `kiln up --foreground` runs the daemon in the terminal. Ctrl+C means graceful shutdown. It is used for debugging and tests.
+- The daemon takes an exclusive lock on `data/kiln/daemon.lock`, listens on `127.0.0.1:0`, and writes
   `daemon.json` `{pid, addr, token, started}`. Every request needs `Authorization: Bearer <token>`, so a web page
   in the browser can't drive the API.
 - If `daemon.json` exists but the pid is dead, the file is stale. The CLI removes it and reports "stopped".
@@ -206,7 +206,7 @@ Unit = one OS process. States: `stopped → starting → running → stopping �
 There is no php-fpm on Windows, and several php-cgi processes can't reliably share one port. Each worker therefore
 gets its own port, and Nginx load-balances across them. If one worker is recycling, Nginx tries the next.
 
-MySQL root password: a random password is generated and written to `data/devstack/secrets.toml` *before* the
+MySQL root password: a random password is generated and written to `data/kiln/secrets.toml` *before* the
 `ALTER USER` runs, so a crash in between can be recovered (the next start tries the saved password, then none).
 `mysqlx=OFF` and `bind-address=127.0.0.1` are set so nothing conflicts with Laragon's 33060.
 
@@ -222,7 +222,7 @@ MySQL root password: a random password is generated and written to `data/devstac
   `sys_temp_dir` into `logs/` and `tmp/`. Opcache is on with `validate_timestamps=1`, `revalidate_freq=0`.
   `display_errors=On`, `E_ALL`.
 - Default server on `localhost` serves the generated landing page that lists sites.
-- Every generated file starts with `Generated by devstack. Do not edit; change stack.toml or etc-custom/.`
+- Every generated file starts with `Generated by kiln. Do not edit; change stack.toml or etc-custom/.`
 
 ### 4.5 Ports and coexistence
 
@@ -232,7 +232,7 @@ found via `GetExtendedTcpTable`. `init` picks free fallbacks (80→8080, 3306→
 ## 5. Milestone tasks (M1)
 
 1. Module, `main.go`, command table, `version`. 
-2. `config`: types, defaults, root discovery (`--root` > `DEVSTACK_ROOT` > walk up from cwd > exe dir), validation errors with field names.
+2. `config`: types, defaults, root discovery (`--root` > `KILN_ROOT` > walk up from cwd > exe dir), validation errors with field names.
 3. `discover`: scan bin roots, probe `nginx -v`, `php-cgi -v`, `mysqld --version`, pick by constraint.
 4. `sites`: scan, slugify, docroot, overrides, collision suffixes.
 5. `model.Resolve` and ports math.
@@ -248,13 +248,13 @@ found via `GetExtendedTcpTable`. `init` picks free fallbacks (80→8080, 3306→
 - Unit: config defaults and errors, slugify table, docroot detection on temp dirs, version constraint matching,
   port math, supervisor backoff (fake clock + fake process).
 - Golden: `render` output for a fixed `model.Stack` compared against `testdata/golden/`, refreshed with `-update`.
-- Integration (`go test -tags integration ./...`): real binaries from `DEVSTACK_TEST_BIN`; up → HTTP 200 from PHP →
+- Integration (`go test -tags integration ./...`): real binaries from `KILN_TEST_BIN`; up → HTTP 200 from PHP →
   MySQL ping → down → no leftover processes.
 
 ## 7. How later milestones attach
 
 - M2 watcher: **done.** The daemon rescans www every 1.5s (`internal/daemon/watch.go`) and calls the same
-  `reload` path when the site list changes: a folder added, removed or renamed, a `.devstack.toml` edited, a
+  `reload` path when the site list changes: a folder added, removed or renamed, a `.kiln.toml` edited, a
   `public/` or `index.php` appearing. A change must look the same on two scans in a row, so a folder being
   copied or cloned is picked up once it settles (measured: about 3s from new folder to served). Polling a scan
   instead of file notifications ignores churn inside projects (vendor/, node_modules/). stack.toml still takes an
@@ -262,19 +262,19 @@ found via `GetExtendedTcpTable`. `init` picks free fallbacks (80→8080, 3306→
 - M2 `*.test` names: **done, without the hosts file.** A hosts file has no wildcards, so with the watcher every new
   folder would have needed another admin prompt, or the hosts file made writable by the user (weakening it for
   every domain). Instead, one admin prompt adds an NRPT rule (`Add-DnsClientNrptRule -Namespace .test
-  -NameServers 127.0.0.1 -Comment devstack`), and the daemon answers `*.<tld>` on 127.0.0.1:53
+  -NameServers 127.0.0.1 -Comment kiln`), and the daemon answers `*.<tld>` on 127.0.0.1:53
   (`internal/dns`, A 127.0.0.1 and AAAA ::1, everything else refused). `services.dns = "on"` in stack.toml;
   `control.SetDNS` adds the rule before changing config (declining changes nothing) and removes it after.
   Verified on this machine: Windows resolver, wildcard subdomains, Python, PHP, curl and Edge all reach
   `hello.test`; real domains and Laragon's hosts entries unaffected; turning off left no rule and no listener.
   This also covers most of M3's DNS item.
-- M3 trusted HTTPS: **done.** `internal/certs`: a per-user ECDSA CA in `%LOCALAPPDATA%\devstack\ca` with critical
+- M3 trusted HTTPS: **done.** `internal/certs`: a per-user ECDSA CA in `%LOCALAPPDATA%\kiln\ca` with critical
   name constraints (localhost, the TLD, 127.0.0.0/8, ::1), trusted in the user's Root store (Windows' own
   prompt, no admin). Per-site leaf certificates (397 days, renewed 30 days before expiry or when names change)
-  in `data/devstack/certs`; issued in `render.Write` so every reload keeps them current. nginx listens on
+  in `data/kiln/certs`; issued in `render.Write` so every reload keeps them current. nginx listens on
   `ports.https` (443, or a free fallback picked when turning on) with `http2`. Schannel (curl.exe) hard-fails
   without revocation info and refuses `file:` CRL URLs, so leaves point at an empty CRL that the landing page
-  serves at `http://localhost/.well-known/devstack-ca.crl`. Verified: curl.exe with strict revocation, .NET
+  serves at `http://localhost/.well-known/kiln-ca.crl`. Verified: curl.exe with strict revocation, .NET
   SslStream, Edge; a google.com certificate signed by the CA fails on its constraints. Found while testing:
   deleting a Root certificate through a context whose store was already closed reports success and changes
   nothing, so Untrust deletes with the store open and recounts afterwards.
@@ -307,7 +307,7 @@ Open:
 
 ## 9. Part 2: public app
 
-Decided 2026-10-26: devstack ships as a **public download**, with a **tray icon + app window**, its **own document
+Decided 2026-10-26: kiln ships as a **public download**, with a **tray icon + app window**, its **own document
 root**, and a UI in the **visual language of Smart Awake** (HoloStack), borrowed rather than copied wholesale.
 
 Order: D1 → D2 → D3 → D4. A public user has no Laragon, so downloads (D2) come before the UI is useful to anyone.
@@ -315,19 +315,19 @@ Order: D1 → D2 → D3 → D4. A public user has no Laragon, so downloads (D2) 
 ### D1. Install layout and root
 
 - Per-user install, no admin (Inno Setup `PrivilegesRequired=lowest`, as Smart Awake does).
-- App files go in `%LOCALAPPDATA%\Programs\devstack\`: `devstack.exe` (console CLI) and `devstack-app.exe` (GUI subsystem,
+- App files go in `%LOCALAPPDATA%\Programs\kiln\`: `kiln.exe` (console CLI) and `kiln-app.exe` (GUI subsystem,
   tray + window). Two exes because a console exe flashes a terminal when started from the Start menu, and a GUI exe
   can't print to one.
-- The stack root holds `stack.toml`, `www`, `bin`, `data`, `etc`, `logs`. It defaults to `C:\devstack`, falling back to
-  `%USERPROFILE%\devstack` if C:\ isn't writable, and is chosen on first run. The path must be ASCII with no spaces:
+- The stack root holds `stack.toml`, `www`, `bin`, `data`, `etc`, `logs`. It defaults to `C:\kiln`, falling back to
+  `%USERPROFILE%\kiln` if C:\ isn't writable, and is chosen on first run. The path must be ASCII with no spaces:
   nginx, PHP extensions and MySQL on Windows have known trouble with other paths, and the check is cheap insurance.
-- The chosen root is remembered in `%LOCALAPPDATA%\devstack\app.json`. `config.FindRoot` gains that as its last fallback,
+- The chosen root is remembered in `%LOCALAPPDATA%\kiln\app.json`. `config.FindRoot` gains that as its last fallback,
   so the CLI works from any folder.
-- The installer adds the app folder to the user PATH, so `devstack` works in any terminal.
+- The installer adds the app folder to the user PATH, so `kiln` works in any terminal.
 
 ### D2. Server packages (M8): done
 
-Verified on a clean root with no Laragon: `devstack init` downloaded nginx 1.30.6, PHP 8.4.27 and MySQL 8.4.13
+Verified on a clean root with no Laragon: `kiln init` downloaded nginx 1.30.6, PHP 8.4.27 and MySQL 8.4.13
 (304 MB, 40s), checked every sha256, and `up` served a PHP page with MySQL. `pkg install php 8.3` plus a site's
 `php = "8.3"` ran 8.3 and 8.4 side by side after a reload. Found on the way: nginx refuses 8.3 short-name paths
 (`C:\Users\ABCDEF~1\...`), so every root and bin path is now expanded to its long form.
@@ -340,10 +340,10 @@ Verified on a clean root with no Laragon: `devstack init` downloaded nginx 1.30.
 
 - `catalog.json` is embedded in the exe: kind, version, url, sha256, size, top-level folder to strip.
   `go run ./tools/catalog` refreshes it at release time. Later, a signed remote catalog lets new PHP patch releases
-  appear without a devstack release.
+  appear without a kiln release.
 - Install: download to `bin/<kind>/.<version>.partial`, verify sha256, extract (rejecting `..` paths), and rename to
   `bin/<kind>/<version>/`. A failed or cancelled install leaves nothing behind. Discovery already finds the result.
-- CLI: `devstack pkg list | install <kind> <version> | remove <kind> <version>`. `init` and the first-run screen
+- CLI: `kiln pkg list | install <kind> <version> | remove <kind> <version>`. `init` and the first-run screen
   install the defaults: latest stable nginx, PHP 8.4 (current) and MySQL 8.4 LTS.
 - Downloaded on demand, never bundled. The installer stays small, and PHP (PHP License) and MySQL (GPLv2) come
   straight from their publishers. The UI links to their licenses.
@@ -358,13 +358,13 @@ launch (hands off to the running app) and Quit (stops servers, exits, nothing le
 way: setup must pick free PHP worker ports too, so it now moves `ports.php` to 10000+ when 98xx is taken.
 Not yet: live theme switch while open (the title bar follows the theme at window open), and a native folder picker.
 
-- `devstack-app.exe`: `fyne.io/systray` for the tray and `jchv/go-webview2` for the window. Both are pure Go on
+- `kiln-app.exe`: `fyne.io/systray` for the tray and `jchv/go-webview2` for the window. Both are pure Go on
   Windows (no cgo). Closing the window hides it to the tray. Quit stops the services. If the WebView2 runtime is
   missing, the dashboard opens in the default browser.
 - The app process serves an embedded HTML/CSS/JS dashboard on `127.0.0.1` behind a random token. It calls the
-  same packages as the CLI. `up`/`down` move from `cmd/devstack` into a shared `internal/control` package.
+  same packages as the CLI. `up`/`down` move from `cmd/kiln` into a shared `internal/control` package.
   No Node build step.
-- Tray menu: state, Start/Stop all, Open devstack, Sites ▸ (open in browser), Open www folder, Quit.
+- Tray menu: state, Start/Stop all, Open kiln, Sites ▸ (open in browser), Open www folder, Quit.
 - Window: status strip (RUNNING / STOPPED + one live line + services), Sites (open, folder, PHP), Logs,
   Settings (ports, PHP/MySQL versions = packages, start with Windows). First run: pick root → pick versions →
   download with progress → start.
@@ -376,12 +376,12 @@ Not yet: live theme switch while open (the title bar follows the theme at window
 
 ### D4. Release: installer and update feed done
 
-Decided 2026-10-26: the product is **devstack**, published by HoloStack, open source, hosted at
-**devstack.holostack.in**. Steps: [RELEASING.md](RELEASING.md).
+Decided 2026-10-26: the product is **kiln**, published by HoloStack, open source, hosted at
+**kiln.holostack.in**. Steps: [RELEASING.md](RELEASING.md).
 
-- `installer/devstack.iss`: Inno Setup, per user (`PrivilegesRequired=lowest`), `AppId=devstack`, installs both
-  exes into `%LOCALAPPDATA%\Programs\devstack`, adds that to the user PATH, optional sign-in start (the same
-  HKCU Run value as the app's setting). Before replacing or removing files it runs `devstack-app.exe --quit`,
+- `installer/kiln.iss`: Inno Setup, per user (`PrivilegesRequired=lowest`), `AppId=kiln`, installs both
+  exes into `%LOCALAPPDATA%\Programs\kiln`, adds that to the user PATH, optional sign-in start (the same
+  HKCU Run value as the app's setting). Before replacing or removing files it runs `kiln-app.exe --quit`,
   which closes the app, stops the servers and waits. Uninstall keeps the stack folder.
 - `internal/update`: `latest.json` signed offline with Ed25519 (`tools/release`), public key pinned in the app.
   The installer's SHA-256 is trusted only once the signature is, and it's re-checked with the file locked just

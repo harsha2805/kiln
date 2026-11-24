@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/harsha2805/devstack/internal/certs"
-	"github.com/harsha2805/devstack/internal/config"
-	"github.com/harsha2805/devstack/internal/discover"
-	"github.com/harsha2805/devstack/internal/model"
-	"github.com/harsha2805/devstack/internal/sites"
+	"github.com/harsha2805/kiln/internal/certs"
+	"github.com/harsha2805/kiln/internal/config"
+	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/sites"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/golden")
@@ -141,7 +141,7 @@ func TestModelDetails(t *testing.T) {
 }
 
 func TestHTTPS(t *testing.T) {
-	t.Setenv("DEVSTACK_APPDATA", t.TempDir())
+	t.Setenv("KILN_APPDATA", t.TempDir())
 	st := fixtureWith(t, func(c *config.Stack) { c.Services.HTTPS = "on"; c.Ports.HTTPS = 8443 })
 	if _, err := Write(st); err == nil || !strings.Contains(err.Error(), "services.https") {
 		t.Fatalf("no CA yet: err = %v", err)
@@ -166,10 +166,10 @@ func TestHTTPS(t *testing.T) {
 	}
 }
 
-// devstack builds each PHP version's php.ini in etc-custom from PHP's own
-// php.ini-development: devstack's settings, the extensions turned on, every
+// kiln builds each PHP version's php.ini in etc-custom from PHP's own
+// php.ini-development: kiln's settings, the extensions turned on, every
 // other DLL in ext listed but off. The generated php.ini is that file, then
-// stack.toml's [php.ini], then the paths devstack owns.
+// stack.toml's [php.ini], then the paths kiln owns.
 func TestUserPHPINI(t *testing.T) {
 	st := fixture(t)
 	p := st.PHP[0]
@@ -197,7 +197,7 @@ func TestUserPHPINI(t *testing.T) {
 	ini, _ := os.ReadFile(p.INIPath)
 	mine, toml, owned := strings.Index(string(ini), "memory_limit = 512M"), strings.Index(string(ini), "memory_limit = 1G"), strings.Index(string(ini), "extension_dir = ")
 	if mine < 0 || toml < mine || owned < toml {
-		t.Errorf("want the user's php.ini, then stack.toml, then devstack's paths:\n%s", ini)
+		t.Errorf("want the user's php.ini, then stack.toml, then kiln's paths:\n%s", ini)
 	}
 
 	// Turning an extension off in the file is what PHP gets, and the edit is
@@ -292,13 +292,13 @@ func TestPhpMyAdmin(t *testing.T) {
 	}
 	conf := string(files[filepath.Join(st.Etc, "nginx", "sites", "phpmyadmin.conf")])
 	for _, want := range []string{"server_name  phpmyadmin.test phpmyadmin.localhost;", "fastcgi_pass php83;", "/bin/phpmyadmin/5.2.3",
-		`fastcgi_param DEVSTACK_PMA_CONFIG "` + filepath.ToSlash(p.Config) + `";`} {
+		`fastcgi_param KILN_PMA_CONFIG "` + filepath.ToSlash(p.Config) + `";`} {
 		if !strings.Contains(conf, want) {
 			t.Errorf("phpmyadmin.conf lacks %q:\n%s", want, conf)
 		}
 	}
 	inc := string(files[p.Config])
-	for _, want := range []string{"['port'] = '3307';", "/data/devstack/secrets.toml'", "['auth_type'] = 'config';", "$cfg['VersionCheck'] = false;", "/etc-custom/phpmyadmin/config.inc.php'"} {
+	for _, want := range []string{"['port'] = '3307';", "/data/kiln/secrets.toml'", "['auth_type'] = 'config';", "$cfg['VersionCheck'] = false;", "/etc-custom/phpmyadmin/config.inc.php'"} {
 		if !strings.Contains(inc, want) {
 			t.Errorf("config.inc.php lacks %q:\n%s", want, inc)
 		}
@@ -308,7 +308,7 @@ func TestPhpMyAdmin(t *testing.T) {
 		t.Fatal(err)
 	}
 	loader, err := os.ReadFile(filepath.Join(p.Build.Dir, "config.inc.php"))
-	if err != nil || !strings.Contains(string(loader), "$_SERVER['DEVSTACK_PMA_CONFIG']") || strings.Contains(string(loader), st.Root) {
+	if err != nil || !strings.Contains(string(loader), "$_SERVER['KILN_PMA_CONFIG']") || strings.Contains(string(loader), st.Root) {
 		t.Errorf("loader = %q, %v", loader, err)
 	}
 	if _, err := os.Stat(p.TempDir); err != nil {
