@@ -31,6 +31,7 @@
       <button data-page="settings"></button>
     </nav>
   </aside>
+  <div class="split" data-split="rail" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
 
   <main class="work">
     <div class="alerts" id="alerts"></div>
@@ -54,6 +55,7 @@
           <div id="sites"></div>
         </div>
       </div>
+      <div class="split" data-split="panel" role="separator" aria-orientation="vertical" aria-label="Resize site details" tabindex="0"></div>
       <aside class="panel" id="panel" aria-label="Site details" hidden></aside>
     </section>
 
@@ -81,6 +83,7 @@
       </header>
       <div class="logs-body">
         <div class="log-files" id="log-files" role="group" aria-label="Log files"></div>
+        <div class="split" data-split="logs" role="separator" aria-orientation="vertical" aria-label="Resize log list" tabindex="0"></div>
         <pre id="log-text" tabindex="0" aria-label="Log"></pre>
       </div>
     </section>
@@ -113,6 +116,17 @@
   <div class="sheet-search"><input type="search" id="ini-search" placeholder="Search settings and extensions" spellcheck="false" aria-label="Search settings and extensions"></div>
   <div class="sheet-body" id="ini-body"></div>
   <footer class="sheet-foot" id="ini-foot"></footer>
+</dialog>
+
+<dialog id="ask" class="ask" aria-labelledby="ask-title" aria-describedby="ask-body">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <div class="ask-body" id="ask-body"></div>
+    <footer class="ask-foot">
+      <button class="btn primary" value="yes" id="ask-yes"></button>
+      <button class="btn" value="no" id="ask-no">Cancel</button>
+    </footer>
+  </form>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>

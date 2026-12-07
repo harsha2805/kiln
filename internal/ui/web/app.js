@@ -54,6 +54,28 @@ function toast(msg, isError) {
   toastTimer = setTimeout(() => (t.className = ""), isError ? 7000 : 2800);
 }
 
+// ask shows the app's own confirm dialog and resolves to true when the action
+// button is pressed (false on Cancel, Escape or a click outside). body is HTML:
+// escape what goes in it. danger paints the action red and starts on Cancel.
+let askDone = null;
+function ask({ title, body, ok, danger = false }) {
+  const dlg = $("#ask"), yes = $("#ask-yes");
+  if (askDone) askDone(false);
+  $("#ask-title").textContent = title;
+  $("#ask-body").innerHTML = body;
+  yes.textContent = ok;
+  yes.classList.toggle("danger", danger);
+  dlg.returnValue = "";
+  if (!dlg.open) dlg.showModal();
+  (danger ? $("#ask-no") : yes).focus();
+  return new Promise((resolve) => {
+    askDone = (v) => { askDone = null; resolve(v); };
+  });
+}
+$("#ask").addEventListener("close", () => askDone && askDone($("#ask").returnValue === "yes"));
+// A click on the backdrop lands on the dialog itself, outside its form.
+$("#ask").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
 // act runs an action, shows its error, and refreshes state right away. The
 // same action asked again while it runs (a double-click on Start or Install)
 // gets the first one's result rather than a second request and its 409 toast.
@@ -163,6 +185,7 @@ function schedule() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
 function render() {
+  seedSplits();
   const setupMode = S.needs_setup || (S.job && S.job.title === "Setting up kiln");
   $("#setup").hidden = !setupMode;
   $("#dash").hidden = setupMode;
@@ -352,8 +375,12 @@ async function addProject(dir, name) {
   }
 }
 
-function removeProject(name) {
-  if (!confirm(`Stop serving ${name}? The folder and your files stay where they are.`)) return;
+async function removeProject(name) {
+  if (!await ask({
+    title: `Stop serving ${name}?`,
+    body: `<p>kiln stops serving <b>${esc(name)}</b> and takes it off this list. The folder and your files stay where they are.</p>`,
+    ok: "Stop serving", danger: true,
+  })) return;
   if (selected === name) selected = null;
   act("/api/project/remove", { name }, `${name} is no longer served`).catch(() => {});
 }
@@ -595,14 +622,20 @@ function siteUser(s, busy) {
     <button class="btn small" id="p-dbuser" ${busy ? "disabled" : ""} title="Create MySQL user ${esc(own)} with access to only ${esc(e.name)}, and put its login in .env">Create a user for this site</button></div>`;
 }
 
-function createSiteUser(s, renew) {
+async function createSiteUser(s, renew) {
   const own = s.slug.replace(/-/g, "_").slice(0, 32);
-  const q = renew
-    ? `Give ${own} a new password? kiln writes it to ${s.slug}'s .env (DB_PASSWORD).`
-    : `Create MySQL user ${own} with access to only the ${s.db.name} database (created if it's missing)?
-
-kiln writes its login to ${s.slug}'s .env as DB_USERNAME and DB_PASSWORD.`;
-  if (!confirm(q)) return;
+  const q = renew ? {
+    title: `Give ${own} a new password?`,
+    body: `<p>kiln makes a new random password for <b class="mono">${esc(own)}</b> and writes it to ${esc(s.slug)}'s .env as DB_PASSWORD.</p>
+      <p>The old password stops working.</p>`,
+    ok: "New password",
+  } : {
+    title: `Create a database user for ${s.slug}?`,
+    body: `<p>kiln makes a MySQL user called <b class="mono">${esc(own)}</b> that can only reach the <b class="mono">${esc(s.db.name)}</b> database, and creates that database if it doesn't exist yet.</p>
+      <p>Then it writes the login to ${esc(s.slug)}'s .env as DB_USERNAME and DB_PASSWORD.</p>`,
+    ok: "Create user",
+  };
+  if (!await ask(q)) return;
   act("/api/site/dbuser", { slug: s.slug }).then((r) => {
     toast(r.config_cached
       ? `${r.user} is ready. Laravel has cached its config: run php artisan config:clear`
@@ -726,18 +759,28 @@ function setMySQL(version) {
 }
 
 function wireVersions(el) {
-  el.querySelectorAll("[data-use-mysql]").forEach((b) => (b.onclick = () => {
+  el.querySelectorAll("[data-use-mysql]").forEach((b) => (b.onclick = async () => {
     const v = b.dataset.useMysql;
-    if (db && db.enabled && !confirm(`Switch MySQL to ${v}? Each MySQL version keeps its own databases, so ${v} won't have the databases of ${db.version}. They stay on disk for when you switch back.`)) return;
+    if (db && db.enabled && !await ask({
+      title: `Switch to MySQL ${v}?`,
+      body: `<p>Each MySQL version keeps its own databases, so ${esc(v)} won't have the ones you made in ${esc(db.version)}.</p>
+        <p>They stay on disk, ready for when you switch back.</p>`,
+      ok: `Switch to ${v}`,
+    })) return;
     setMySQL(v);
   }));
   el.querySelectorAll("[data-install]").forEach((b) => (b.onclick = () => {
     const [kind, version] = b.dataset.install.split("|");
     act("/api/packages/install", { kind, version }).catch(() => {});
   }));
-  el.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = () => {
+  el.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
     const [kind, version] = b.dataset.remove.split("|");
-    if (!confirm(`Remove ${kind} ${version}? You can download it again later.`)) return;
+    const name = { php: "PHP", mysql: "MySQL", phpmyadmin: "phpMyAdmin", mailpit: "Mailpit" }[kind] || kind;
+    if (!await ask({
+      title: `Remove ${name} ${version}?`,
+      body: `<p>kiln deletes its files from this PC. You can download it again any time.</p>`,
+      ok: "Remove", danger: true,
+    })) return;
     act("/api/packages/remove", { kind, version }, `Removed ${kind} ${version}`).then(() => loadServerData()).catch(() => {});
   }));
 }
@@ -790,9 +833,13 @@ function renderPHP() {
     el.querySelectorAll("[data-phpini-text]").forEach((b) => (b.onclick = () => open("phpini", b.dataset.phpiniText)));
     el.querySelectorAll("[data-log]").forEach((b) => (b.onclick = () => showLog(b.dataset.log)));
     el.querySelectorAll("[data-restart]").forEach((b) => (b.onclick = () => act("/api/restart", { unit: b.dataset.restart }, "Restarted " + label(b.dataset.restart)).catch(() => {})));
-    el.querySelectorAll("[data-ext]").forEach((b) => (b.onclick = () => {
+    el.querySelectorAll("[data-ext]").forEach((b) => (b.onclick = async () => {
       const [name, on] = b.dataset.ext.split("|");
-      if (on === "0" && !confirm(`Turn off ${name}? PHP restarts without it; the files stay.`)) return;
+      if (on === "0" && !await ask({
+        title: `Turn off ${name}?`,
+        body: `<p>PHP restarts without the <b class="mono">${esc(name)}</b> extension. Its files stay, so you can turn it back on later.</p>`,
+        ok: "Turn off",
+      })) return;
       act("/api/ext", { name, on: on === "1" }, on === "0" ? `Turned off ${name}` : "").catch(() => {});
     }));
     $("#odbc-get") && ($("#odbc-get").onclick = () => open("url", S.links.odbc));
@@ -908,8 +955,12 @@ function renderDB() {
       <div class="section"><h2>Versions</h2><p>Downloaded from mysql.com and checked against a pinned SHA-256. Each version keeps its own databases.</p>${versionRows("mysql")}</div>
       <div class="section"><h2>phpMyAdmin</h2><p>${pmaNote()}</p>${versionRows("phpmyadmin")}</div>`;
     $("#mysql-on") && ($("#mysql-on").onclick = () => setMySQL(""));
-    $("#mysql-off") && ($("#mysql-off").onclick = () => {
-      if (confirm("Turn off MySQL? Sites that use a database stop working until you turn it on again. Your databases stay on disk.")) setMySQL("off");
+    $("#mysql-off") && ($("#mysql-off").onclick = async () => {
+      if (await ask({
+        title: "Turn off MySQL?",
+        body: "<p>Sites that use a database stop working until you turn it back on. Your databases stay on disk.</p>",
+        ok: "Turn off MySQL", danger: true,
+      })) setMySQL("off");
     });
     $("#pma-open") && ($("#pma-open").onclick = () => open("url", db.phpmyadmin.url));
     $("#pw-show") && ($("#pw-show").onclick = togglePassword);
@@ -1003,8 +1054,12 @@ function renderMail() {
     el.innerHTML = `${card}${recent}${how}
       <div class="section"><h2>Versions</h2><p>Downloaded from Mailpit's GitHub releases and checked against a pinned SHA-256.</p>${versionRows("mailpit")}</div>`;
     $("#mail-on") && ($("#mail-on").onclick = () => setMail(true));
-    $("#mail-off") && ($("#mail-off").onclick = () => {
-      if (confirm("Turn off Mailpit? Mail your sites send then goes out for real, or fails. Caught mail stays on disk.")) setMail(false);
+    $("#mail-off") && ($("#mail-off").onclick = async () => {
+      if (await ask({
+        title: "Turn off Mailpit?",
+        body: "<p>Mail your sites send will go out for real, or fail, instead of landing in Mailpit. Mail it already caught stays on disk.</p>",
+        ok: "Turn off Mailpit", danger: true,
+      })) setMail(false);
     });
     $("#mail-inbox") && ($("#mail-inbox").onclick = () => open("url", m.inbox));
     $("#mail-copy-env") && ($("#mail-copy-env").onclick = () => copy(mailEnv(m), "Settings"));
@@ -1037,9 +1092,13 @@ function panelMail(s) {
   return `<div class="env-db">${text}</div><div class="row-btns">${btn}<button class="btn small ${btn ? "ghost" : ""}" id="p-inbox" ${S.running ? "" : `disabled title="Start the servers to open it"`}>${icon("open")}Inbox</button></div>`;
 }
 
-function siteToMailpit(s) {
+async function siteToMailpit(s) {
   const m = S.mail;
-  if (!confirm(`Send ${s.slug}'s mail to Mailpit? kiln sets these in its .env:\n\n${mailEnv(m)}`)) return;
+  if (!await ask({
+    title: `Send ${s.slug}'s mail to Mailpit?`,
+    body: `<p>kiln sets these lines in ${esc(s.slug)}'s .env, so its mail lands in Mailpit instead of going out:</p><pre>${esc(mailEnv(m))}</pre>`,
+    ok: "Use Mailpit",
+  })) return;
   act("/api/site/mail", { slug: s.slug }).then((r) => {
     toast(r.config_cached
       ? "Done. Laravel has cached its config: run php artisan config:clear"
@@ -1541,7 +1600,7 @@ function drawLogFiles() {
 function renderSettings() {
   ensureServerData();
   const ng = services().find((g) => g.name === "nginx");
-  draw("settings", [S.settings, S.root, S.version, S.dns, S.https, ng, S.running, packages, progressKey(installJob()), jobBusy()], () => {
+  draw("settings", [S.settings, S.widths, S.root, S.version, S.dns, S.https, ng, S.running, packages, progressKey(installJob()), jobBusy()], () => {
     const sw = (id, on, labelText) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="${esc(labelText)}"><span></span></label>`;
     const row = (title, desc, action) => `<div class="rowi"><div class="grow"><div class="set-title">${title}</div><div class="set-desc">${desc}</div></div>${action}</div>`;
     $("#settings").innerHTML = `
@@ -1549,6 +1608,10 @@ function renderSettings() {
       <div class="section"><h2>Startup</h2><div class="rows">
         ${row("Start servers when kiln opens", "Your sites are up as soon as the app is.", sw("set-start", S.settings.start_servers, "Start servers when kiln opens"))}
         ${row("Open kiln when you sign in", "Starts in the tray, without a window.", sw("set-autostart", S.settings.autostart, "Open kiln when you sign in"))}
+      </div></div>
+      <div class="section"><h2>Window</h2><div class="rows">
+        ${row("Column widths", "Drag the edge of the sidebar, the site details or the log list to resize it. Double-click an edge to put that one back.",
+          `<button class="btn small" id="reset-widths" ${Object.keys(S.widths || {}).length ? "" : `disabled title="Every column has its default width"`}>Reset all</button>`)}
       </div></div>
       <div class="section"><h2>Privacy</h2><div class="rows">
         ${row("Ask Windows before showing the MySQL password", "Windows Hello, or your Windows password, before the password is shown or copied. Then it stays visible for one minute.", sw("set-pwcheck", S.settings.password_check, "Ask Windows before showing the MySQL password"))}
@@ -1578,6 +1641,7 @@ function renderSettings() {
       </div></div>`;
     $("#open-root").onclick = () => open("folder", S.root);
     $("#edit-config").onclick = () => open("config", "");
+    $("#reset-widths").onclick = resetAllSplits;
     $("#set-start").onchange = (e) => act("/api/settings", { start_servers: e.target.checked }).catch(() => {});
     $("#set-autostart").onchange = (e) => act("/api/settings", { autostart: e.target.checked }).catch(() => {});
     $("#set-updates").onchange = (e) => act("/api/settings", { check_updates: e.target.checked }).catch(() => {});
@@ -1832,7 +1896,7 @@ menu.onkeydown = (e) => {
 };
 document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".menu-wrap")) closeMenu(); });
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || $("#ini").open) return;
+  if (e.key !== "Escape" || $("#ini").open || $("#ask").open) return;
   if (!menu.hidden) { closeMenu(); addBtn.focus(); return; }
   if (selected && page === "sites") select(selected);
 });
@@ -1844,5 +1908,86 @@ document.querySelectorAll(".nav [data-page]").forEach((b) => (b.onclick = () => 
 $("#log-follow").onchange = () => { drawn.logsActive = false; renderLogs(); };
 $("#log-folder").innerHTML = icon("folder") + "Open folder";
 $("#log-folder").onclick = () => S && open("folder", S.root.replace(/[\\/]+$/, "") + "\\logs");
+
+// ---- resizable columns -------------------------------------------------------
+// Drag a column's edge, or focus it and use the arrow keys; double-click puts it
+// back. The app saves each width in its settings (localStorage would not do: the
+// page gets a new port, so a new origin, every launch); app.css clamps it to what
+// the window fits.
+
+const SPLITS = {
+  rail: { col: () => $(".rail"), dir: 1, min: 184, max: 360 },
+  panel: { col: () => $("#panel"), dir: -1, min: 260, max: 640 },
+  logs: { col: () => $("#log-files"), dir: 1, min: 140, max: 480 },
+};
+const splitWidth = {}; // column -> width set on the page, saved or not
+function setSplit(name, w) {
+  const sp = SPLITS[name];
+  w = Math.round(Math.min(sp.max, Math.max(sp.min, w)));
+  document.documentElement.style.setProperty(`--${name}-w`, w + "px");
+  splitWidth[name] = w;
+}
+// saveSplit stores a column's width a moment after the last change (0: the default).
+const saveTimers = {};
+function saveSplit(name) {
+  clearTimeout(saveTimers[name]);
+  saveTimers[name] = setTimeout(() => {
+    api("/api/settings", { widths: { [name]: splitWidth[name] || 0 } }).catch((e) => toast("Couldn't save the width: " + e.message, true));
+  }, 300);
+}
+function resetSplit(name) {
+  document.documentElement.style.removeProperty(`--${name}-w`);
+  delete splitWidth[name];
+  saveSplit(name);
+}
+function resetAllSplits() {
+  for (const name of Object.keys(SPLITS)) {
+    clearTimeout(saveTimers[name]);
+    document.documentElement.style.removeProperty(`--${name}-w`);
+    delete splitWidth[name];
+  }
+  act("/api/settings", { widths: Object.fromEntries(Object.keys(SPLITS).map((n) => [n, 0])) }, "Columns are back to their default widths").catch(() => {});
+}
+// The first state brings the saved widths, before the window shows anything.
+let splitsSeeded = false;
+function seedSplits() {
+  if (splitsSeeded) return;
+  splitsSeeded = true;
+  for (const [name, w] of Object.entries(S.widths || {})) if (SPLITS[name]) setSplit(name, w);
+}
+// A drag must not select the text it passes over.
+document.addEventListener("selectstart", (e) => {
+  if (document.body.classList.contains("resizing") || e.target.closest?.(".split")) e.preventDefault();
+});
+document.querySelectorAll(".split").forEach((h) => {
+  const name = h.dataset.split, sp = SPLITS[name];
+  h.title = "Drag to resize. Double-click to reset.";
+  // Start from the width on screen, not the saved one: the window may be clamping it.
+  const width = () => sp.col().getBoundingClientRect().width;
+  h.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    h.focus();
+    h.setPointerCapture(e.pointerId);
+    const x0 = e.clientX, w0 = width();
+    h.classList.add("dragging");
+    document.body.classList.add("resizing");
+    h.onpointermove = (m) => setSplit(name, w0 + sp.dir * (m.clientX - x0));
+    h.onpointerup = h.onpointercancel = () => {
+      h.onpointermove = h.onpointerup = h.onpointercancel = null;
+      h.classList.remove("dragging");
+      document.body.classList.remove("resizing");
+      if (name in splitWidth) saveSplit(name);
+    };
+  };
+  h.ondblclick = () => resetSplit(name);
+  h.onkeydown = (e) => {
+    const step = e.shiftKey ? 64 : 16;
+    const by = { ArrowLeft: -step, ArrowRight: step }[e.key];
+    if (by) { e.preventDefault(); setSplit(name, width() + sp.dir * by); saveSplit(name); }
+    if (e.key === "Home" || e.key === "End") { e.preventDefault(); setSplit(name, (e.key === "Home") === (sp.dir > 0) ? sp.min : sp.max); saveSplit(name); }
+    if (e.key === "Enter") { e.preventDefault(); resetSplit(name); }
+  };
+});
 
 poll();

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/harsha2805/kiln/internal/appconf"
 )
 
 func testServer(t *testing.T) *Server {
@@ -124,5 +126,42 @@ func TestPasswordLock(t *testing.T) {
 	s.settings.SkipPasswordCheck = true
 	if !s.passwordUnlocked() {
 		t.Error("with the check off it is always unlocked")
+	}
+}
+
+func TestColumnWidthsPersist(t *testing.T) {
+	s := testServer(t)
+	post := func(body string) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest("POST", "http://"+s.addr+"/api/settings", strings.NewReader(body))
+		req.Host = s.addr
+		req.Header.Set("X-Token", s.token)
+		req.Header.Set("X-Kiln", "1")
+		rec := httptest.NewRecorder()
+		s.routes().ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := post(`{"widths":{"rail":300,"panel":420}}`); rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := post(`{"widths":{"panel":0}}`); rec.Code != http.StatusOK {
+		t.Fatalf("reset: %d %s", rec.Code, rec.Body.String())
+	}
+	for _, bad := range []string{`{"widths":{"nope":300}}`, `{"widths":{"rail":-1}}`} {
+		if rec := post(bad); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: got %d, want 400", bad, rec.Code)
+		}
+	}
+	// A new launch reads them back from app.json.
+	got, err := appconf.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Widths) != 1 || got.Widths["rail"] != 300 {
+		t.Errorf("saved widths: %v, want map[rail:300]", got.Widths)
+	}
+	rec := do(t, s, "GET", "/api/state", func(r *http.Request) { r.Header.Set("X-Token", s.token) })
+	if !strings.Contains(rec.Body.String(), `"widths":{"rail":300}`) {
+		t.Errorf("state lacks the widths: %s", rec.Body.String())
 	}
 }
