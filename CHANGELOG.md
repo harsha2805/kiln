@@ -25,6 +25,10 @@ bold lead-ins under it, so write each feature up here when it lands.
   and databases. To use that folder with kiln, rename its `data\devstack` folder to `data\kiln` (it holds the
   MySQL password). kiln has its own certificate authority, so Windows asks once to trust it.
 
+### Fixed
+- **The window fills in faster when kiln opens.** It reads each server's version while the window starts, rather
+  than when the page first asks, which could take a second.
+
 ## [1.4.2] — 2026-11-12
 
 ### Security
