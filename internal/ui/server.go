@@ -106,6 +106,12 @@ func (s *Server) Listen() (string, error) {
 	s.addr = ln.Addr().String()
 	srv := &http.Server{Handler: s.routes(), ReadHeaderTimeout: 5 * time.Second}
 	go srv.Serve(ln)
+	// The first state asks every server binary for its version, which takes up
+	// to a second while Windows has none of them cached. Ask now, while the
+	// window starts, so that answer is cached when the page first polls.
+	if root := s.root(); root != "" {
+		go stack.Load(context.Background(), root)
+	}
 	return s.addr, nil
 }
 
