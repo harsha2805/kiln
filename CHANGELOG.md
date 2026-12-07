@@ -7,7 +7,15 @@ bold lead-ins under it, so write each feature up here when it lands.
 
 ## [2.0.0]
 
+### Added
+- **Drag to resize the sidebar, the site details and the log list.** Grab the edge of a column, or focus it and
+  use the arrow keys. The app remembers each width; double-click an edge to put that column back, or use
+  Settings → Window → Reset all.
+
 ### Changed
+- **Questions before an action open in kiln's own window**, in its light or dark theme, instead of a plain
+  "127.0.0.1 says" box. Each one says what will happen in plain words, and the button names the action, such as
+  Stop serving or Create user. Actions that take something away show a red button and start on Cancel.
 - **devstack is now kiln.** The app is `kiln-app.exe`, the command is `kiln` (`kiln init`, `kiln reload`, …) and
   the website is [kiln.holostack.in](https://kiln.holostack.in). New installs go in `C:\kiln`.
 - **Per-site settings live in `.kiln.toml`**, and the AI guide in `.kiln/ai-guide.md`. Rename a site's

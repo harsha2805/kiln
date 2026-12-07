@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -300,6 +301,7 @@ type stateView struct {
 	Warnings   []string                  `json:"warnings"`
 	Job        *Job                      `json:"job"`
 	Settings   map[string]bool           `json:"settings"`
+	Widths     map[string]int            `json:"widths,omitempty"`
 	Links      map[string]string         `json:"links"`
 	Update     *updateView               `json:"update"`
 	DNS        *dnsView                  `json:"dns,omitempty"`
@@ -349,6 +351,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		v.Job = &j
 	}
 	set := s.settings
+	v.Widths = maps.Clone(s.settings.Widths)
 	v.Update = s.updateViewLocked()
 	s.mu.Unlock()
 	v.Settings = map[string]bool{"start_servers": set.StartServers, "check_updates": set.CheckUpdates, "password_check": !set.SkipPasswordCheck,
@@ -1243,16 +1246,27 @@ var knownLinks = map[string]bool{
 
 func knownLink(u string) bool { return knownLinks[u] }
 
+// Columns are the window's resizable columns, as app.js names them.
+var Columns = []string{"rail", "panel", "logs"}
+
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		StartServers  *bool `json:"start_servers"`
 		CheckUpdates  *bool `json:"check_updates"`
 		Autostart     *bool `json:"autostart"`
 		PasswordCheck *bool `json:"password_check"`
+		// Widths sets column widths; 0 puts a column back to its default.
+		Widths map[string]int `json:"widths"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		replyErr(w, http.StatusBadRequest, err)
 		return
+	}
+	for col, px := range req.Widths {
+		if !slices.Contains(Columns, col) || px < 0 || px > 4000 {
+			replyErr(w, http.StatusBadRequest, fmt.Errorf("no column %q of width %d", col, px))
+			return
+		}
 	}
 	if req.Autostart != nil {
 		cmd := `"` + s.Exe + `" --tray`
@@ -1268,8 +1282,26 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if req.StartServers != nil || req.CheckUpdates != nil || req.PasswordCheck != nil {
+	if req.StartServers != nil || req.CheckUpdates != nil || req.PasswordCheck != nil || req.Widths != nil {
 		s.mu.Lock()
+		if req.Widths != nil {
+			// A new map: state replies may still hold a copy of the old one.
+			ws := maps.Clone(s.settings.Widths)
+			if ws == nil {
+				ws = map[string]int{}
+			}
+			for col, px := range req.Widths {
+				if px == 0 {
+					delete(ws, col)
+				} else {
+					ws[col] = px
+				}
+			}
+			if len(ws) == 0 {
+				ws = nil
+			}
+			s.settings.Widths = ws
+		}
 		if req.PasswordCheck != nil {
 			s.settings.SkipPasswordCheck = !*req.PasswordCheck
 		}

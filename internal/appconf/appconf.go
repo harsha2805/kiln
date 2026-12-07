@@ -24,6 +24,10 @@ type Settings struct {
 	// SkipPasswordCheck shows and copies the MySQL password without asking for
 	// Windows Hello or the Windows password first. Off (asking) by default.
 	SkipPasswordCheck bool `json:"skip_password_check,omitempty"`
+	// Widths are the window's column widths in CSS pixels as last dragged, by
+	// column (see ui.Columns). A missing column has its default width. Kept here
+	// rather than in the page's localStorage, which a new port each launch empties.
+	Widths map[string]int `json:"widths,omitempty"`
 }
 
 // Dir is %LOCALAPPDATA%\kiln, or KILN_APPDATA when set (tests, previews).
