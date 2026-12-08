@@ -1,17 +1,25 @@
-/* kiln: Shadow Board. A graphite rail where every server has its slot,
+/* kiln: Shadow Board. A rail (light or graphite, with the theme) where every server has its slot,
    and state is read from the slot's shape: filled running, outlined stopped,
    hatched failing, dashed missing. Safety orange (or the accent chosen in
    Settings → Appearance) marks only what you can press first; green and
    crimson carry state. */
 
 :root {
-  --rail: #24272B;
-  --rail-2: #32363C;
-  --rail-hover: #2D3035;
-  --rail-line: #6E757E;
-  --rail-ink: #ECEDEF;
-  --rail-mute: #B4BAC2;
-  --rail-on: #FFFFFF;
+  /* The rail follows the theme: a shade darker than the ground in light, graphite in dark. */
+  --rail: #EDEDEB;
+  --rail-edge: #E2E3E0;
+  --rail-2: #FFFFFF;
+  --rail-hover: #E3E3E0;
+  --rail-line: #A3A7A2;
+  --rail-ink: #1C1E21;
+  --rail-mute: #5C6168;
+  --rail-on: #1C1E21;
+  --rail-current: #1C1E21;
+  --rail-current-ink: #FFFFFF;
+  --rail-current-mute: #C5C9CE;
+  --slot-bad-ink: #7A1A14;
+  --slot-bad-a: #FBE3E0;
+  --slot-bad-b: #F6D3CE;
 
   --ground: #F7F7F6;
   --card: #FFFFFF;
@@ -36,14 +44,14 @@
 
   --ok: #2E7D32;
   --ok-soft: #E5F1E6;
-  --ok-rail: #7FD08A;
+  --ok-rail: #2E7D32;
   --fail: #B3261E;
   --fail-soft: #FBEAE8;
   --fail-line: #F2A59D;
-  --fail-rail: #FF9A90;
+  --fail-rail: #B3261E;
   --warn: #8A5A00;
   --warn-soft: #FBF0D9;
-  --warn-rail: #F5C35C;
+  --warn-rail: #8A5A00;
 
   --focus: #1C1E21;
   --shadow: 0 10px 28px -12px rgb(20 22 26 / .28), 0 2px 6px -2px rgb(20 22 26 / .12);
@@ -57,11 +65,22 @@
 /* app.js sets data-theme: the person's choice, or Windows' while it follows Windows. */
 :root[data-theme="dark"] {
   --rail: #141517;
+  --rail-edge: transparent;
   --rail-2: #25282C;
   --rail-hover: #1E2023;
   --rail-line: #5E656D;
   --rail-ink: #E6E8EB;
   --rail-mute: #A8AEB6;
+  --rail-on: #FFFFFF;
+  --rail-current: #FFFFFF;
+  --rail-current-ink: #1C1E21;
+  --rail-current-mute: #474B51;
+  --slot-bad-ink: #FFE3DF;
+  --slot-bad-a: #4D2622;
+  --slot-bad-b: #3F201D;
+  --ok-rail: #7FD08A;
+  --fail-rail: #FF9A90;
+  --warn-rail: #F5C35C;
 
   --ground: #1B1C1E;
   --card: #232528;
@@ -197,7 +216,7 @@ select { padding-right: 4px; }
 .sites-page:not(.with-panel) .split { display: none; }
 .rail {
   width: var(--rail-size); flex: none; display: flex; flex-direction: column; gap: 6px;
-  background: var(--rail); color: var(--rail-ink); padding: 14px 12px 12px;
+  background: var(--rail); color: var(--rail-ink); padding: 14px 12px 12px; border-right: 1px solid var(--rail-edge);
   overflow-y: auto; overflow-x: hidden;
 }
 .status { display: flex; align-items: center; gap: 10px; padding: 2px 2px 8px; }
@@ -222,15 +241,15 @@ select { padding-right: 4px; }
 .slot .mark { background: transparent; border: 1.5px solid var(--rail-mute); }
 .slot em { margin-left: auto; font: 12px var(--mono); font-style: normal; color: var(--rail-mute); white-space: nowrap; }
 .slot .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slot.on { background: var(--rail-2); border-color: transparent; }
+.slot.on { background: var(--rail-2); border-color: var(--rail-edge); }
 .slot.on .mark { background: var(--ok-rail); border: 0; }
 .slot.busy .mark { border-color: var(--warn-rail); background: var(--warn-rail); animation: breathe .8s ease-in-out infinite alternate; }
 .slot.bad {
-  border-color: var(--fail-rail); color: #FFE3DF;
-  background: repeating-linear-gradient(135deg, #4D2622 0 5px, #3F201D 5px 10px);
+  border-color: var(--fail-rail); color: var(--slot-bad-ink);
+  background: repeating-linear-gradient(135deg, var(--slot-bad-a) 0 5px, var(--slot-bad-b) 5px 10px);
 }
 .slot.bad .mark { border-radius: 2px; border: 1.5px solid var(--fail-rail); background: transparent; }
-.slot.bad em { color: #FFE3DF; }
+.slot.bad em { color: var(--slot-bad-ink); }
 
 .nav { display: flex; flex-direction: column; gap: 2px; }
 #nav { margin-top: 10px; }
@@ -239,11 +258,11 @@ select { padding-right: 4px; }
   border: 0; background: transparent; color: var(--rail-ink); font: 600 13px var(--font); cursor: pointer; text-align: left;
 }
 .nav button:hover { background: var(--rail-hover); }
-.nav button[aria-current="page"] { background: var(--rail-on); color: #1C1E21; }
+.nav button[aria-current="page"] { background: var(--rail-current); color: var(--rail-current-ink); }
 .nav button svg { width: 16px; height: 16px; color: var(--rail-mute); }
-.nav button[aria-current="page"] svg { color: #1C1E21; }
+.nav button[aria-current="page"] svg { color: var(--rail-current-ink); }
 .nav .badge { margin-left: auto; font: 600 12px var(--mono); color: var(--rail-mute); }
-.nav button[aria-current="page"] .badge { color: #474B51; }
+.nav button[aria-current="page"] .badge { color: var(--rail-current-mute); }
 .nav .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--fail-rail); }
 .nav .dot.update { background: var(--act); }
 
