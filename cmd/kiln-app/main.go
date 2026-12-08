@@ -90,8 +90,10 @@ func main() {
 	writeInstance(dir, addr, srv.Token())
 	log.Printf("kiln-app %s listening on %s", version, addr)
 
-	win := &window{url: srv.URL(), dataDir: filepath.Join(dir, "webview2")}
+	win := &window{url: srv.URL(), dataDir: filepath.Join(dir, "webview2"),
+		theme: func() string { return srv.Settings().Appearance.Theme }}
 	srv.OnShow = win.Show
+	srv.OnTheme = win.SetTheme
 	srv.Window = win.Handle
 	app := &trayApp{srv: srv, win: win}
 	srv.OnQuit = app.quit

@@ -5,6 +5,20 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.1.0] — unreleased
+
+### Added
+- **Choose kiln's look in Settings → Appearance.** Light, dark or follow Windows (the title bar follows too); an
+  accent colour of orange, amber, blue, violet or pink for the buttons you press; and compact, comfortable or
+  spacious rows. Compact puts each site on one line.
+- **Hide what you don't use, VS Code style.** Turn off the server list, the PHP, Database, Mail or Logs pages, or
+  the site list's PHP, AI guide or terminal column, in Settings → Appearance or by right-clicking the sidebar or
+  the site list header.
+
+### Changed
+- **A site's address and folder name are its links.** Click the address to open the site, or the folder name to
+  open its folder. The globe and folder buttons are gone, leaving more room in each row.
+
 ## [2.0.1] — 2026-12-08
 
 ### Fixed

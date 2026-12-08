@@ -202,7 +202,7 @@ components:
 
 kiln is a workshop tool board. Every server and every site has a slot on the board, and you read its state from the slot's shape: a filled slot is running, an empty outline is stopped, a hatched slot is failing, a dashed outline is a missing project. A two-second glance answers "is everything there?" before any color is read. Color confirms the shape. It never carries state alone.
 
-The window is a native Windows app shown in WebView2: the standard title bar, Segoe UI Variable, standard control sizes (30px fields and buttons), and light and dark taken from Windows. A graphite rail runs the full height in both modes, carrying the overall status, one slot per server, and the page nav. The main pane is a near-white (or near-black) ground with white cards, ruled in 1.5px lines. It is dense and quiet, sized for fewer than ten sites, with addresses, ports, versions and paths set in Cascadia Mono. Safety orange appears only where there is something to press first.
+The window is a native Windows app shown in WebView2: the standard title bar, Segoe UI Variable, standard control sizes (30px fields and buttons), and light and dark taken from Windows unless Settings → Appearance picks one. A graphite rail runs the full height in both modes, carrying the overall status, one slot per server, and the page nav. The main pane is a near-white (or near-black) ground with white cards, ruled in 1.5px lines. It is dense and quiet, sized for fewer than ten sites, with addresses, ports, versions and paths set in Cascadia Mono. Safety orange appears only where there is something to press first. It is the default accent: Settings → Appearance can swap it for another (see Accents), set the density, and hide sections.
 
 The user rejected ornament: no stamps, postmarks or decorative marks. The direction also rejects the category default of a grey screen with one accent color and status pills. This app is the visual authority for kiln. The marketing site in `website/` still uses the older warm-neutral and terracotta look, and it should be brought in line with this system rather than the other way round.
 
@@ -212,7 +212,7 @@ The user rejected ornament: no stamps, postmarks or decorative marks. The direct
 - Safety orange is kept for primary pressable actions, with dark text on it.
 - Cascadia Mono, with tabular numerals, sets every machine value.
 - Surfaces are flat and ruled. Shadow appears only on things that float.
-- Native Windows: Segoe UI Variable, standard control heights, theme follows the system.
+- Native Windows: Segoe UI Variable, standard control heights, theme follows the system unless the person picks light or dark (the title bar follows the choice).
 
 ## Colors
 
@@ -220,6 +220,16 @@ The palette is Graphite + Safety Orange: graphite neutrals, one loud action colo
 
 ### Primary
 - **Safety Orange** (`safety-orange`, dark `safety-orange-dark`): fills primary buttons (Add site, Open, Start, and Restart on a failing server), the progress bar fill, the "changed" dot on a php.ini row, the update dot in the nav, and the running-step icon during setup. Text on it is always **Near-Black** (`on-orange`). Hover deepens it in light mode (`safety-orange-hover`) and lightens it in dark mode.
+
+### Accents
+Settings → Appearance can swap safety orange for another accent. Each has light and dark values plus its own text colour, as `--acc-<name>`, `--acc-<name>-hover` and `--acc-<name>-on` in app.css; `data-accent` on `<html>` points `--act`, `--act-hover` and `--on-act` at one of them.
+- **Orange** (default): `#FF7A1A` / dark `#FF8A33`, near-black text.
+- **Amber**: `#F2B705` / dark `#FFC83D`, near-black text. It is yellower than Starting Amber, and a busy state is still read from its breathing ring.
+- **Blue**: `#2563EB` / dark `#6EA8FE`; white text in light, near-black in dark.
+- **Violet**: `#7C3AED` / dark `#B197FC`; white text in light, near-black in dark.
+- **Pink**: `#C2259E` / dark `#F28AD8`; white text in light, near-black in dark. It leans magenta to stay clear of Failing Crimson.
+
+Every accent obeys the Press-First Rule. Green, crimson and amber stay state colours whatever the accent, and danger buttons stay crimson. Each light accent was checked on the graphite rail's Start button.
 
 ### Secondary
 - **Running Green** (`running-green`): running state only. It is the filled mark, the "Running" state word, and the done step. On the rail it uses the lighter `running-green-rail`.
@@ -236,10 +246,10 @@ The palette is Graphite + Safety Orange: graphite neutrals, one loud action colo
 - **Ink ramp** (`ink`, `ink-2`, `ink-3`): text, secondary text, and muted labels. `ink` is also the selection color.
 - **Failing slot on the rail** (`failing-slot-ink`, `failing-slot-hatch-a`, `failing-slot-hatch-b`): fixed literals for the hatched failing slot. The rail is dark in both themes, so these do not switch.
 
-Dark mode redefines the main-pane, rail and state tokens with the `-dark` values. `rail-on`, `on-orange` and the `-rail` state tints stay the same, because the rail is dark in both themes.
+Dark mode redefines the main-pane, rail and state tokens with the `-dark` values, under `:root[data-theme="dark"]`. app.js sets `data-theme` from the person's choice, or from `prefers-color-scheme` while it follows Windows. `rail-on`, `on-orange` and the `-rail` state tints stay the same, because the rail is dark in both themes.
 
 ### Named Rules
-**The Press-First Rule.** Safety orange fills only what the user should press first, or what is in progress or waiting on them (a progress fill, a changed-setting dot, an update dot). It is never used for text on the ground, for selection, for borders, or for decoration. Text on orange is always `on-orange`.
+**The Press-First Rule.** Safety orange (or the chosen accent) fills only what the user should press first, or what is in progress or waiting on them (a progress fill, a changed-setting dot, an update dot). It is never used for text on the ground, for selection, for borders, or for decoration. Text on orange is always `on-orange`.
 
 **The Ink Selects Rule.** Selection and "on" are shown in ink, not orange: the pressed segment, the selected log file, the checked switch, and the selected site's 1.5px ink outline.
 
@@ -272,9 +282,17 @@ Dark mode redefines the main-pane, rail and state tokens with the `-dark` values
 
 The window is a two-column shell. The graphite rail is 216px wide (184px under 860px), with 14/12px padding and a 6px gap: status block, server slots, then the page nav after a 10px gap, a flexible spacer, and Settings pinned to the bottom. The work pane takes the rest. Page headers are padded 16px 20px 12px, scrolling content has 20px gutters, and page bodies cap at 860px wide with an 18px vertical gap.
 
-The Sites page is a list of slots in a five-column grid: 10px state mark, a flexible name and address column, a 134px PHP select, a 56px AI-guide switch, and 88px of row tools. Rows are 6px apart. When the 304px site panel opens on the right, the tools column drops out, because the panel does the same jobs. Under 900px the panel overlays the list instead of pushing it. Under 860px the rail narrows, the status button stacks under the status word, and slot port numbers are hidden. Server names are always kept. The minimum window is 720×540.
+The Sites page is a list of slots in a five-column grid: 10px state mark, a flexible name and address column (the address and the folder name are the row's links, quiet until hovered), a 96px PHP select, a 56px AI-guide switch, and a 32px terminal button. Rows are 6px apart. Settings → Appearance can hide the PHP, AI-guide and terminal columns; app.js then writes the remaining tracks into `--site-cols` (and `--site-cols-panel`) and leaves those cells out. When the 304px site panel opens on the right, the tools column drops out, because the panel does the same jobs. Under 900px the panel overlays the list instead of pushing it. Under 860px the rail narrows, the status button stacks under the status word, and slot port numbers are hidden. Server names are always kept. The minimum window is 720×540.
 
 The spacing rhythm is small and even: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20px. Controls are 26px (small), 30px (default) or 34px (rail slots, nav items, wide buttons). The Logs page is a 210px file list joined to a text pane, shown as one bordered unit.
+
+### Density
+`data-density` on `<html>` scales the lists through a few tokens: row height `--row-h`, row padding `--row-py`, list gap `--list-gap`, row control height `--ctl-h`, rail slot and nav height `--slot-h`, and Settings row height and padding `--rowi-h`, `--set-h`, `--set-py`.
+- **Comfortable** (default, the sizes above): 50px site rows, 6px gaps, 34px slots, 52px Settings rows.
+- **Compact**: rows fit their content (3px padding), 3px gaps, 28px slots, 40px Settings rows, and each site's address sits beside its name on one line.
+- **Spacious**: 62px site rows, 10px gaps, 40px slots, 62px Settings rows.
+
+The server list and the PHP, Database, Mail and Logs nav items can be hidden too. Sites and Settings always stay.
 
 ## Elevation & Depth
 
@@ -311,7 +329,7 @@ Standard Windows buttons: plain, compact, with a confident primary.
 One slot per server in the rail: 34px tall, 1.5px `rail-line` outline, 5px corners, a state mark, the server name, and its port right-aligned in 12px mono `rail-mute`. A running slot fills with `rail-raised` and drops the outline, and its mark is solid `running-green-rail`. A stopped slot is outline only, with an outlined mark. A starting slot has a pulsing amber mark. A failing slot is a crimson-outlined slot with a 5px/5px 135° maroon hatch, light pink text, and a square outlined mark. The status block above the slots names the overall state in 15px Display ("Running", "Needs attention"), tinted with the rail state hue when the stack is busy or failing.
 
 ### Site Rows
-White cards with a 1.5px `rule` border and 5px corners, at least 50px tall, laid out in the five-column grid. Hover strengthens the border. Selected rows get a 1.5px ink outline plus a 1px ink ring. Row tools sit at 55% opacity until the row is hovered or focused. A missing project is a transparent, dashed `rule-strong` row with a Remove action. The empty list is one dashed block with two actions.
+White cards with a 1.5px `rule` border and 5px corners, at least `--row-h` tall (50px by default), laid out in the five-column grid. Hover strengthens the border. Selected rows get a 1.5px ink outline plus a 1px ink ring. Row tools sit at 55% opacity until the row is hovered or focused. A missing project is a transparent, dashed `rule-strong` row with a Remove action. The empty list is one dashed block with two actions.
 
 ### Inputs / Fields
 - **Style:** card fill, 1px `rule-strong` border with an `ink-3` bottom edge (the Windows field underline), 4px corners, 30px tall, 13px text. Machine values (paths, ini values, names) use mono at 12.5px.

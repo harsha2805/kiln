@@ -17,7 +17,6 @@ const ICONS = {
   cross: '<path d="m4.5 4.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   ring: '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   spin: '<path d="M8 3a5 5 0 1 0 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur=".9s" repeatCount="indefinite"/></path>',
-  globe: '<g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="5.8"/><path d="M2.2 8h11.6M8 2.2c1.9 1.9 1.9 9.7 0 11.6M8 2.2c-1.9 1.9-1.9 9.7 0 11.6"/></g>',
   copy: '<g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M3.5 10.5V3.8c0-.4.3-.8.8-.8h6.2"/></g>',
   eye: '<g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="2"/></g>',
   eyeOff: '<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M6.3 4.1A6.6 6.6 0 0 1 8 3.8C12 3.8 14.2 8 14.2 8a10.6 10.6 0 0 1-1.7 2.3M10.1 11.6a5.9 5.9 0 0 1-2.1.6C4 12.2 1.8 8 1.8 8a10.9 10.9 0 0 1 2.4-2.9"/><path d="M6.6 6.6a2 2 0 0 0 2.8 2.8M2.5 2.5l11 11"/></g>',
@@ -187,6 +186,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 
 function render() {
   seedSplits();
+  seedLook();
   const setupMode = S.needs_setup || (S.job && S.job.title === "Setting up kiln");
   $("#setup").hidden = !setupMode;
   $("#dash").hidden = setupMode;
@@ -423,7 +423,7 @@ function renderSites() {
   $("#site-count").textContent = S.sites.length || "";
   $("#reload").disabled = !S.running;
   const marks = S.sites.map(siteMark);
-  draw("sites", [S.sites, S.unserved, S.phps, S.default_php, S.www, S.running, S.dns, S.shims, adding?.dir, adding?.problem, query, selected, marks], () => {
+  draw("sites", [S.sites, S.unserved, S.phps, S.default_php, S.www, S.running, S.dns, S.shims, adding?.dir, adding?.problem, query, selected, marks, look.hidden], () => {
     const el = $("#sites");
     const d = S.dns, sh = S.shims;
     const todo = [];
@@ -455,19 +455,18 @@ function renderSites() {
     } else {
       const q = query.trim().toLowerCase();
       const shown = S.sites.map((s, i) => [s, i]).filter(([s]) => !q || [s.slug, s.name, s.url, s.dir].join(" ").toLowerCase().includes(q));
-      body = `<div class="site-head" aria-hidden="true"><span></span><span>Site</span><span>PHP <small class="star-key">★ default</small></span><span>AI guide</span><span></span></div>` + shown.map(([s, i]) => {
+      const [colPHP, colGuide, colTerm] = ["col:php", "col:guide", "col:terminal"].map(isShown);
+      body = `<div class="site-head" aria-hidden="true"><span></span><span>Site</span>${colPHP ? `<span>PHP <small class="star-key">★ default</small></span>` : ""}${colGuide ? `<span class="h-guide">AI guide</span>` : ""}${colTerm ? `<span class="h-tools"></span>` : ""}</div>` + shown.map(([s, i]) => {
         const [m, why] = marks[i];
         return `<div class="site ${selected === s.slug ? "selected" : ""}" data-row="${i}">
           <i class="mark ${m}" role="img" aria-label="${esc(why)}" title="${esc(why)}"></i>
           <div class="site-id"><button class="site-name" data-select="${i}" aria-expanded="${selected === s.slug}" title="Show ${esc(s.slug)}'s details">${esc(s.slug)}</button>
-            <span class="site-url">${esc(host(s.url))}${s.project ? ` · <span class="from" title="Added from outside www">${esc(s.dir)}</span>` : s.name !== s.slug ? ` · <span class="from">${esc(s.name)}</span>` : ""}</span></div>
-          <select data-php="${i}" aria-label="PHP version for ${esc(s.slug)}; ★ marks the default">${phpOptions(s)}</select>
-          <label class="switch" title="AI guide for ${esc(s.slug)}: ${s.guide ? "on" : "off"}"><input type="checkbox" data-guide="${i}" ${s.guide ? "checked" : ""} aria-label="AI guide for ${esc(s.slug)}"><span></span></label>
-          <div class="tools">
-            <button class="btn small ghost icon-only" data-url="${i}" title="${S.running ? `Open ${esc(s.url)}` : "Start the servers to open it"}" aria-label="Open ${esc(s.slug)} in the browser">${icon("globe")}</button>
-            <button class="btn small ghost icon-only" data-folder="${i}" title="Open ${esc(s.dir)}" aria-label="Open ${esc(s.slug)}'s folder">${icon("folder")}</button>
+            <span class="site-url links"><button class="row-link" data-url="${i}" title="${S.running ? `Open ${esc(s.url)}` : "Start the servers to open it"}" aria-label="Open ${esc(s.slug)} in the browser">${esc(host(s.url))}</button> · <button class="row-link from" data-folder="${i}" title="Open ${esc(s.dir)}${s.project ? " (added from outside www)" : ""}" aria-label="Open ${esc(s.slug)}'s folder">${esc(s.project ? s.dir : s.name)}</button></span></div>
+          ${colPHP ? `<select data-php="${i}" aria-label="PHP version for ${esc(s.slug)}; ★ marks the default">${phpOptions(s)}</select>` : ""}
+          ${colGuide ? `<label class="switch" title="AI guide for ${esc(s.slug)}: ${s.guide ? "on" : "off"}"><input type="checkbox" data-guide="${i}" ${s.guide ? "checked" : ""} aria-label="AI guide for ${esc(s.slug)}"><span></span></label>` : ""}
+          ${colTerm ? `<div class="tools">
             <button class="btn small ghost icon-only" data-terminal="${i}" title="Terminal in ${esc(s.slug)}: php and composer run PHP ${esc(s.php)}" aria-label="Open a terminal in ${esc(s.slug)}">${icon("terminal")}</button>
-          </div></div>`;
+          </div>` : ""}</div>`;
       }).join("") + (shown.length ? "" : `<div class="no-match">No site matches “${esc(query.trim())}”.</div>`);
     }
     el.innerHTML = addAsk + todoCard + `<div class="site-list">${body}${gone}</div>` +
@@ -1601,7 +1600,7 @@ function drawLogFiles() {
 function renderSettings() {
   ensureServerData();
   const ng = services().find((g) => g.name === "nginx");
-  draw("settings", [S.settings, S.widths, S.root, S.version, S.dns, S.https, ng, S.running, packages, progressKey(installJob()), jobBusy()], () => {
+  draw("settings", [S.settings, S.widths, look, S.root, S.version, S.dns, S.https, ng, S.running, packages, progressKey(installJob()), jobBusy()], () => {
     const sw = (id, on, labelText) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="${esc(labelText)}"><span></span></label>`;
     const row = (title, desc, action) => `<div class="rowi"><div class="grow"><div class="set-title">${title}</div><div class="set-desc">${desc}</div></div>${action}</div>`;
     $("#settings").innerHTML = `
@@ -1610,7 +1609,8 @@ function renderSettings() {
         ${row("Start servers when kiln opens", "Your sites are up as soon as the app is.", sw("set-start", S.settings.start_servers, "Start servers when kiln opens"))}
         ${row("Open kiln when you sign in", "Starts in the tray, without a window.", sw("set-autostart", S.settings.autostart, "Open kiln when you sign in"))}
       </div></div>
-      <div class="section"><h2>Window</h2><div class="rows">
+      <div class="section"><h2>Appearance</h2><div class="rows">
+        ${lookRows(row)}
         ${row("Column widths", "Drag the edge of the sidebar, the site details or the log list to resize it. Double-click an edge to put that one back.",
           `<button class="btn small" id="reset-widths" ${Object.keys(S.widths || {}).length ? "" : `disabled title="Every column has its default width"`}>Reset all</button>`)}
       </div></div>
@@ -1643,6 +1643,7 @@ function renderSettings() {
     $("#open-root").onclick = () => open("folder", S.root);
     $("#edit-config").onclick = () => open("config", "");
     $("#reset-widths").onclick = resetAllSplits;
+    wireLook($("#settings"));
     $("#set-start").onchange = (e) => act("/api/settings", { start_servers: e.target.checked }).catch(() => {});
     $("#set-autostart").onchange = (e) => act("/api/settings", { autostart: e.target.checked }).catch(() => {});
     $("#set-updates").onchange = (e) => act("/api/settings", { check_updates: e.target.checked }).catch(() => {});
@@ -1909,6 +1910,135 @@ document.querySelectorAll(".nav [data-page]").forEach((b) => (b.onclick = () => 
 $("#log-follow").onchange = () => { drawn.logsActive = false; renderLogs(); };
 $("#log-folder").innerHTML = icon("folder") + "Open folder";
 $("#log-folder").onclick = () => S && open("folder", S.root.replace(/[\\/]+$/, "") + "\\logs");
+
+// ---- appearance ----------------------------------------------------------------
+// Light or dark, accent, density and hidden sections (Settings → Appearance, or a
+// right-click on the sidebar or the site list header). All of it is attributes
+// and variables on <html> that app.css reads; saved in the app's settings like
+// the column widths. Until the first state the page follows Windows.
+
+const LOOKS = {
+  theme: [["system", "System"], ["light", "Light"], ["dark", "Dark"]],
+  accent: [["orange", "Orange"], ["amber", "Amber"], ["blue", "Blue"], ["violet", "Violet"], ["pink", "Pink"]],
+  density: [["compact", "Compact"], ["comfortable", "Comfortable"], ["spacious", "Spacious"]],
+};
+const LOOK_DEFAULT = { theme: "system", accent: "orange", density: "comfortable" };
+const SIDEBAR_PARTS = [["slots", "Server list"], ["page:php", "PHP"], ["page:database", "Database"], ["page:mail", "Mail"], ["page:logs", "Logs"]];
+const SITE_PARTS = [["col:php", "PHP version"], ["col:guide", "AI guide"], ["col:terminal", "Terminal button"]];
+let look = { theme: "", accent: "", density: "", hidden: [] }; // as saved: "" is the default
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+const lookOf = (k) => look[k] || LOOK_DEFAULT[k];
+const isShown = (part) => !look.hidden.includes(part);
+
+function applyLook() {
+  const root = document.documentElement;
+  root.dataset.theme = look.theme || (darkQuery.matches ? "dark" : "light");
+  root.dataset.accent = lookOf("accent");
+  root.dataset.density = lookOf("density");
+  document.querySelectorAll("#nav [data-page]").forEach((b) => (b.hidden = !isShown("page:" + b.dataset.page)));
+  $("#slots").hidden = !isShown("slots");
+  const cols = ["10px", "minmax(0, 1fr)"];
+  if (isShown("col:php")) cols.push("96px");
+  if (isShown("col:guide")) cols.push("56px");
+  root.style.setProperty("--site-cols-panel", cols.join(" "));
+  if (isShown("col:terminal")) cols.push("32px");
+  root.style.setProperty("--site-cols", cols.join(" "));
+}
+applyLook();
+darkQuery.addEventListener("change", () => { if (!look.theme) applyLook(); });
+
+// The first state brings the saved look; a page it hides opens on Sites instead.
+let lookSeeded = false;
+function seedLook() {
+  if (lookSeeded) return;
+  lookSeeded = true;
+  look = { theme: "", accent: "", density: "", ...S.appearance, hidden: [...(S.appearance?.hidden || [])] };
+  applyLook();
+  if (!isShown("page:" + page)) page = "sites";
+}
+
+// setLook changes part of the look at once, then saves it.
+function setLook(change) {
+  const before = { ...look, hidden: [...look.hidden] };
+  for (const [k, v] of Object.entries(change)) look[k] = k === "hidden" ? [...v] : v === LOOK_DEFAULT[k] ? "" : v;
+  applyLook();
+  if (!isShown("page:" + page)) go("sites"); else render();
+  api("/api/settings", { appearance: change }).catch((e) => {
+    look = before;
+    applyLook();
+    render();
+    toast("Couldn't save the appearance: " + e.message, true);
+  });
+}
+const toggleShown = (part) => setLook({ hidden: isShown(part) ? [...look.hidden, part] : look.hidden.filter((h) => h !== part) });
+
+// lookRows is Settings → Appearance.
+function lookRows(row) {
+  const seg = (k) => `<div class="choice small" role="radiogroup" aria-label="${k}">${LOOKS[k].map(([v, t]) =>
+    `<button type="button" role="radio" data-look="${k}" data-v="${v}" aria-checked="${lookOf(k) === v}" tabindex="${lookOf(k) === v ? 0 : -1}">${t}</button>`).join("")}</div>`;
+  const swatches = `<div class="look-ctl" role="radiogroup" aria-label="Accent colour">${LOOKS.accent.map(([v, t]) =>
+    `<button type="button" class="swatch" role="radio" data-look="accent" data-v="${v}" style="--sw: var(--acc-${v})" title="${t}" aria-label="${t}" aria-checked="${lookOf("accent") === v}" tabindex="${lookOf("accent") === v ? 0 : -1}"></button>`).join("")}</div>`;
+  const ticks = (parts) => `<div class="show-group">${parts.map(([part, t]) =>
+    `<label class="tick"><input type="checkbox" data-show="${part}" ${isShown(part) ? "checked" : ""}>${t}</label>`).join("")}</div>`;
+  return row("Theme", "System follows Windows' light or dark app mode.", seg("theme")) +
+    row("Accent colour", "Colours the buttons you can press. Running and failing keep their green and red.", swatches) +
+    row("Density", "How tall the rows of the site list, the sidebar and Settings are. Compact puts each site on one line.", seg("density")) +
+    row("Show", `In the sidebar${ticks(SIDEBAR_PARTS)}<div style="margin-top:8px">In the site list</div>${ticks(SITE_PARTS)}
+      <div style="margin-top:6px">Or right-click the sidebar or the site list header.</div>`, "");
+}
+function wireLook(el) {
+  el.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => setLook({ [b.dataset.look]: b.dataset.v })));
+  el.querySelectorAll("[data-show]").forEach((cb) => (cb.onchange = () => toggleShown(cb.dataset.show)));
+  // A radio group is one tab stop; the arrow keys choose within it.
+  el.querySelectorAll('.look-ctl[role="radiogroup"], .choice.small[role="radiogroup"]').forEach((g) => (g.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const items = [...g.querySelectorAll('[role="radio"]')];
+    const next = items[(items.indexOf(document.activeElement) + step + items.length) % items.length];
+    const k = next.dataset.look, v = next.dataset.v;
+    setLook({ [k]: v });
+    // The redraw replaced the buttons: focus the new one.
+    $(`[data-look="${k}"][data-v="${v}"]`)?.focus();
+  }));
+}
+
+// A right-click menu of sections to show, VS Code style.
+const ctx = document.createElement("div");
+ctx.className = "menu ctx";
+ctx.setAttribute("role", "menu");
+ctx.hidden = true;
+document.body.append(ctx);
+function closeCtx() { ctx.hidden = true; }
+function showCtx(e, title, parts) {
+  e.preventDefault();
+  ctx.setAttribute("aria-label", title);
+  ctx.innerHTML = `<div class="ctx-title" aria-hidden="true">${title}</div>` + parts.map(([part, t]) =>
+    `<button role="menuitemcheckbox" data-part="${part}" aria-checked="${isShown(part)}">${icon("check")}${t}</button>`).join("") +
+    `<hr><button role="menuitem" data-part="">Appearance settings…</button>`;
+  ctx.hidden = false;
+  // The keyboard's menu key gives no pointer position: open by the element.
+  const at = e.clientX || e.clientY ? { left: e.clientX, top: e.clientY } : e.target.getBoundingClientRect();
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = Math.min(at.left, innerWidth - w - 6) + "px";
+  ctx.style.top = Math.min(at.top, innerHeight - h - 6) + "px";
+  ctx.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    closeCtx();
+    if (b.dataset.part) toggleShown(b.dataset.part); else go("settings");
+  }));
+  ctx.querySelector("button").focus();
+}
+ctx.onkeydown = (e) => {
+  const items = [...ctx.querySelectorAll("button")];
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step) { e.preventDefault(); items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus(); }
+  if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); closeCtx(); }
+};
+document.addEventListener("pointerdown", (e) => { if (!ctx.hidden && !ctx.contains(e.target)) closeCtx(); });
+addEventListener("blur", closeCtx);
+addEventListener("resize", closeCtx);
+document.querySelector("#dash .rail").addEventListener("contextmenu", (e) => showCtx(e, "Show in the sidebar", SIDEBAR_PARTS));
+$("#sites").addEventListener("contextmenu", (e) => { if (e.target.closest(".site-head")) showCtx(e, "Show in the site list", SITE_PARTS); });
 
 // ---- resizable columns -------------------------------------------------------
 // Drag a column's edge, or focus it and use the arrow keys; double-click puts it

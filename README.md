@@ -103,8 +103,8 @@ tray; "Stop servers and quit" ends everything. Choosing a folder that already ha
 The sidebar always shows whether the servers run, with Start or Stop, and one slot per server: filled while it
 runs, an outline when stopped, hatched when it keeps crashing.
 
-- **Sites:** pick each site's PHP version and switch its AI guide on, or open it in the browser, its folder or a
-  terminal with its PHP ready. Click a site for its details: address, PHP, AI guide, the database its `.env` uses
+- **Sites:** pick each site's PHP version and switch its AI guide on. Click its address to open it in the browser,
+  its folder name to open the folder, or the terminal icon for a terminal with its PHP ready. Click a site for its details: address, PHP, AI guide, the database its `.env` uses
   (open it in phpMyAdmin, or give the site a MySQL user of its own) and logs.
 - **PHP:** each installed version with the sites that use it, its settings and extensions (php.ini), its error log
   and Restart; versions to install or remove, and the SQL Server extensions.
@@ -116,12 +116,17 @@ runs, an outline when stopped, hatched when it keeps crashing.
   newest messages, the unread count in the sidebar, the SMTP settings (`127.0.0.1:1025`) and its inbox at
   `127.0.0.1:8025`. A site's details can point its `.env` at it.
 - **Logs:** every server and site log, followed live.
-- **Settings:** `.test` addresses, HTTPS, start servers with the app, open at sign-in, updates, nginx and its
-  versions, and resetting the column widths.
+- **Settings:** `.test` addresses, HTTPS, start servers with the app, open at sign-in, appearance, updates, nginx
+  and its versions, and resetting the column widths.
 
 Drag the edge of the sidebar, the site details or the log list to make it wider or narrower (or focus the edge
 and use the arrow keys); kiln remembers the widths, and double-clicking an edge puts it back. Anything that
 removes or switches something asks first, in kiln's own dialog.
+
+Settings → Appearance sets the look: light, dark or follow Windows; an accent colour (orange, amber, blue, violet
+or pink) for the buttons you press; and compact, comfortable or spacious rows (compact puts each site on one line).
+It can also hide what you don't use, VS Code style: the server list, the PHP, Database, Mail or Logs pages, and
+the site list's PHP, AI guide or terminal column. Right-clicking the sidebar or the site list header does the same.
 
 It is plain HTML/CSS/JS served on 127.0.0.1 behind a per-launch token and shown in a WebView2 window; without
 WebView2 it opens in the browser.
