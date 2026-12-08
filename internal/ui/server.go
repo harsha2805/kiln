@@ -400,7 +400,9 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		if ds, err := c.Status(r.Context()); err == nil {
 			v.Running = true
 			v.Phase = ds.Phase
-			v.Groups = control.Groups(ds.Units)
+			// Append keeps groups a list: a service that has just started has no
+			// units yet, and a nil slice would reach the page as null.
+			v.Groups = append(v.Groups, control.Groups(ds.Units)...)
 			v.Errors = append(v.Errors, ds.Errors...)
 		}
 	}

@@ -160,6 +160,7 @@ async function poll() {
   }
   if (seq !== pollSeq) return;
   S = next;
+  S.groups ||= []; // a service that has just started has no servers yet
   if (S.job) S.job.steps ||= [];
   // A failed job (a declined Windows prompt) leaves the server unchanged: repaint
   // so the switch that started it shows that.
