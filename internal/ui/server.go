@@ -60,6 +60,9 @@ type Server struct {
 	// before the MySQL password is shown; nil or 0 uses the foreground window.
 	Window func() uintptr
 	OnQuit func()
+	// OnTheme repaints the window's title bar after the light or dark choice
+	// changes: "light", "dark", or "" to follow Windows.
+	OnTheme func(theme string)
 
 	token string
 	addr  string
@@ -308,6 +311,7 @@ type stateView struct {
 	Job        *Job                      `json:"job"`
 	Settings   map[string]bool           `json:"settings"`
 	Widths     map[string]int            `json:"widths,omitempty"`
+	Appearance appconf.Appearance        `json:"appearance"`
 	Links      map[string]string         `json:"links"`
 	Update     *updateView               `json:"update"`
 	DNS        *dnsView                  `json:"dns,omitempty"`
@@ -358,6 +362,8 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	}
 	set := s.settings
 	v.Widths = maps.Clone(s.settings.Widths)
+	v.Appearance = s.settings.Appearance
+	v.Appearance.Hidden = slices.Clone(s.settings.Appearance.Hidden)
 	v.Update = s.updateViewLocked()
 	s.mu.Unlock()
 	v.Settings = map[string]bool{"start_servers": set.StartServers, "check_updates": set.CheckUpdates, "password_check": !set.SkipPasswordCheck,
@@ -1257,6 +1263,65 @@ func knownLink(u string) bool { return knownLinks[u] }
 // Columns are the window's resizable columns, as app.js names them.
 var Columns = []string{"rail", "panel", "logs"}
 
+// Appearance choices, as app.js names them. The first of each is the default,
+// saved as "".
+var (
+	Themes    = []string{"system", "light", "dark"}
+	Accents   = []string{"orange", "amber", "blue", "violet", "pink"}
+	Densities = []string{"comfortable", "compact", "spacious"}
+	// Hideable are the sections Settings → Appearance can hide: sidebar pages,
+	// the sidebar's server list, and columns of the site list. Sites and
+	// Settings always stay.
+	Hideable = []string{"page:php", "page:database", "page:mail", "page:logs", "slots", "col:php", "col:guide", "col:terminal"}
+)
+
+// appearanceChange is a partial Appearance: only the fields sent change.
+type appearanceChange struct {
+	Theme   *string  `json:"theme"`
+	Accent  *string  `json:"accent"`
+	Density *string  `json:"density"`
+	Hidden  []string `json:"hidden"` // the whole list; null leaves it
+}
+
+// apply checks every field sent and writes them into a, defaults as "".
+func (c *appearanceChange) apply(a *appconf.Appearance) error {
+	pick := func(what string, v *string, from []string, dst *string) error {
+		if v == nil {
+			return nil
+		}
+		if !slices.Contains(from, *v) {
+			return fmt.Errorf("no %s %q", what, *v)
+		}
+		*dst = *v
+		if *v == from[0] {
+			*dst = ""
+		}
+		return nil
+	}
+	if err := pick("theme", c.Theme, Themes, &a.Theme); err != nil {
+		return err
+	}
+	if err := pick("accent", c.Accent, Accents, &a.Accent); err != nil {
+		return err
+	}
+	if err := pick("density", c.Density, Densities, &a.Density); err != nil {
+		return err
+	}
+	if c.Hidden != nil {
+		var hidden []string
+		for _, h := range c.Hidden {
+			if !slices.Contains(Hideable, h) {
+				return fmt.Errorf("no section %q to hide", h)
+			}
+			if !slices.Contains(hidden, h) {
+				hidden = append(hidden, h)
+			}
+		}
+		a.Hidden = hidden
+	}
+	return nil
+}
+
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		StartServers  *bool `json:"start_servers"`
@@ -1264,7 +1329,8 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		Autostart     *bool `json:"autostart"`
 		PasswordCheck *bool `json:"password_check"`
 		// Widths sets column widths; 0 puts a column back to its default.
-		Widths map[string]int `json:"widths"`
+		Widths     map[string]int    `json:"widths"`
+		Appearance *appearanceChange `json:"appearance"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		replyErr(w, http.StatusBadRequest, err)
@@ -1273,6 +1339,16 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	for col, px := range req.Widths {
 		if !slices.Contains(Columns, col) || px < 0 || px > 4000 {
 			replyErr(w, http.StatusBadRequest, fmt.Errorf("no column %q of width %d", col, px))
+			return
+		}
+	}
+	if req.Appearance != nil {
+		// Check it against a scratch copy, so a bad field changes nothing.
+		s.mu.Lock()
+		look := s.settings.Appearance
+		s.mu.Unlock()
+		if err := req.Appearance.apply(&look); err != nil {
+			replyErr(w, http.StatusBadRequest, err)
 			return
 		}
 	}
@@ -1290,8 +1366,14 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if req.StartServers != nil || req.CheckUpdates != nil || req.PasswordCheck != nil || req.Widths != nil {
+	themeWas := ""
+	if req.StartServers != nil || req.CheckUpdates != nil || req.PasswordCheck != nil || req.Widths != nil || req.Appearance != nil {
 		s.mu.Lock()
+		themeWas = s.settings.Appearance.Theme
+		if req.Appearance != nil {
+			// Apply again to the live settings: another change may have landed meanwhile.
+			req.Appearance.apply(&s.settings.Appearance)
+		}
 		if req.Widths != nil {
 			// A new map: state replies may still hold a copy of the old one.
 			ws := maps.Clone(s.settings.Widths)
@@ -1324,6 +1406,9 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		if err := appconf.Save(set); err != nil {
 			replyErr(w, http.StatusInternalServerError, err)
 			return
+		}
+		if set.Appearance.Theme != themeWas && s.OnTheme != nil {
+			s.OnTheme(set.Appearance.Theme)
 		}
 	}
 	reply(w, nil)

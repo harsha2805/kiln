@@ -28,6 +28,17 @@ type Settings struct {
 	// column (see ui.Columns). A missing column has its default width. Kept here
 	// rather than in the page's localStorage, which a new port each launch empties.
 	Widths map[string]int `json:"widths,omitempty"`
+	// Appearance is the window's look, as chosen in Settings → Appearance.
+	Appearance Appearance `json:"appearance,omitzero"`
+}
+
+// Appearance holds the window's look. An empty field means the default:
+// follow Windows, safety orange, comfortable rows, nothing hidden.
+type Appearance struct {
+	Theme   string   `json:"theme,omitempty"`   // light or dark; empty follows Windows
+	Accent  string   `json:"accent,omitempty"`  // amber, blue, violet or pink; empty is orange
+	Density string   `json:"density,omitempty"` // compact or spacious; empty is comfortable
+	Hidden  []string `json:"hidden,omitempty"`  // sections hidden from view (see ui.Hideable)
 }
 
 // Dir is %LOCALAPPDATA%\kiln, or KILN_APPDATA when set (tests, previews).

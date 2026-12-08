@@ -129,6 +129,50 @@ func TestPasswordLock(t *testing.T) {
 	}
 }
 
+func TestAppearancePersists(t *testing.T) {
+	s := testServer(t)
+	var themes []string
+	s.OnTheme = func(theme string) { themes = append(themes, theme) }
+	post := func(body string) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest("POST", "http://"+s.addr+"/api/settings", strings.NewReader(body))
+		req.Host = s.addr
+		req.Header.Set("X-Token", s.token)
+		req.Header.Set("X-Kiln", "1")
+		rec := httptest.NewRecorder()
+		s.routes().ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := post(`{"appearance":{"theme":"dark","accent":"blue","density":"compact","hidden":["page:mail","slots","slots"]}}`); rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	// Only the fields sent change; a default is saved as "".
+	if rec := post(`{"appearance":{"accent":"orange"}}`); rec.Code != http.StatusOK {
+		t.Fatalf("accent: %d %s", rec.Code, rec.Body.String())
+	}
+	for _, bad := range []string{`{"appearance":{"theme":"neon"}}`, `{"appearance":{"density":"huge"}}`,
+		`{"appearance":{"hidden":["page:settings"]}}`, `{"appearance":{"theme":"light","hidden":["page:sites"]}}`} {
+		if rec := post(bad); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: got %d, want 400", bad, rec.Code)
+		}
+	}
+	got, err := appconf.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := got.Appearance
+	if a.Theme != "dark" || a.Accent != "" || a.Density != "compact" || strings.Join(a.Hidden, ",") != "page:mail,slots" {
+		t.Errorf("saved appearance: %+v", a)
+	}
+	if strings.Join(themes, ",") != "dark" {
+		t.Errorf("title bar repainted for %q, want just dark", themes)
+	}
+	rec := do(t, s, "GET", "/api/state", func(r *http.Request) { r.Header.Set("X-Token", s.token) })
+	if !strings.Contains(rec.Body.String(), `"appearance":{"theme":"dark","density":"compact","hidden":["page:mail","slots"]}`) {
+		t.Errorf("state lacks the appearance: %s", rec.Body.String())
+	}
+}
+
 func TestColumnWidthsPersist(t *testing.T) {
 	s := testServer(t)
 	post := func(body string) *httptest.ResponseRecorder {

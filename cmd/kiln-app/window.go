@@ -18,6 +18,7 @@ import (
 type window struct {
 	url     string
 	dataDir string
+	theme   func() string // the saved light or dark choice; "" follows Windows
 
 	mu   sync.Mutex
 	open bool
@@ -36,6 +37,7 @@ var (
 	procSetForeground   = user32.NewProc("SetForegroundWindow")
 	procIsIconic        = user32.NewProc("IsIconic")
 	procGetDpiForSystem = user32.NewProc("GetDpiForSystem")
+	procRedrawWindow    = user32.NewProc("RedrawWindow")
 )
 
 // Handle is the open window, 0 when it's closed or a browser shows the dashboard.
@@ -92,7 +94,7 @@ func (w *window) Show() {
 		w.mu.Lock()
 		w.hwnd = uintptr(wv.Window())
 		w.mu.Unlock()
-		themeTitleBar(w.hwnd)
+		themeTitleBar(w.hwnd, w.theme())
 		wv.SetSize(int(minWinW*scale), int(minWinH*scale), webview2.HintMin)
 		// Opened from the tray or a second launch: come to the front. Windows
 		// allows it when the user just acted (see winproc.AllowForeground).
@@ -107,16 +109,26 @@ var (
 	procDwmSetWindowAttribute = dwmapi.NewProc("DwmSetWindowAttribute")
 )
 
+// SetTheme repaints the open window's title bar for a new light or dark choice.
+func (w *window) SetTheme(theme string) {
+	if h := w.Handle(); h != 0 {
+		themeTitleBar(h, theme)
+		const rdwInvalidate, rdwFrame = 0x0001, 0x0400
+		procRedrawWindow.Call(h, 0, 0, rdwInvalidate|rdwFrame)
+	}
+}
+
 // themeTitleBar paints the caption in the dashboard's window colour for the
-// current Windows app theme, instead of the system accent. Windows 10 ignores
-// the colour attributes and keeps its default caption.
-func themeTitleBar(hwnd uintptr) {
+// theme ("light", "dark", or "" for the current Windows app theme), instead of
+// the system accent. Windows 10 ignores the colour attributes and keeps its
+// default caption.
+func themeTitleBar(hwnd uintptr, theme string) {
 	const (
 		useImmersiveDarkMode = 20
 		captionColor         = 35
 		textColor            = 36
 	)
-	light := appsUseLightTheme()
+	light := theme == "light" || theme != "dark" && appsUseLightTheme()
 	dark := uint32(0)
 	caption, text := rgb(0x1B, 0x1B, 0x19), rgb(0xF0, 0xED, 0xE7)
 	if light {
