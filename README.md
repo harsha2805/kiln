@@ -117,7 +117,11 @@ runs, an outline when stopped, hatched when it keeps crashing.
   `127.0.0.1:8025`. A site's details can point its `.env` at it.
 - **Logs:** every server and site log, followed live.
 - **Settings:** `.test` addresses, HTTPS, start servers with the app, open at sign-in, updates, nginx and its
-  versions.
+  versions, and resetting the column widths.
+
+Drag the edge of the sidebar, the site details or the log list to make it wider or narrower (or focus the edge
+and use the arrow keys); kiln remembers the widths, and double-clicking an edge puts it back. Anything that
+removes or switches something asks first, in kiln's own dialog.
 
 It is plain HTML/CSS/JS served on 127.0.0.1 behind a per-launch token and shown in a WebView2 window; without
 WebView2 it opens in the browser.
