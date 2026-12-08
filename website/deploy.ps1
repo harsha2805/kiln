@@ -80,10 +80,16 @@ $stage = Join-Path $root $AppFolder
 New-Item -ItemType Directory $stage | Out-Null
 try {
     # robocopy exit codes below 8 mean success.
+    # Only what the server runs: no tests, editor or git files, docs, or the
+    # database folder (the site has no database). Empty storage folders are kept
+    # as folder entries in the zip, so their .gitignore placeholders stay out too.
     robocopy . $stage /E /NFL /NDL /NJH /NJS /NP `
-        /XD vendor node_modules tests .git .idea .vscode `
-        /XF .env .env.* *.log database.sqlite .phpunit.result.cache deploy.ps1 | Out-Null
+        /XD vendor node_modules tests database .git .idea .vscode `
+        /XF .env .env.* *.log database.sqlite .phpunit.result.cache deploy.ps1 `
+            .editorconfig .gitattributes .gitignore .npmrc AGENTS.md CLAUDE.md README.md phpunit.xml | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+    # This machine's caches list dev packages; composer writes fresh ones below.
+    Get-ChildItem (Join-Path $stage "bootstrap\cache") -File -Filter *.php -ErrorAction SilentlyContinue | Remove-Item
     Copy-Item .env.production (Join-Path $stage .env)
     foreach ($d in "storage\framework\cache\data", "storage\framework\sessions", "storage\framework\views", "storage\logs") {
         Get-ChildItem (Join-Path $stage $d) -File -ErrorAction SilentlyContinue | Where-Object Name -ne .gitignore | Remove-Item
@@ -94,6 +100,9 @@ try {
     # error under 'Stop'; merge it inside cmd and judge by the exit code.
     cmd /c "composer install --no-dev --optimize-autoloader --no-interaction --no-progress --working-dir `"$stage`" 2>&1" | Select-Object -Last 2
     if ($LASTEXITCODE) { throw "composer install failed" }
+    # composer.lock and artisan were needed for the install only. composer.json
+    # stays: Laravel reads the app's namespace from it.
+    Remove-Item (Join-Path $stage composer.lock), (Join-Path $stage artisan)
 
     $packed = $stage
     if ($Layout -eq 'public_html') {
@@ -137,6 +146,13 @@ $app->handleRequest(Request::capture());
         foreach ($file in Get-ChildItem $packed -Recurse -File -Force) {
             $name = $file.FullName.Substring($base.Length).Replace('\', '/')
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, 'Optimal') | Out-Null
+        }
+        # Empty folders (storage\logs, storage\framework\views, ...) as folder
+        # entries: Laravel needs them to exist on the server.
+        foreach ($dir in Get-ChildItem $packed -Recurse -Directory -Force) {
+            if (-not (Get-ChildItem $dir.FullName -Force | Select-Object -First 1)) {
+                $archive.CreateEntry($dir.FullName.Substring($base.Length).Replace('\', '/') + '/') | Out-Null
+            }
         }
     } finally { $archive.Dispose() }
     Write-Host ("{0} ({1:N1} MB, {2} layout). Upload and extract it as described in docs\WEBSITE.md." -f $zip, ((Get-Item $zip).Length / 1MB), $Layout) -ForegroundColor Green
