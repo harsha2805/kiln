@@ -81,8 +81,8 @@ New-Item -ItemType Directory $stage | Out-Null
 try {
     # robocopy exit codes below 8 mean success.
     # Only what the server runs: no tests, editor or git files, docs, or the
-    # database folder (the site has no database). Empty storage folders are kept
-    # as folder entries in the zip, so their .gitignore placeholders stay out too.
+    # database folder (the site has no database). The storage folders' .gitignore
+    # placeholders stay out too: public_html\index.php makes those folders.
     robocopy . $stage /E /NFL /NDL /NJH /NJS /NP `
         /XD vendor node_modules tests database .git .idea .vscode `
         /XF .env .env.* *.log database.sqlite .phpunit.result.cache deploy.ps1 `
@@ -124,6 +124,18 @@ if (file_exists($maintenance = __DIR__.'/../APPDIR/storage/framework/maintenance
     require $maintenance;
 }
 
+// The zip carries no empty folders (a zip made on Windows can't give them Unix
+// permissions, and panels extract them as drw-r--r--, which PHP can't enter),
+// so make the ones Laravel writes to, or repair them.
+foreach (['app/public', 'framework/cache/data', 'framework/sessions', 'framework/views', 'logs'] as $dir) {
+    $path = __DIR__.'/../APPDIR/storage/'.$dir;
+    if (!is_dir($path)) {
+        @mkdir($path, 0755, true);
+    } elseif (!is_writable($path) || !is_executable($path)) {
+        @chmod($path, 0755);
+    }
+}
+
 require __DIR__.'/../APPDIR/vendor/autoload.php';
 
 /** @var Application $app */
@@ -147,13 +159,8 @@ $app->handleRequest(Request::capture());
             $name = $file.FullName.Substring($base.Length).Replace('\', '/')
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $name, 'Optimal') | Out-Null
         }
-        # Empty folders (storage\logs, storage\framework\views, ...) as folder
-        # entries: Laravel needs them to exist on the server.
-        foreach ($dir in Get-ChildItem $packed -Recurse -Directory -Force) {
-            if (-not (Get-ChildItem $dir.FullName -Force | Select-Object -First 1)) {
-                $archive.CreateEntry($dir.FullName.Substring($base.Length).Replace('\', '/') + '/') | Out-Null
-            }
-        }
+        # No entries for empty folders: public_html\index.php creates the storage
+        # folders on the server with proper permissions.
     } finally { $archive.Dispose() }
     Write-Host ("{0} ({1:N1} MB, {2} layout). Upload and extract it as described in docs\WEBSITE.md." -f $zip, ((Get-Item $zip).Length / 1MB), $Layout) -ForegroundColor Green
 } finally {
