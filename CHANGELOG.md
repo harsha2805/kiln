@@ -5,7 +5,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
-## [2.0.1]
+## [2.0.1] — 2026-12-08
 
 ### Fixed
 - **kiln no longer shows "Couldn't draw the page" when it opens.** While the servers were still starting, the
