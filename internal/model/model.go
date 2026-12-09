@@ -40,6 +40,9 @@ type Stack struct {
 	HTTPSPort int
 	CertDir   string
 	CRLFile   string // the CA's revocation list, published by the landing page (set when rendering)
+	// CAFile is etc/ssl/cacert.pem, the roots PHP trusts for its own HTTPS
+	// calls (curl.cainfo, openssl.cafile): see certs.Bundle.
+	CAFile string
 	// IPv6 is true when [::1] can be bound. Browsers resolve *.localhost to ::1
 	// first, and on Windows a refused loopback connect stalls ~200ms before
 	// falling back to 127.0.0.1, so we listen on both.
@@ -175,6 +178,7 @@ func Resolve(cfg config.Stack, found discover.Result, siteList []sites.Site, sit
 		HTTPS:     cfg.Services.HTTPS == "on",
 		HTTPSPort: cfg.Ports.HTTPS,
 		CertDir:   filepath.Join(cfg.Root, "data", "kiln", "certs"),
+		CAFile:    filepath.Join(cfg.Root, "etc", "ssl", "cacert.pem"),
 		HTTPPort:  cfg.Ports.HTTP,
 		IPv6:      ipv6Loopback(),
 		Warnings:  append([]string(nil), siteWarns...),

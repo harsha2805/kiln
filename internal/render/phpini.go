@@ -120,6 +120,8 @@ func userHeader(p *model.PHPPool) string {
 ;
 ; kiln sets these itself, after this file, because they point into its
 ; folders: ` + strings.Join(Owned, ", ") + `.
+; It also sets curl.cainfo and openssl.cafile to its CA bundle unless this
+; file sets them.
 ; [php.ini] in stack.toml applies to every PHP version and wins over this file.
 ; For one site only, put a .user.ini in that site's docroot (public\ for
 ; Laravel) instead.

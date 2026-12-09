@@ -40,6 +40,19 @@ func eachRoot(fn func(ctx *windows.CertContext, cert *x509.Certificate) bool) er
 	}
 }
 
+// systemRoots lists the user's Root store, which also shows the machine's
+// roots and those set by group policy. Windows adds Microsoft's other roots
+// only when a program first needs one, so this alone can miss public CAs:
+// Bundle starts from Mozilla's list for that reason.
+func systemRoots() [][]byte {
+	var out [][]byte
+	eachRoot(func(_ *windows.CertContext, c *x509.Certificate) bool {
+		out = append(out, c.Raw)
+		return false
+	})
+	return out
+}
+
 // Trusted reports whether this CA is in the user's Root store.
 func (ca *CA) Trusted() bool {
 	found := false

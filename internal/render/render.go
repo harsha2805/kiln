@@ -124,10 +124,18 @@ func Files(st *model.Stack) (map[string][]byte, error) {
 			Owned []string
 			// MailFrom: mail() needs a sender on Windows, and neither php.ini sets one.
 			MailFrom bool
-		}{st, p, user, Owned, st.Mail != nil && !setsINI(user, p.INI, "sendmail_from")}
+			// CurlCA, OpenSSLCA: point PHP at kiln's CA bundle unless the user's
+			// php.ini or stack.toml already names a file (later lines would win).
+			CurlCA, OpenSSLCA bool
+		}{st, p, user, Owned, st.Mail != nil && !setsINI(user, p.INI, "sendmail_from"),
+			!setsINI(user, p.INI, "curl.cainfo"), !setsINI(user, p.INI, "openssl.cafile")}
 		if err := add(p.INIPath, "php.ini", data); err != nil {
 			return nil, err
 		}
+	}
+	if len(st.PHP) > 0 {
+		// Not through add: it isn't a template, and its blank lines are Mozilla's.
+		out[st.CAFile] = certs.Bundle()
 	}
 	if st.MySQL != nil {
 		if err := add(st.MySQL.INIPath, "my.ini", st); err != nil {

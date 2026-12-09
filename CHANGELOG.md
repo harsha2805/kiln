@@ -5,6 +5,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.1.2] — 2026-12-09
+
+### Fixed
+- **PHP can call https:// APIs.** curl in kiln's PHP had no list of trusted certificate authorities, so Laravel's
+  `Http::`, Guzzle and other curl calls to any https:// address failed with "cURL error 60: unable to get local
+  issuer certificate". kiln now gives every PHP version Mozilla's list of trusted roots, plus the roots Windows
+  trusts (a company's own CA, kiln's local CA for `https://name.test`), in `etc\ssl\cacert.pem`, and sets
+  `curl.cainfo` and `openssl.cafile` to it. A value you set for either in php.ini or stack.toml is kept.
+
 ## [2.1.1] — 2026-12-08
 
 ### Changed

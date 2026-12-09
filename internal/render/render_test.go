@@ -17,6 +17,12 @@ import (
 
 var update = flag.Bool("update", false, "rewrite testdata/golden")
 
+// TestMain keeps the CA bundle from depending on this machine's Root store.
+func TestMain(m *testing.M) {
+	certs.SystemRoots = func() [][]byte { return nil }
+	os.Exit(m.Run())
+}
+
 // fixture builds a stack under a temp root with fake php/nginx/mysql folders.
 func fixture(t *testing.T) *model.Stack { return fixtureWith(t, nil) }
 
@@ -67,10 +73,13 @@ func TestGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 7 { // nginx.conf, fastcgi.conf, index.html, 2 sites, php.ini, my.ini
+	if len(files) != 8 { // nginx.conf, fastcgi.conf, index.html, 2 sites, php.ini, my.ini, cacert.pem
 		t.Fatalf("got %d files", len(files))
 	}
 	for path, content := range files {
+		if path == st.CAFile {
+			continue // Mozilla's list, checked in TestCABundle
+		}
 		rel, _ := filepath.Rel(st.Etc, path)
 		golden := filepath.Join("testdata", "golden", strings.ReplaceAll(filepath.ToSlash(rel), "/", "__"))
 		// Golden files use a fixed root so they don't depend on the temp dir.
@@ -103,7 +112,7 @@ func TestWritePrunesAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Written) != 7 || len(res.Removed) != 1 || res.Removed[0] != "nginx/sites/gone.conf" {
+	if len(res.Written) != 8 || len(res.Removed) != 1 || res.Removed[0] != "nginx/sites/gone.conf" {
 		t.Errorf("first write: %+v", res)
 	}
 	res, err = Write(st)
