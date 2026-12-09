@@ -66,6 +66,16 @@ class SiteController extends Controller
      */
     private function release(): ?array
     {
+        return self::latest();
+    }
+
+    /**
+     * The release latest.json advertises, or null before the first one (also used by llms.txt).
+     *
+     * @return array{version: string, url: string, notes: list<string>}|null
+     */
+    public static function latest(): ?array
+    {
         $path = public_path('latest.json');
         if (! is_file($path)) {
             return null;

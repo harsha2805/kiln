@@ -1,7 +1,8 @@
 # The website (kiln.holostack.in)
 
-A small Laravel 13 app in `website/`: home page, changelog, `/download` and `/sponsor` redirects, and the app's update
-feed at `/latest.json`. It has no database and no Node build, so it runs on ordinary shared hosting.
+A small Laravel 13 app in `website/`: home page, changelog, blog (`/blog`, markdown posts in
+`resources/blog/`), `/download` and `/sponsor` redirects, `/sitemap.xml`, and the app's update feed at
+`/latest.json`. What each page targets in search, and the off-site to-do list, are in [SEO.md](SEO.md). It has no database and no Node build, so it runs on ordinary shared hosting.
 
 Releases reach the site without an upload. `app/Support/Releases.php` reads GitHub's release list: the newest
 release's `latest.json` (copied to `public_html/latest.json` when it is newer, well formed and points at a GitHub

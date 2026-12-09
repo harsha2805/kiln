@@ -1,5 +1,11 @@
 @extends('layout')
 
+@section('title', 'kiln: free local PHP, nginx and MySQL for Windows')
+
+@push('head')
+<script type="application/ld+json">{!! \App\Support\Seo::json(\App\Support\Seo::home($release)) !!}</script>
+@endpush
+
 @section('content')
 <section class="hero">
   <div class="wrap hero-grid">
@@ -82,9 +88,10 @@
           SHA-256. A failed or tampered download leaves nothing behind.</p>
       </article>
       <article class="card">
-        <h3>Lives in the tray</h3>
-        <p>Start and stop everything, open a site, read its logs or change its PHP from the dashboard. Signed updates
-          install only when you click Update.</p>
+        <h3>Lives in the tray, looks your way</h3>
+        <p>Start and stop everything, open a site, read its logs or change its PHP from the dashboard. Light, dark or
+          follow Windows, five accent colours, compact rows, and pages you don't use hidden. Signed updates install
+          only when you click Update.</p>
       </article>
     </div>
   </div>
@@ -146,6 +153,55 @@ shop   https://shop.test   8.3   www\shop\public
 <span class="p">&gt;</span> kiln pkg install php 8.4
 <span class="p">&gt;</span> kiln https on
 <span class="p">&gt;</span> kiln logs shop -f</pre>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Guides for PHP on Windows</h2>
+    <p class="section-lede">Coming from Laragon or XAMPP? kiln runs alongside them, so you can try it on one project
+      first. These guides compare the options honestly, kiln's limits included.</p>
+    <div class="grid">
+      <a class="card card-link" href="{{ route('blog.post', 'laragon-alternatives') }}">
+        <h3>Laragon alternatives</h3>
+        <p>What to use now that Laragon needs a paid licence for commercial work.</p>
+      </a>
+      <a class="card card-link" href="{{ route('blog.post', 'xampp-alternatives') }}">
+        <h3>XAMPP alternatives</h3>
+        <p>A PHP version per project, .test addresses and HTTPS, without editing Apache config.</p>
+      </a>
+      <a class="card card-link" href="{{ route('blog.post', 'laragon-vs-xampp') }}">
+        <h3>Laragon vs XAMPP vs kiln</h3>
+        <p>Price, PHP versions, addresses, HTTPS and admin rights, side by side.</p>
+      </a>
+      <a class="card card-link" href="{{ route('blog.post', 'laravel-on-windows') }}">
+        <h3>Laravel on Windows</h3>
+        <p>php.new, Herd, kiln or Sail: which to use for one project or many, without Docker.</p>
+      </a>
+      <a class="card card-link" href="{{ route('blog.post', 'ai-coding-agents-local-php') }}">
+        <h3>AI agents and your PHP setup</h3>
+        <p>Stop Claude Code, Codex and Cursor guessing the wrong PHP with AGENTS.md.</p>
+      </a>
+      <a class="card card-link" href="{{ route('blog.post', 'local-https-test-domains-windows') }}">
+        <h3>.test domains and HTTPS</h3>
+        <p>Every subdomain on your own PC, with certificates your browser trusts.</p>
+      </a>
+    </div>
+    <p class="fine guides-more"><a href="{{ route('blog') }}">All guides</a></p>
+  </div>
+</section>
+
+<section class="band alt" id="faq">
+  <div class="wrap narrow">
+    <h2>Questions</h2>
+    <div class="faq">
+      @foreach (\App\Support\Seo::homeFaq() as $item)
+        <details>
+          <summary>{{ $item['q'] }}</summary>
+          <p>{{ $item['a'] }}</p>
+        </details>
+      @endforeach
+    </div>
   </div>
 </section>
 

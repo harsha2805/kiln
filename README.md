@@ -29,6 +29,8 @@
   <a href="https://kiln.holostack.in">Website</a>
   &nbsp;·&nbsp;
   <a href="https://kiln.holostack.in/changelog">Changelog</a>
+  &nbsp;·&nbsp;
+  <a href="https://kiln.holostack.in/blog">Guides</a>
 </p>
 
 <p align="center">

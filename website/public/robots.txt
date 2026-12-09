@@ -1,2 +1,24 @@
+# Everything on this site may be crawled, indexed and quoted, by search engines
+# and AI assistants alike. kiln is free software; we'd like people to find it.
+# AI-readable summary: https://kiln.holostack.in/llms.txt
+
 User-agent: *
-Disallow:
+Allow: /
+
+# Named so nobody wonders: AI search and assistant crawlers are welcome too.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://kiln.holostack.in/sitemap.xml
