@@ -238,7 +238,10 @@ if (`$keys.Count -eq 1) {
 "@
 
 if (Get-Command winget -ErrorAction SilentlyContinue) {
-    cmd /c "winget validate --manifest `"$wdir`" 2>&1"
-    if ($LASTEXITCODE) { throw "winget validate failed for $wdir" }
+    # Warnings (an older winget not knowing this schema version, as on GitHub's
+    # runners) return a non-zero code too; only a failed validation stops here.
+    $result = cmd /c "winget validate --manifest `"$wdir`" 2>&1" | Out-String
+    Write-Host $result.Trim()
+    if ($result -notmatch 'Manifest validation succeeded') { throw "winget validate failed for $wdir" }
 }
 Write-Host "Manifests for kiln $Version written. Commit and push them; then submit winget and Chocolatey (docs\RELEASING.md)."
