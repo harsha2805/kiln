@@ -76,10 +76,11 @@ jobs:
           CHOCO_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          if (-not $env:CHOCO_KEY) { Write-Host '::warning::No CHOCOLATEY_API_KEY secret; Chocolatey not updated.'; exit 0 }
+          $key = "$env:CHOCO_KEY".Trim()
+          if (-not $key) { Write-Host '::warning::No CHOCOLATEY_API_KEY secret; Chocolatey not updated.'; exit 0 }
           choco pack packaging/chocolatey/kiln.nuspec --out dist --no-progress
           if ($LASTEXITCODE) { throw 'choco pack failed' }
-          $out = choco push "dist/kiln.$env:VERSION.nupkg" --source https://push.chocolatey.org/ --api-key $env:CHOCO_KEY --no-progress 2>&1 | Out-String
+          $out = choco push "dist/kiln.$env:VERSION.nupkg" --source https://push.chocolatey.org/ --api-key $key --no-progress 2>&1 | Out-String
           Write-Host $out
           if ($LASTEXITCODE) {
             if ($out -match 'already exists|409') { Write-Host "kiln $env:VERSION is already on Chocolatey."; exit 0 }
