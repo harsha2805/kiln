@@ -22,6 +22,7 @@
   <a href="https://kiln.holostack.in/download"><b>Download for Windows</b></a> ·
   <a href="https://kiln.holostack.in">Website</a> ·
   <a href="docs/GUIDE.md">Guide</a> ·
+  <a href="https://kiln.holostack.in/blog">Blog</a> ·
   <a href="https://kiln.holostack.in/changelog">Changelog</a>
 </p>
 
