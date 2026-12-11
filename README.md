@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://kiln.holostack.in">
-    <img src="website/public/img/icon.png" width="104" height="104" alt="kiln logo">
+    <img src="assets/icon.png" width="104" height="104" alt="kiln logo">
   </a>
 </p>
 
@@ -35,8 +35,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="website/public/img/dashboard-dark.png">
-    <img src="website/public/img/dashboard-light.png" width="860" alt="The kiln dashboard: sites with their addresses, PHP versions and AI guide switches">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-dark.png">
+    <img src="assets/dashboard-light.png" width="860" alt="The kiln dashboard: sites with their addresses, PHP versions and AI guide switches">
   </picture>
 </p>
 
@@ -352,9 +352,7 @@ Requires Go 1.27+.
 go test ./...
 ```
 
-- [docs/SPEC.md](docs/SPEC.md): design and roadmap · [docs/PLAN.md](docs/PLAN.md): how it is built
 - [docs/RELEASING.md](docs/RELEASING.md): releases (installer, portable zip, signed update feed)
-- [docs/WEBSITE.md](docs/WEBSITE.md): the website at kiln.holostack.in, a small Laravel app in [`website/`](website/)
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version
 
 kiln is a clean-room project, designed from observable behavior and the public documentation of the

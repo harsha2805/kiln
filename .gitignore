@@ -18,3 +18,7 @@
 *.syso
 
 .impeccable/*
+
+# The website (kiln.holostack.in) and the project notes are a separate, private
+# repository, checked out here so deploy.ps1 and the release scripts find it.
+/website/
