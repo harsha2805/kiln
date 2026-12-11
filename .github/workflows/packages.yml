@@ -1,0 +1,107 @@
+# Packages: after the Release workflow publishes a version, update the package
+# managers.
+#
+#   1. Rewrites bucket/kiln.json (Scoop) and packaging/ from the release's
+#      published SHA256SUMS.txt (update-packages.ps1) and commits them to main.
+#      Scoop users get the version as soon as this lands.
+#   2. Packs and pushes the Chocolatey package (secret CHOCOLATEY_API_KEY).
+#      Chocolatey then tests and moderates it.
+#   3. Opens the winget pull request for HoloStack.kiln (secret WINGET_TOKEN: a
+#      classic personal access token of harsha2805 with the public_repo scope;
+#      the fork harsha2805/winget-pkgs must exist). Needs the package already
+#      in winget, which it is once the first pull request (2.2.4) is merged.
+#
+# A step whose secret is missing is skipped with a warning. Run it by hand
+# (Actions > Packages > Run workflow) to redo a version.
+name: Packages
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, e.g. 2.2.5 (must already be released)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: packages
+
+jobs:
+  packages:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+
+      - name: Version
+        id: v
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          $v = if ($env:INPUT_VERSION) { $env:INPUT_VERSION } else { $env:RUN_TAG -replace '^v', '' }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Not a release version: '$v'" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "kiln $v"
+
+      - name: Manifests (Scoop bucket, winget, Chocolatey)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          ./update-packages.ps1 -Version $env:VERSION
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add bucket packaging
+          git diff --cached --quiet
+          if ($LASTEXITCODE) {
+            git commit -m "Package manifests for kiln $env:VERSION"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          } else {
+            Write-Host 'Manifests already up to date.'
+          }
+
+      - name: Chocolatey
+        shell: pwsh
+        env:
+          CHOCO_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if (-not $env:CHOCO_KEY) { Write-Host '::warning::No CHOCOLATEY_API_KEY secret; Chocolatey not updated.'; exit 0 }
+          choco pack packaging/chocolatey/kiln.nuspec --out dist --no-progress
+          if ($LASTEXITCODE) { throw 'choco pack failed' }
+          $out = choco push "dist/kiln.$env:VERSION.nupkg" --source https://push.chocolatey.org/ --api-key $env:CHOCO_KEY --no-progress 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE) {
+            if ($out -match 'already exists|409') { Write-Host "kiln $env:VERSION is already on Chocolatey."; exit 0 }
+            throw 'choco push failed'
+          }
+
+      - name: Check winget token
+        id: wg
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if ($env:WINGET_TOKEN) { 'ok=true' >> $env:GITHUB_OUTPUT }
+          else { Write-Host '::warning::No WINGET_TOKEN secret; winget not updated.' }
+
+      - name: winget
+        if: steps.wg.outputs.ok == 'true'
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: HoloStack.kiln
+          version: ${{ steps.v.outputs.version }}
+          release-tag: v${{ steps.v.outputs.version }}
+          installers-regex: '^kiln_setup_[0-9.]+\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: harsha2805

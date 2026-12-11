@@ -100,7 +100,7 @@ Write-Text 'bucket\kiln.json' @"
 # ---- winget -----------------------------------------------------------------
 # The per-user Inno Setup installer. /NOLAUNCH keeps it from opening kiln.
 $id = 'HoloStack.kiln'
-$mv = '1.12.0'
+$mv = '1.28.0'
 $wdir = "packaging\winget\$Version"
 Get-ChildItem packaging\winget -Directory -ErrorAction SilentlyContinue | Where-Object Name -ne $Version | Remove-Item -Recurse -Force
 Write-Text "$wdir\$id.yaml" @"
