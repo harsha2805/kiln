@@ -95,7 +95,15 @@ starts them.
 
 The app checks for updates once a day and installs one only when you click **Update now** (Settings → Updates).
 Uninstalling keeps your stack folder with its sites and databases. Prefer no installer? Take the
-[portable zip](https://kiln.holostack.in/download/portable).
+[portable zip](https://kiln.holostack.in/download/portable), or install it with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add kiln https://github.com/harsha2805/kiln
+scoop install kiln
+```
+
+Scoop installs the portable copy and puts kiln's `php` and `composer` on your PATH. Update it with
+`scoop update kiln` (quit kiln from the tray first); the stack folder stays where first launch put it (`C:\kiln`).
 
 ## 🖥️ Desktop app
 

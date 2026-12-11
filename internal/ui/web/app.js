@@ -1943,23 +1943,21 @@ function renderSettings() {
   draw("settings", [S.settings, S.widths, look, S.root, S.version, S.dns, S.https, ng, S.running, packages, progressKey(installJob()), jobBusy()], () => {
     const sw = (id, on, labelText) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="${esc(labelText)}"><span></span></label>`;
     const row = (title, desc, action) => `<div class="rowi"><div class="grow"><div class="set-title">${title}</div><div class="set-desc">${desc}</div></div>${action}</div>`;
-    $("#settings").innerHTML = `
-      ${S.dns || S.https ? `<div class="section"><h2>Addresses</h2><div class="rows">${S.dns ? dnsRow(S.dns) : ""}${S.https ? httpsRow(S.https) : ""}</div></div>` : ""}
+    // Two fixed columns rather than CSS columns, so the order doesn't shift with the
+    // window's width: what you act on first, then how kiln looks and about it. A narrow
+    // window shows the same order in one column.
+    $("#settings").innerHTML = `<div class="set-col">
+      <div class="section"><h2>Updates</h2><div class="rows">
+        <div class="rowi" id="update-card"></div>
+        ${row("Check for updates automatically", "kiln checks once a day. Nothing installs until you say so.", sw("set-updates", S.settings.check_updates, "Check for updates automatically"))}
+      </div></div>
       <div class="section"><h2>Startup</h2><div class="rows">
         ${row("Start servers when kiln opens", "Your sites are ready as soon as you open kiln.", sw("set-start", S.settings.start_servers, "Start servers when kiln opens"))}
         ${row("Open kiln when you sign in", "kiln waits in the system tray, without opening a window.", sw("set-autostart", S.settings.autostart, "Open kiln when you sign in"))}
       </div></div>
-      <div class="section"><h2>Appearance</h2><div class="rows">
-        ${lookRows(row)}
-        ${row("Column widths", "Drag the edge of the sidebar, site details or log list to resize it. Double-click an edge to undo.",
-          `<button class="btn small" id="reset-widths" ${Object.keys(S.widths || {}).length ? "" : `disabled title="Every column has its default width"`}>Reset all</button>`)}
-      </div></div>
+      ${S.dns || S.https ? `<div class="section"><h2>Addresses</h2><div class="rows">${S.dns ? dnsRow(S.dns) : ""}${S.https ? httpsRow(S.https) : ""}</div></div>` : ""}
       <div class="section"><h2>Privacy</h2><div class="rows">
         ${row("Ask before showing the MySQL password", "Confirm with Windows Hello or your Windows PIN first. The password then stays visible for a minute.", sw("set-pwcheck", S.settings.password_check, "Ask before showing the MySQL password"))}
-      </div></div>
-      <div class="section"><h2>Updates</h2><div class="rows">
-        <div class="rowi" id="update-card"></div>
-        ${row("Check for updates automatically", "kiln checks once a day. Nothing installs until you say so.", sw("set-updates", S.settings.check_updates, "Check for updates automatically"))}
       </div></div>
       <div class="section"><h2>Stack</h2><div class="rows">
         ${row("Stack folder", `Where kiln keeps its servers and your sites: <span class="mono">${esc(S.root)}</span>`, `<button class="btn small" id="open-root">${icon("folder")}Open</button>`)}
@@ -1970,6 +1968,12 @@ function renderSettings() {
           ${S.running ? `<button class="btn small ghost" data-restart="nginx">${icon("reload")}Restart</button>` : ""}</div>` : ""}
       </div>
       <p class="sub-label">nginx versions</p>${versionRows("nginx")}</div>
+      </div><div class="set-col">
+      <div class="section"><h2>Appearance</h2><div class="rows">
+        ${lookRows(row)}
+        ${row("Column widths", "Drag the edge of the sidebar, site details or log list to resize it. Double-click an edge to undo.",
+          `<button class="btn small" id="reset-widths" ${Object.keys(S.widths || {}).length ? "" : `disabled title="Every column has its default width"`}>Reset all</button>`)}
+      </div></div>
       <div class="section"><h2>About</h2><div class="rows">
         ${row(`kiln ${esc(S.version)}`, `Free and open source. It runs the official builds of nginx (<button class="link" data-link="https://nginx.org/LICENSE">BSD</button>),
           PHP (<button class="link" data-link="https://www.php.net/license/">PHP License</button>),
@@ -1979,7 +1983,8 @@ function renderSettings() {
           `<button class="btn small" data-link="https://github.com/harsha2805/kiln">${icon("open")}Source</button>`)}
         ${row("Support kiln", "kiln is free. Sponsoring it on GitHub helps keep it going.",
           `<button class="btn small" data-link="https://github.com/sponsors/harsha2805">${icon("heart")}Sponsor</button>`)}
-      </div></div>`;
+      </div></div>
+      </div>`;
     $("#open-root").onclick = () => open("folder", S.root);
     $("#edit-config").onclick = () => open("config", "");
     $("#reset-widths").onclick = resetAllSplits;

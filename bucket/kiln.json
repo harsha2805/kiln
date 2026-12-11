@@ -1,0 +1,37 @@
+{
+    "version": "2.2.3",
+    "description": "Local PHP development stack for Windows: nginx, a PHP version per site, MySQL and Mailpit, run from one small app.",
+    "homepage": "https://kiln.holostack.in",
+    "license": "Apache-2.0",
+    "notes": [
+        "Open kiln from the Start menu. It sets up your stack folder (C:\\kiln by default) the first time.",
+        "Quit kiln from its tray icon before 'scoop update kiln'. kiln's own update check sends portable copies to the download page."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/harsha2805/kiln/releases/download/v2.2.3/kiln_2.2.3_portable.zip",
+            "hash": "0a337866de1053cabaa1268af0d8e49c1e235bbdfcc4be82ed8d834e4442898c"
+        }
+    },
+    "bin": "kiln.exe",
+    "shortcuts": [
+        [
+            "kiln-app.exe",
+            "kiln"
+        ]
+    ],
+    "env_add_path": "shims",
+    "checkver": {
+        "github": "https://github.com/harsha2805/kiln"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/harsha2805/kiln/releases/download/v$version/kiln_$version_portable.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt"
+        }
+    }
+}

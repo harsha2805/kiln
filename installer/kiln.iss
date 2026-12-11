@@ -97,8 +97,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 ; Not skipifsilent: the in-app updater runs Setup with /SILENT and relies on
-; this to reopen kiln once the upgrade finishes.
-Filename: "{app}\kiln-app.exe"; Description: "Open kiln"; Flags: nowait postinstall
+; this to reopen kiln once the upgrade finishes. Package managers (winget,
+; Chocolatey) pass /NOLAUNCH: Chocolatey runs Setup as administrator, and kiln
+; mustn't start elevated.
+Filename: "{app}\kiln-app.exe"; Description: "Open kiln"; Flags: nowait postinstall; Check: LaunchWanted
 
 [UninstallDelete]
 ; App settings, logs and the window's browser cache. Not the stack folder.
@@ -114,6 +116,17 @@ var
   StartupWasOn: Boolean;
   StartupTaskPrepared: Boolean;
   StackRoot: String;
+
+{ LaunchWanted is false when Setup was started with /NOLAUNCH. }
+function LaunchWanted: Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/NOLAUNCH') = 0 then
+      Result := False;
+end;
 
 function InitializeSetup: Boolean;
 begin

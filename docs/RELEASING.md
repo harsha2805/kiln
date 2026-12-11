@@ -42,6 +42,22 @@ the release and calls the website, which serves the new version within seconds. 
 The update notes in Settings → Updates are the changelog section's bold lead-ins (`- **Folder picker.** ...`);
 `-Notes` overrides them in the local flow below.
 
+### Package managers
+
+After `publish-release.ps1`, run `.\update-packages.ps1 -Version 0.2.0`. It reads the release's published
+`SHA256SUMS.txt` (never a local build) and rewrites the manifests, then runs `winget validate`. Commit and push
+them.
+
+| Manager | Files | How users get the release |
+|---|---|---|
+| Scoop | `bucket\kiln.json` (the portable zip) | At once: the kiln repository is the bucket (`scoop bucket add kiln https://github.com/harsha2805/kiln`). |
+| winget | `packaging\winget\<version>\` (identifier `HoloStack.kiln`) | After a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) adding `manifests/h/HoloStack/kiln/<version>/` is merged. |
+| Chocolatey | `packaging\chocolatey\` (package `kiln`) | After `choco pack` and `choco push` with the community repository API key, and moderation. |
+
+The winget and Chocolatey packages run the installer with `/NOLAUNCH`, which skips opening kiln at the end:
+Chocolatey runs Setup as administrator, and kiln mustn't start elevated. Never test these installs on a machine
+with your own kiln installed: Setup's AppId is `kiln`, so it upgrades that install.
+
 ### Secrets and protections (once)
 
 The secrets live in the `release` environment (Settings → Environments), which GitHub only lets run from `v*`

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>kiln</id>
+    <version>2.2.3</version>
+    <title>kiln</title>
+    <authors>HoloStack</authors>
+    <owners>harsha2805</owners>
+    <projectUrl>https://kiln.holostack.in</projectUrl>
+    <iconUrl>https://kiln.holostack.in/img/icon.png</iconUrl>
+    <licenseUrl>https://github.com/harsha2805/kiln/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/harsha2805/kiln</projectSourceUrl>
+    <packageSourceUrl>https://github.com/harsha2805/kiln/tree/main/packaging/chocolatey</packageSourceUrl>
+    <docsUrl>https://github.com/harsha2805/kiln#readme</docsUrl>
+    <bugTrackerUrl>https://github.com/harsha2805/kiln/issues</bugTrackerUrl>
+    <tags>php laravel wordpress nginx mysql mailpit local-development web-development</tags>
+    <summary>Local PHP development stack for Windows: nginx, a PHP version per site, MySQL and Mailpit, run from one small app.</summary>
+    <description>kiln runs a local PHP development stack on Windows from one small app: nginx, official PHP builds with a version per site, MySQL, phpMyAdmin and Mailpit, each downloaded from its maker and checked against a pinned SHA-256. It makes new Laravel, WordPress or Symfony sites with their database, imports projects and databases from Laragon or XAMPP, gives every site a .test address and HTTPS, and switches Xdebug per PHP version.
+
+kiln installs for the Windows account that runs choco (it is a per-user app), and its servers and sites live in a stack folder it sets up the first time you open it (C:\kiln by default). Uninstalling keeps that folder.</description>
+    <releaseNotes>https://github.com/harsha2805/kiln/releases/tag/v2.2.3</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

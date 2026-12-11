@@ -5,6 +5,20 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.2.4] — 2026-12-11
+
+### Added
+- **Install with Scoop.** `scoop bucket add kiln https://github.com/harsha2805/kiln`, then `scoop install kiln`.
+  It installs the portable copy with kiln's php and composer on your PATH; `scoop update kiln` updates it. Manifests
+  for winget and Chocolatey are in the repository too, and Setup takes `/NOLAUNCH` so a package manager's silent
+  install doesn't open kiln (Chocolatey runs Setup as administrator, and kiln mustn't start elevated).
+
+### Changed
+- **Settings in a fixed order.** Updates comes first, then Startup, Addresses, Privacy and Stack; Appearance and
+  About sit in the second column when the window is wide enough, and below the rest when it isn't. The sections no
+  longer move between columns as the window changes width. A long stack folder path wraps instead of running out
+  of its box.
+
 ## [2.2.3] — 2026-12-11
 
 ### Added

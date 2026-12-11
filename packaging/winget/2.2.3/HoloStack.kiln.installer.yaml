@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+PackageIdentifier: HoloStack.kiln
+PackageVersion: 2.2.3
+MinimumOSVersion: 10.0.0.0
+InstallerType: inno
+Scope: user
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+InstallerSwitches:
+  Custom: /NOLAUNCH
+UpgradeBehavior: install
+Commands:
+- kiln
+ReleaseDate: 2026-12-11
+AppsAndFeaturesEntries:
+- DisplayName: kiln
+  Publisher: HoloStack
+  ProductCode: kiln_is1
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/harsha2805/kiln/releases/download/v2.2.3/kiln_setup_2.2.3.exe
+  InstallerSha256: 2301DB5A28346BFE17EC14EA4BC52E2FCA04CE548628D20ECAAC7961047D3C29
+ManifestType: installer
+ManifestVersion: 1.12.0
