@@ -1,8 +1,8 @@
 /* kiln: Shadow Board. A rail (light or graphite, with the theme) where every server has its slot,
    and state is read from the slot's shape: filled running, outlined stopped,
    hatched failing, dashed missing. Safety orange (or the accent chosen in
-   Settings → Appearance) marks only what you can press first; green and
-   crimson carry state. */
+   Settings → Appearance) marks what you can press first and what is on or
+   selected; green and crimson carry state. */
 
 :root {
   /* The rail follows the theme: a shade darker than the ground in light, graphite in dark. */
@@ -14,9 +14,6 @@
   --rail-ink: #1C1E21;
   --rail-mute: #5C6168;
   --rail-on: #1C1E21;
-  --rail-current: #1C1E21;
-  --rail-current-ink: #FFFFFF;
-  --rail-current-mute: #C5C9CE;
   --slot-bad-ink: #7A1A14;
   --slot-bad-a: #FBE3E0;
   --slot-bad-b: #F6D3CE;
@@ -31,8 +28,11 @@
   --ink-2: #474B51;
   --ink-3: #5C6168;
 
-  /* Accents (Settings → Appearance): each colours only what you can press, with
-     its own text colour. Green and crimson stay state colours whatever the accent. */
+  /* Accents (Settings → Appearance): each colours what you can press first and
+     what is on or selected (switches, the pressed segment, the current page, the
+     selected site), with its own text colour. --act-edge is the accent as a line:
+     darker in light mode, where orange and amber are faint on white. Green and
+     crimson stay state colours whatever the accent. */
   --acc-orange: #FF7A1A; --acc-orange-hover: #F26A06; --acc-orange-on: #1A1A1A;
   --acc-amber: #F2B705; --acc-amber-hover: #DCA600; --acc-amber-on: #1A1A1A;
   --acc-blue: #2563EB; --acc-blue-hover: #1D4ED8; --acc-blue-on: #FFFFFF;
@@ -41,6 +41,8 @@
   --act: var(--acc-orange);
   --act-hover: var(--acc-orange-hover);
   --on-act: var(--acc-orange-on);
+  --act-edge: color-mix(in srgb, var(--act) 70%, #000);
+  --act-soft: color-mix(in srgb, var(--act) 9%, var(--card));
 
   --ok: #2E7D32;
   --ok-soft: #E5F1E6;
@@ -72,9 +74,6 @@
   --rail-ink: #E6E8EB;
   --rail-mute: #A8AEB6;
   --rail-on: #FFFFFF;
-  --rail-current: #FFFFFF;
-  --rail-current-ink: #1C1E21;
-  --rail-current-mute: #474B51;
   --slot-bad-ink: #FFE3DF;
   --slot-bad-a: #4D2622;
   --slot-bad-b: #3F201D;
@@ -97,6 +96,8 @@
   --acc-blue: #6EA8FE; --acc-blue-hover: #8DBBFF; --acc-blue-on: #0F1622;
   --acc-violet: #B197FC; --acc-violet-hover: #C4B0FF; --acc-violet-on: #160F26;
   --acc-pink: #F28AD8; --acc-pink-hover: #F7A6E3; --acc-pink-on: #2A0D22;
+  --act-edge: var(--act);
+  --act-soft: color-mix(in srgb, var(--act) 12%, var(--card));
 
   --ok: #74C47A;
   --ok-soft: #213328;
@@ -115,10 +116,18 @@
 :root[data-accent="violet"] { --act: var(--acc-violet); --act-hover: var(--acc-violet-hover); --on-act: var(--acc-violet-on); }
 :root[data-accent="pink"] { --act: var(--acc-pink); --act-hover: var(--acc-pink-hover); --on-act: var(--acc-pink-on); }
 
-/* Density (Settings → Appearance): how tall list rows are. Comfortable is the default. */
-:root { --row-h: 50px; --row-py: 6px; --list-gap: 6px; --ctl-h: 28px; --slot-h: 34px; --rowi-h: 44px; --set-h: 52px; --set-py: 10px; }
-:root[data-density="compact"] { --row-h: 0px; --row-py: 3px; --list-gap: 3px; --ctl-h: 24px; --slot-h: 28px; --rowi-h: 34px; --set-h: 40px; --set-py: 5px; }
-:root[data-density="spacious"] { --row-h: 62px; --row-py: 10px; --list-gap: 10px; --ctl-h: 30px; --slot-h: 40px; --rowi-h: 52px; --set-h: 62px; --set-py: 14px; }
+/* Density (Settings → Appearance) changes the layout, not only the spacing:
+   Compact turns the site list into one ruled table of one-line rows, with
+   smaller type and controls and one-line Settings descriptions. Comfortable
+   (the default) is a list of cards. Spacious sets bigger type and gives each
+   site a third line with its folder. The rules that switch layout are at the
+   end of this file; these tokens size the rest. */
+:root { --row-h: 50px; --row-py: 6px; --list-gap: 6px; --ctl-h: 28px; --slot-h: 34px; --rowi-h: 44px; --set-h: 52px; --set-py: 10px;
+  --fs: 13px; --fs-name: 13.5px; --fs-sub: 12px; --fs-nav: 13px; --fs-set: 13px; --fs-desc: 12.5px; --fs-h1: 22px; --mark: 10px; --nav-icon: 16px; }
+:root[data-density="compact"] { --row-h: 32px; --row-py: 3px; --list-gap: 0px; --ctl-h: 24px; --slot-h: 28px; --rowi-h: 34px; --set-h: 40px; --set-py: 6px;
+  --fs: 12.5px; --fs-name: 13px; --fs-sub: 12px; --fs-nav: 12.5px; --fs-set: 12.5px; --fs-desc: 12px; --fs-h1: 20px; --mark: 8px; --nav-icon: 14px; }
+:root[data-density="spacious"] { --row-h: 72px; --row-py: 10px; --list-gap: 10px; --ctl-h: 32px; --slot-h: 40px; --rowi-h: 52px; --set-h: 64px; --set-py: 14px;
+  --rail-default: 240px; --fs: 14px; --fs-name: 15px; --fs-sub: 12.5px; --fs-nav: 14px; --fs-set: 14px; --fs-desc: 13.5px; --fs-h1: 25px; --mark: 12px; --nav-icon: 18px; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -127,7 +136,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 13px/1.45 var(--font);
+  font: var(--fs)/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
   font-variant-ligatures: no-contextual no-common-ligatures;
   overflow: hidden;
@@ -181,14 +190,14 @@ select { padding-right: 4px; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
 .switch > span { position: absolute; inset: 0; border-radius: 10px; border: 1px solid var(--ink-3); background: var(--card); transition: background-color .15s ease, border-color .15s ease; }
 .switch > span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-2); transition: transform .15s cubic-bezier(.2, .8, .2, 1); }
-.switch input:checked + span { background: var(--ink); border-color: var(--ink); }
-.switch input:checked + span::after { background: var(--card); transform: translateX(16px); }
+.switch input:checked + span { background: var(--act); border-color: var(--act-edge); }
+.switch input:checked + span::after { background: var(--on-act); transform: translateX(16px); }
 .switch input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 .switch input:disabled + span { opacity: .45; }
 .check { display: inline-flex; gap: 8px; align-items: center; color: var(--ink-2); cursor: pointer; font-weight: 600; font-size: 12.5px; }
 
 /* ---- state marks: shape carries state, colour confirms it ---- */
-.mark { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; background: var(--ok); }
+.mark { width: var(--mark); height: var(--mark); border-radius: 50%; flex: none; display: inline-block; background: var(--ok); }
 .mark.off { background: transparent; border: 1.5px solid var(--ink-3); }
 .mark.busy { background: transparent; border: 1.5px solid var(--warn); position: relative; }
 .mark.busy::after { content: ""; position: absolute; inset: 1.5px; border-radius: 50%; background: var(--warn); animation: breathe .8s ease-in-out infinite alternate; }
@@ -201,7 +210,7 @@ select { padding-right: 4px; }
 /* Column widths: the --*-w values are what the person dragged to (saved by app.js);
    the clamps keep every column usable whatever the window size. */
 :root {
-  --rail-size: clamp(184px, var(--rail-w, 216px), min(360px, 40vw));
+  --rail-size: clamp(184px, var(--rail-w, var(--rail-default, 216px)), min(360px, 40vw));
   --panel-size: clamp(260px, var(--panel-w, 304px), min(640px, 100% - 380px));
   --logs-size: clamp(140px, var(--logs-w, 210px), 50%);
 }
@@ -235,7 +244,7 @@ select { padding-right: 4px; }
 .slot {
   display: flex; align-items: center; gap: 9px; height: var(--slot-h); padding: 0 10px;
   border: 1.5px solid var(--rail-line); border-radius: 5px; background: transparent;
-  color: var(--rail-ink); font: 12.5px var(--font); text-align: left; cursor: pointer; width: 100%;
+  color: var(--rail-ink); font: calc(var(--fs) - .5px) var(--font); text-align: left; cursor: pointer; width: 100%;
 }
 .slot:hover { border-color: var(--rail-mute); }
 .slot .mark { background: transparent; border: 1.5px solid var(--rail-mute); }
@@ -255,14 +264,14 @@ select { padding-right: 4px; }
 #nav { margin-top: 10px; }
 .nav button {
   display: flex; align-items: center; gap: 10px; height: var(--slot-h); padding: 0 10px; border-radius: 5px;
-  border: 0; background: transparent; color: var(--rail-ink); font: 600 13px var(--font); cursor: pointer; text-align: left;
+  border: 0; background: transparent; color: var(--rail-ink); font: 600 var(--fs-nav) var(--font); cursor: pointer; text-align: left;
 }
 .nav button:hover { background: var(--rail-hover); }
-.nav button[aria-current="page"] { background: var(--rail-current); color: var(--rail-current-ink); }
-.nav button svg { width: 16px; height: 16px; color: var(--rail-mute); }
-.nav button[aria-current="page"] svg { color: var(--rail-current-ink); }
+.nav button[aria-current="page"] { background: var(--act); color: var(--on-act); }
+.nav button svg { width: var(--nav-icon); height: var(--nav-icon); color: var(--rail-mute); }
+.nav button[aria-current="page"] svg { color: var(--on-act); }
 .nav .badge { margin-left: auto; font: 600 12px var(--mono); color: var(--rail-mute); }
-.nav button[aria-current="page"] .badge { color: var(--rail-current-mute); }
+.nav button[aria-current="page"] .badge { color: color-mix(in srgb, var(--on-act) 72%, var(--act)); }
 .nav .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--fail-rail); }
 .nav .dot.update { background: var(--act); }
 
@@ -282,7 +291,7 @@ select { padding-right: 4px; }
 .page { display: none; flex: 1; min-height: 0; flex-direction: column; }
 .page.active { display: flex; }
 .page-head { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; flex: none; }
-.page-head h1 { font: 600 22px/1.2 var(--display); letter-spacing: -.01em; display: flex; align-items: baseline; gap: 8px; }
+.page-head h1 { font: 600 var(--fs-h1)/1.2 var(--display); letter-spacing: -.01em; display: flex; align-items: baseline; gap: 8px; }
 .page-head .count { font: 600 13px var(--mono); color: var(--ink-3); }
 .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 20px; }
 .page-body { max-width: 860px; display: flex; flex-direction: column; gap: 18px; }
@@ -304,7 +313,15 @@ select { padding-right: 4px; }
 
 /* ---- sites ---- */
 .sites-page { flex-direction: row; }
-.sites-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sites-main { flex: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; }
+/* A narrow list (the details panel open in a small window) must not push its header
+   into the panel: the search box gives way first, then Add site keeps only its icons. */
+.sites-main .page-head { min-width: 0; }
+.sites-main .page-head h1 { flex: none; }
+.sites-main .find { flex: 0 1 190px; min-width: 90px; width: 190px; }
+.sites-main .page-head > .grow { flex: 1 1 0; min-width: 0; }
+@container (max-width: 470px) { #add-site .label { display: none; } #add-site { padding: 0 8px; } }
+@container (max-width: 380px) { .sites-main .page-head .count { display: none; } }
 .site-list { display: flex; flex-direction: column; gap: var(--list-gap); }
 /* app.js sets --site-cols to the columns Settings → Appearance shows. */
 .site-head, .site {
@@ -316,11 +333,11 @@ select { padding-right: 4px; }
 .site-head .h-guide { text-align: center; }
 .site .switch { justify-self: center; }
 .site:hover { border-color: var(--rule-strong); }
-.site.selected { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.site.selected { border-color: var(--act-edge); box-shadow: 0 0 0 1px var(--act-edge); background: var(--act-soft); }
 .site-id { min-width: 0; }
-.site-name { font-weight: 600; font-size: 13.5px; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; text-align: left;
+.site-name { font-weight: 600; font-size: var(--fs-name); background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; text-align: left;
   max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-.site-url { font: 12px var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.site-url, .site-dir { font: var(--fs-sub) var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .site-url .from { font-family: var(--font); }
 /* The address and the folder are the row's links: quiet until pointed at. */
 .site-url.links { display: flex; align-items: baseline; gap: 0 .5ch; }
@@ -328,17 +345,14 @@ select { padding-right: 4px; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
 .row-link.from { font-family: var(--font); flex-shrink: 4; }
 .row-link:hover, .row-link:focus-visible { color: var(--ink); text-decoration-color: currentColor; }
-.site select { width: auto; max-width: 100%; justify-self: start; height: var(--ctl-h); font: 12.5px var(--mono); }
+.site select { width: auto; max-width: 100%; justify-self: start; height: var(--ctl-h); font: calc(var(--fs) - .5px) var(--mono); }
 .site .tools { display: flex; gap: 2px; }
 /* With the panel open its buttons do the same jobs, so rows keep only what scans. */
 .sites-page.with-panel .site .tools { display: none; }
 .sites-page.with-panel .site, .sites-page.with-panel .site-head { grid-template-columns: var(--site-cols-panel, 10px minmax(0, 1fr) 96px 56px); }
 .sites-page.with-panel .site-head .h-tools { display: none; }
-/* Compact puts the address beside the name, so each site is one line. */
-:root[data-density="compact"] .site:not(.gone) .site-id { display: flex; align-items: baseline; gap: 10px; }
-:root[data-density="compact"] .site:not(.gone) .site-name { flex: none; max-width: 50%; }
-:root[data-density="compact"] .site:not(.gone) .site-url { flex: 1; min-width: 0; }
-:root[data-density="compact"] .site .btn.small.icon-only { height: 24px; }
+/* The folder's own line and the link icons show only in Spacious (see Density below). */
+.site-dir, .row-link .ri { display: none; }
 .site:not(:hover):not(:focus-within):not(.selected) .tools .btn { opacity: .55; }
 .site.gone, .sites-page.with-panel .site.gone { background: transparent; border-style: dashed; border-color: var(--rule-strong); grid-template-columns: 10px minmax(0, 1fr) auto; cursor: default; }
 .site.gone .site-url { font-family: var(--font); white-space: normal; }
@@ -445,7 +459,7 @@ dl.kv dd { margin: 0; font: 12px var(--mono); overflow-wrap: anywhere; }
 .log-files button { display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: 4px; padding: calc(var(--row-py) - 1px) 8px;
   font: 12px var(--mono); color: var(--ink-2); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .log-files button:hover { background: var(--hover); color: var(--ink); }
-.log-files button[aria-current="true"] { background: var(--ink); color: var(--card); }
+.log-files button[aria-current="true"] { background: var(--act); color: var(--on-act); }
 pre#log-text {
   flex: 1; min-width: 0; margin: 0; overflow: auto; border: 1px solid var(--rule); border-radius: 0 5px 5px 0;
   background: var(--card); padding: 10px 12px; font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink);
@@ -461,15 +475,15 @@ pre#log-text {
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 .show-group { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .tick { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
-.tick input { margin: 0; accent-color: var(--ink); width: 14px; height: 14px; }
+.tick input { margin: 0; accent-color: var(--act); width: 14px; height: 14px; }
 /* Right-click menu on the sidebar and the site list header. */
 .menu.ctx { position: fixed; right: auto; top: 0; left: 0; min-width: 200px; z-index: 40; }
 .menu.ctx .ctx-title { padding: 6px 10px 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .menu.ctx button svg { visibility: hidden; }
 .menu.ctx button[aria-checked="true"] svg { visibility: visible; }
 .menu.ctx hr { border: 0; border-top: 1px solid var(--rule); margin: 4px 0; }
-.set-title { font-size: 13px; font-weight: 600; }
-.set-desc { font-size: 12.5px; color: var(--ink-3); max-width: 68ch; }
+.set-title { font-size: var(--fs-set); font-weight: 600; }
+.set-desc { font-size: var(--fs-desc); color: var(--ink-3); max-width: 68ch; }
 .set-desc.notes { white-space: pre-line; color: var(--ink-2); margin: 4px 0; }
 .update-bar { margin: 8px 0 4px; max-width: 360px; }
 
@@ -487,7 +501,7 @@ pre#log-text {
 .choice button { border: 0; border-right: 1px solid var(--rule-strong); background: var(--card); color: var(--ink-2); font: 600 12.5px var(--mono); padding: 6px 12px; cursor: pointer; }
 .choice button:last-child { border-right: 0; }
 .choice button:hover { background: var(--hover); }
-.choice button[aria-checked="true"] { background: var(--ink); color: var(--card); }
+.choice button[aria-checked="true"] { background: var(--act); color: var(--on-act); }
 .plan { background: var(--subtle); border-radius: 4px; padding: 8px 10px; font-size: 12.5px; margin: 4px 0 14px; }
 .steps { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 16px; }
 .step { display: grid; grid-template-columns: 18px 1fr auto; gap: 4px 8px; align-items: center; }
@@ -522,9 +536,9 @@ dialog.ask[open] { animation: ask-in .14s ease-out; }
 dialog.newsite { width: min(560px, calc(100vw - 36px)); }
 .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tpl { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--rule-strong); border-radius: 6px; cursor: pointer; background: var(--card); }
-.tpl:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tpl:has(input:checked) { border-color: var(--act-edge); box-shadow: inset 0 0 0 1px var(--act-edge); background: var(--act-soft); }
 .tpl:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.tpl input { margin: 3px 0 0; accent-color: var(--ink); }
+.tpl input { margin: 3px 0 0; accent-color: var(--act); }
 .tpl b { color: var(--ink); display: block; }
 .tpl small { font-size: 12px; color: var(--ink-3); line-height: 1.4; display: block; }
 .ns-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; margin-top: 6px; }
@@ -598,6 +612,57 @@ dialog.sheet::backdrop { background: rgb(20 22 26 / .45); }
 }
 #toast.show { opacity: 1; pointer-events: auto; }
 #toast.error { background: var(--fail); color: var(--card); }
+
+/* ---- Settings layout: two columns of sections once the window has room ---- */
+.page-body.settings { display: block; max-width: 1180px; columns: 2 400px; column-gap: 24px; }
+.settings .section { break-inside: avoid; margin: 0; padding-bottom: 22px; }
+.settings .section h2 { margin-bottom: 8px; }
+.settings .sub-label { margin: 12px 2px 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.show-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 18px; margin: 10px 0 2px; }
+.show-cols .show-group { flex-direction: column; flex-wrap: nowrap; gap: 6px; margin-top: 6px; }
+.show-cols b { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+/* ---- density layouts (tokens at the top) ---- */
+/* Compact: the site list is one ruled table, every site on one line. */
+:root[data-density="compact"] .page-head { padding: 12px 20px 9px; }
+:root[data-density="compact"] .site-list { background: var(--card); border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; }
+:root[data-density="compact"] .site-list > .site { border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: transparent; box-shadow: none; }
+:root[data-density="compact"] .site-list > .site:hover { background: var(--subtle); }
+:root[data-density="compact"] .site-list > .site.selected { background: var(--act-soft); box-shadow: inset 0 0 0 1.5px var(--act-edge); }
+:root[data-density="compact"] .site-list > .site.gone { border-top: 1px dashed var(--rule-strong); }
+:root[data-density="compact"] .site-head { padding: 7px 8px 6px 14px; background: var(--subtle); }
+:root[data-density="compact"] .site:not(.gone) .site-id { display: flex; align-items: baseline; gap: 10px; }
+:root[data-density="compact"] .site:not(.gone) .site-name { flex: none; max-width: 50%; }
+:root[data-density="compact"] .site:not(.gone) .site-url { flex: 1; min-width: 0; }
+:root[data-density="compact"] .site .btn.small.icon-only { width: 24px; height: 24px; }
+:root[data-density="compact"] .switch { width: 30px; height: 17px; }
+:root[data-density="compact"] .switch > span::after { top: 3px; left: 3px; width: 9px; height: 9px; }
+:root[data-density="compact"] .switch input:checked + span::after { transform: translateX(13px); }
+/* Settings descriptions keep to one line; app.js puts the whole text in a tooltip. Problems stay whole. */
+:root[data-density="compact"] .settings .set-desc:not(.full):not(.notes):not(.error-text):not(:has(.error-text)) {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; }
+:root[data-density="compact"] .settings .section { padding-bottom: 16px; }
+
+/* Spacious: bigger type, and each site gets a third line with its folder. */
+:root[data-density="spacious"] .page-head { padding: 20px 20px 14px; }
+:root[data-density="spacious"] .site:not(.gone) .site-url .sep,
+:root[data-density="spacious"] .site:not(.gone) .site-url .from { display: none; }
+:root[data-density="spacious"] .site-name { margin-bottom: 3px; }
+:root[data-density="spacious"] .site-dir { display: block; margin-top: 2px; }
+:root[data-density="spacious"] .site-dir .row-link { max-width: 100%; }
+:root[data-density="spacious"] .row-link .ri { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+:root[data-density="spacious"] .site .btn.small.icon-only { width: 32px; height: 32px; }
+:root[data-density="spacious"] .site .tools svg { width: 16px; height: 16px; }
+:root[data-density="spacious"] .switch { width: 40px; height: 22px; }
+:root[data-density="spacious"] .switch > span { border-radius: 11px; }
+:root[data-density="spacious"] .switch > span::after { width: 12px; height: 12px; }
+:root[data-density="spacious"] .switch input:checked + span::after { transform: translateX(18px); }
+:root[data-density="spacious"] .btn { height: 32px; font-size: 13px; }
+:root[data-density="spacious"] .btn.small { height: 28px; font-size: 12.5px; }
+:root[data-density="spacious"] .btn.icon-only { width: 32px; }
+:root[data-density="spacious"] .btn.small.icon-only { width: 28px; }
+:root[data-density="spacious"] input[type="text"], :root[data-density="spacious"] input[type="search"], :root[data-density="spacious"] select { height: 32px; font-size: 13.5px; }
+:root[data-density="spacious"] .settings .section h2 { font-size: 16.5px; margin-bottom: 10px; }
 
 /* ---- narrower windows ---- */
 @media (max-width: 900px) {

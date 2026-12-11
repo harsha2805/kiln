@@ -5,6 +5,26 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.2.1] — 2026-12-11
+
+### Changed
+- **The accent colour marks what's on and selected.** Besides buttons, the colour you pick in Settings →
+  Appearance now fills switches that are on, the chosen option in a group, the page you're on in the sidebar,
+  the selected site and the selected log file. On white, its outlines are drawn a shade darker so they stay
+  visible.
+- **Each density has its own layout.** Compact turns the site list into one table with a line per site, smaller
+  text and controls, and one-line descriptions in Settings (the whole text shows when you point at it).
+  Comfortable keeps the cards. Spacious uses bigger text and controls, gives each site a third line with its
+  folder, and puts an icon in front of the address and folder so you can see they open.
+- **Settings use the whole window, in plain words.** Wide enough windows show Settings in two columns instead of
+  one narrow strip. Every description was rewritten to be short and simple, and the "Show" choices sit side by
+  side as Sidebar and Site list.
+
+### Fixed
+- **The Sites header no longer runs into the site details.** With the details open in a narrow window, the
+  search box and Add site ran under the panel. The search box now shrinks, Add site keeps only its icon, and
+  then the site count hides.
+
 ## [2.2.0] — 2026-12-11
 
 ### Added

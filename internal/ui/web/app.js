@@ -757,7 +757,8 @@ function renderSites() {
         return `<div class="site ${selected === s.slug ? "selected" : ""}" data-row="${i}">
           <i class="mark ${m}" role="img" aria-label="${esc(why)}" title="${esc(why)}"></i>
           <div class="site-id"><button class="site-name" data-select="${i}" aria-expanded="${selected === s.slug}" title="Show ${esc(s.slug)}'s details">${esc(s.slug)}</button>
-            <span class="site-url links"><button class="row-link" data-url="${i}" title="${S.running ? `Open ${esc(s.url)}` : "Start the servers to open it"}" aria-label="Open ${esc(s.slug)} in the browser">${esc(host(s.url))}</button> · <button class="row-link from" data-folder="${i}" title="Open ${esc(s.dir)}${s.project ? " (added from outside www)" : ""}" aria-label="Open ${esc(s.slug)}'s folder">${esc(s.project ? s.dir : s.name)}</button></span></div>
+            <span class="site-url links"><button class="row-link" data-url="${i}" title="${S.running ? `Open ${esc(s.url)}` : "Start the servers to open it"}" aria-label="Open ${esc(s.slug)} in the browser"><span class="ri">${icon("open")}</span>${esc(host(s.url))}</button><span class="sep"> · </span><button class="row-link from" data-folder="${i}" title="Open ${esc(s.dir)}${s.project ? " (added from outside www)" : ""}" aria-label="Open ${esc(s.slug)}'s folder">${esc(s.project ? s.dir : s.name)}</button></span>
+            <span class="site-dir"><button class="row-link" data-folder="${i}" title="Open ${esc(s.dir)}" aria-label="Open ${esc(s.slug)}'s folder"><span class="ri">${icon("folder")}</span>${esc(s.dir)}</button></span></div>
           ${colPHP ? `<select data-php="${i}" aria-label="PHP version for ${esc(s.slug)}; ★ marks the default">${phpOptions(s)}</select>` : ""}
           ${colGuide ? `<label class="switch" title="AI guide for ${esc(s.slug)}: ${s.guide ? "on" : "off"}"><input type="checkbox" data-guide="${i}" ${s.guide ? "checked" : ""} aria-label="AI guide for ${esc(s.slug)}"><span></span></label>` : ""}
           ${colTerm ? `<div class="tools">
@@ -1945,38 +1946,38 @@ function renderSettings() {
     $("#settings").innerHTML = `
       ${S.dns || S.https ? `<div class="section"><h2>Addresses</h2><div class="rows">${S.dns ? dnsRow(S.dns) : ""}${S.https ? httpsRow(S.https) : ""}</div></div>` : ""}
       <div class="section"><h2>Startup</h2><div class="rows">
-        ${row("Start servers when kiln opens", "Your sites are up as soon as the app is.", sw("set-start", S.settings.start_servers, "Start servers when kiln opens"))}
-        ${row("Open kiln when you sign in", "Starts in the tray, without a window.", sw("set-autostart", S.settings.autostart, "Open kiln when you sign in"))}
+        ${row("Start servers when kiln opens", "Your sites are ready as soon as you open kiln.", sw("set-start", S.settings.start_servers, "Start servers when kiln opens"))}
+        ${row("Open kiln when you sign in", "kiln waits in the system tray, without opening a window.", sw("set-autostart", S.settings.autostart, "Open kiln when you sign in"))}
       </div></div>
       <div class="section"><h2>Appearance</h2><div class="rows">
         ${lookRows(row)}
-        ${row("Column widths", "Drag the edge of the sidebar, the site details or the log list to resize it. Double-click an edge to put that one back.",
+        ${row("Column widths", "Drag the edge of the sidebar, site details or log list to resize it. Double-click an edge to undo.",
           `<button class="btn small" id="reset-widths" ${Object.keys(S.widths || {}).length ? "" : `disabled title="Every column has its default width"`}>Reset all</button>`)}
       </div></div>
       <div class="section"><h2>Privacy</h2><div class="rows">
-        ${row("Ask Windows before showing the MySQL password", "Windows Hello, or your Windows password, before the password is shown or copied. Then it stays visible for one minute.", sw("set-pwcheck", S.settings.password_check, "Ask Windows before showing the MySQL password"))}
+        ${row("Ask before showing the MySQL password", "Confirm with Windows Hello or your Windows PIN first. The password then stays visible for a minute.", sw("set-pwcheck", S.settings.password_check, "Ask before showing the MySQL password"))}
       </div></div>
       <div class="section"><h2>Updates</h2><div class="rows">
         <div class="rowi" id="update-card"></div>
-        ${row("Check for updates automatically", "Once a day, from kiln.holostack.in. Updates install only when you choose.", sw("set-updates", S.settings.check_updates, "Check for updates automatically"))}
+        ${row("Check for updates automatically", "kiln checks once a day. Nothing installs until you say so.", sw("set-updates", S.settings.check_updates, "Check for updates automatically"))}
       </div></div>
       <div class="section"><h2>Stack</h2><div class="rows">
-        ${row("Stack folder", `<span class="mono">${esc(S.root)}</span>`, `<button class="btn small" id="open-root">${icon("folder")}Open</button>`)}
-        ${row("stack.toml", "Ports, PHP extensions and php.ini settings for every version. Reload on the Sites page after saving.", `<button class="btn small" id="edit-config">${icon("open")}Edit</button>`)}
+        ${row("Stack folder", `Where kiln keeps its servers and your sites: <span class="mono">${esc(S.root)}</span>`, `<button class="btn small" id="open-root">${icon("folder")}Open</button>`)}
+        ${row(`Settings file <span class="mono">stack.toml</span>`, "For ports, PHP extensions and php.ini by hand. After saving, press Reload on the Sites page.", `<button class="btn small" id="edit-config">${icon("open")}Edit</button>`)}
         ${ng ? `<div class="rowi"><i class="mark ${mark(ng)}"></i><div class="grow"><div class="set-title">nginx ${esc(ng.version)}</div>
-          <div class="set-desc">The web server in front of every site. ${esc(stateWord(ng))}${S.running && ng.ports ? ` on ${esc(portText(ng.ports))}` : ""}.</div></div>
+          <div class="set-desc">The web server for all your sites. ${esc(stateWord(ng))}${S.running && ng.ports ? ` on ${esc(portText(ng.ports))}` : ""}.</div></div>
           <button class="btn small ghost" data-log="nginx-error.log">${icon("logs")}Log</button>
           ${S.running ? `<button class="btn small ghost" data-restart="nginx">${icon("reload")}Restart</button>` : ""}</div>` : ""}
       </div>
-      <p style="margin:10px 0 6px" class="muted">nginx versions</p>${versionRows("nginx")}</div>
+      <p class="sub-label">nginx versions</p>${versionRows("nginx")}</div>
       <div class="section"><h2>About</h2><div class="rows">
-        ${row(`kiln ${esc(S.version)}`, `Open source. Runs unmodified builds of nginx (<button class="link" data-link="https://nginx.org/LICENSE">BSD</button>),
+        ${row(`kiln ${esc(S.version)}`, `Free and open source. It runs the official builds of nginx (<button class="link" data-link="https://nginx.org/LICENSE">BSD</button>),
           PHP (<button class="link" data-link="https://www.php.net/license/">PHP License</button>),
           MySQL (<button class="link" data-link="https://www.mysql.com/about/legal/">GPLv2</button>),
           phpMyAdmin (<button class="link" data-link="https://www.phpmyadmin.net/license/">GPLv2</button>) and
-          Mailpit (<button class="link" data-link="https://github.com/axllent/mailpit/blob/develop/LICENSE">MIT</button>), downloaded from their publishers.`,
+          Mailpit (<button class="link" data-link="https://github.com/axllent/mailpit/blob/develop/LICENSE">MIT</button>), downloaded from their makers.`,
           `<button class="btn small" data-link="https://github.com/harsha2805/kiln">${icon("open")}Source</button>`)}
-        ${row("Support kiln", "kiln is free and open source. Sponsoring on GitHub keeps it going.",
+        ${row("Support kiln", "kiln is free. Sponsoring it on GitHub helps keep it going.",
           `<button class="btn small" data-link="https://github.com/sponsors/harsha2805">${icon("heart")}Sponsor</button>`)}
       </div></div>`;
     $("#open-root").onclick = () => open("folder", S.root);
@@ -2001,6 +2002,8 @@ function renderSettings() {
     el.querySelectorAll("[data-log]").forEach((b) => (b.onclick = () => showLog(b.dataset.log)));
     el.querySelectorAll("[data-restart]").forEach((b) => (b.onclick = () => act("/api/restart", { unit: b.dataset.restart }, "Restarted nginx").catch(() => {})));
     wireVersions(el);
+    // Compact keeps descriptions to one line: the whole text is in a tooltip.
+    el.querySelectorAll(".set-desc").forEach((d) => { if (!d.title) d.title = d.textContent.replace(/\s+/g, " ").trim(); });
     drawn.update = null;
   });
   renderUpdate();
@@ -2011,11 +2014,11 @@ function dnsRow(d) {
   const sw = `<label class="switch"><input type="checkbox" id="set-dns" ${d.on ? "checked" : ""} aria-label=".${esc(d.tld)} addresses"><span></span></label>`;
   let desc;
   if (d.on && !d.rule) {
-    desc = `<span class="error-text">The Windows rule that sends <span class="mono">*.${esc(d.tld)}</span> lookups to kiln is missing, so these addresses don't resolve.</span>`;
+    desc = `<span class="error-text">A setting kiln added to Windows is gone, so <span class="mono">name.${esc(d.tld)}</span> addresses don't open. Repair puts it back.</span>`;
   } else if (d.on) {
-    desc = `Sites answer at <span class="mono">name.${esc(d.tld)}</span> in every program while the servers run. Only <span class="mono">*.${esc(d.tld)}</span> lookups go to kiln; entries in the hosts file still win.`;
+    desc = `Your sites open at <span class="mono">name.${esc(d.tld)}</span> in every app (browsers, Postman, PHP, terminals) while the servers run.`;
   } else {
-    desc = `Sites answer at <span class="mono">name.localhost</span> (browsers and curl). Turn this on so <span class="mono">name.${esc(d.tld)}</span> works in PHP, Postman and terminals too. Windows asks for administrator approval once.`;
+    desc = `Your sites open at <span class="mono">name.localhost</span>, which only browsers understand. Turn this on to use <span class="mono">name.${esc(d.tld)}</span> in every app. Windows asks for permission once.`;
   }
   return `<div class="rowi"><div class="grow"><div class="set-title">.${esc(d.tld)} addresses</div><div class="set-desc">${desc}</div></div>
     ${d.on && !d.rule ? `<button class="btn small primary" id="dns-repair">Repair</button>` : sw}</div>`;
@@ -2027,13 +2030,13 @@ function httpsRow(h) {
   const port = h.port === 443 ? "" : ` on port ${h.port}`;
   let desc;
   if (h.on && !h.trusted) {
-    desc = `<span class="error-text">Windows no longer trusts the kiln certificate, so browsers will warn.</span>`;
+    desc = `<span class="error-text">Windows stopped trusting kiln's certificate, so browsers show a warning. Trust again fixes it.</span>`;
   } else if (h.on) {
-    desc = `Every site also answers at <span class="mono">https://</span>${esc(port)} with a certificate Windows trusts (Edge, Chrome, curl, PowerShell).
-      PHP, Node and Python keep their own trust lists: point them at <span class="mono">${esc(h.ca)}</span> if they call a site over HTTPS.`;
+    desc = `Your sites also open with <span class="mono">https://</span>${esc(port)}. Browsers, curl and PowerShell trust it.
+      For PHP, Node or Python to trust it too, point them at <span class="mono">${esc(h.ca)}</span>.`;
   } else {
-    desc = `Serve every site over <span class="mono">https://</span> too, with a certificate browsers trust. Windows asks you once to trust kiln's
-      local certificate authority, which can only sign local names, never real websites. No administrator rights needed.`;
+    desc = `Open your sites with <span class="mono">https://</span> too. Windows asks once to trust kiln's certificate.
+      It works only for your own local sites, never real websites.`;
   }
   return `<div class="rowi"><div class="grow"><div class="set-title">HTTPS</div><div class="set-desc">${desc}</div></div>
     ${h.on && !h.trusted ? `<button class="btn small primary" id="https-repair">Trust again</button>` : sw}</div>`;
@@ -2049,7 +2052,7 @@ function renderUpdate() {
     const checked = u.checked ? new Date(u.checked).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
     let text, action = "";
     if (!u.release) {
-      text = `<div class="set-title">Development build</div><div class="set-desc">Builds without a release version don't update.</div>`;
+      text = `<div class="set-title">Development build</div><div class="set-desc">This build doesn't get updates.</div>`;
     } else if (job && !job.finished) {
       const st = job.steps[job.steps.length - 1] || { label: "Preparing", done: 0, total: 0 };
       // Steps without a size (stopping servers, starting the installer, a download
@@ -2061,13 +2064,13 @@ function renderUpdate() {
         : `<div class="bar-track update-bar indeterminate"><div class="bar-fill" style="animation-delay:-${(Date.now() % 1400) / 1000}s"></div></div>`;
       const desc = known ? `${size(st.done || 0)} of ${size(st.total)} · ${pct}%`
         : st.done > 0 ? `${size(st.done)} downloaded`
-        : "kiln closes and reopens itself once the installer starts.";
+        : "kiln closes and opens again by itself while it installs.";
       text = `<div class="set-title">${esc(st.label)}…</div>${bar}<div class="set-desc num">${job.steps.length ? pctText(st, "update", desc) : desc}</div>`;
     } else if (u.version) {
       text = `<div class="set-title">kiln ${esc(u.version)} is available</div>
         ${u.notes ? `<div class="set-desc notes">${esc(u.notes)}</div>` : ""}
         ${job && job.error ? `<div class="set-desc error-text">${esc(job.error)}</div>` : ""}
-        <div class="set-desc">${u.size ? `<span class="num">${size(u.size)}</span> download. ` : ""}${u.installed ? "Running servers stop for the update and start again afterwards." : "This copy isn't installed, so the download page opens."}</div>`;
+        <div class="set-desc">${u.size ? `<span class="num">${size(u.size)}</span> download. ` : ""}${u.installed ? "Your servers stop during the update and start again after it." : "This copy wasn't set up with the installer, so the download page opens instead."}</div>`;
       action = `<button class="btn small primary" id="update-now">${u.installed ? "Update now" : "Download"}${u.size ? ` <span class="num">(${size(u.size)})</span>` : ""}</button>`;
     } else {
       const status = u.checking ? "Checking…" : u.error ? esc(u.error) : checked ? `You're up to date. Last checked ${esc(checked)}.` : "Not checked yet.";
@@ -2215,7 +2218,8 @@ function closeMenu(refocus = true) {
   menu.hidden = true;
   addBtn.setAttribute("aria-expanded", "false");
 }
-addBtn.innerHTML = icon("plus") + "Add site" + icon("chevron");
+addBtn.innerHTML = icon("plus") + '<span class="label">Add site</span>' + icon("chevron");
+addBtn.setAttribute("aria-label", "Add site");
 $("#menu-new").innerHTML = `${icon("plus")}<span>New site…<small>Laravel, WordPress, Symfony or plain PHP, with its database</small></span>`;
 $("#menu-www").innerHTML = `${icon("folder")}<span>Open the www folder<small>Every folder you put in it is a site</small></span>`;
 $("#menu-folder").innerHTML = `${icon("open")}<span>Add a folder from elsewhere…<small>Serve a project without moving it</small></span>`;
@@ -2321,13 +2325,13 @@ function lookRows(row) {
     `<button type="button" role="radio" data-look="${k}" data-v="${v}" aria-checked="${lookOf(k) === v}" tabindex="${lookOf(k) === v ? 0 : -1}">${t}</button>`).join("")}</div>`;
   const swatches = `<div class="look-ctl" role="radiogroup" aria-label="Accent colour">${LOOKS.accent.map(([v, t]) =>
     `<button type="button" class="swatch" role="radio" data-look="accent" data-v="${v}" style="--sw: var(--acc-${v})" title="${t}" aria-label="${t}" aria-checked="${lookOf("accent") === v}" tabindex="${lookOf("accent") === v ? 0 : -1}"></button>`).join("")}</div>`;
-  const ticks = (parts) => `<div class="show-group">${parts.map(([part, t]) =>
-    `<label class="tick"><input type="checkbox" data-show="${part}" ${isShown(part) ? "checked" : ""}>${t}</label>`).join("")}</div>`;
-  return row("Theme", "System follows Windows' light or dark app mode.", seg("theme")) +
-    row("Accent colour", "Colours the buttons you can press. Running and failing keep their green and red.", swatches) +
-    row("Density", "How tall the rows of the site list, the sidebar and Settings are. Compact puts each site on one line.", seg("density")) +
-    row("Show", `In the sidebar${ticks(SIDEBAR_PARTS)}<div style="margin-top:8px">In the site list</div>${ticks(SITE_PARTS)}
-      <div style="margin-top:6px">Or right-click the sidebar or the site list header.</div>`, "");
+  const ticks = (title, parts) => `<div><b>${title}</b><div class="show-group">${parts.map(([part, t]) =>
+    `<label class="tick"><input type="checkbox" data-show="${part}" ${isShown(part) ? "checked" : ""}>${t}</label>`).join("")}</div></div>`;
+  return row("Theme", "System matches your Windows setting.", seg("theme")) +
+    row("Accent colour", "For buttons, switches and whatever is selected. Green and red still mean running and failing.", swatches) +
+    row("Density", "Compact fits more on screen. Spacious has bigger text and shows each site's folder.", seg("density")) +
+    row("Show", `Pick what you see. You can also right-click the sidebar or the site list header.
+      <div class="show-cols">${ticks("Sidebar", SIDEBAR_PARTS)}${ticks("Site list", SITE_PARTS)}</div>`, "");
 }
 function wireLook(el) {
   el.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => setLook({ [b.dataset.look]: b.dataset.v })));
