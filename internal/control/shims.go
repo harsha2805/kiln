@@ -96,8 +96,7 @@ func RemoveSystemShims() error {
 	return err
 }
 
-// replaceFile copies src over dst, keeping src's modification time (which
-// sameShims compares). A dst that is running (a php command in a terminal) is
+// replaceFile copies src over dst, keeping src's modification time. A dst that is running (a php command in a terminal) is
 // renamed out of the way first; Windows allows that, not overwriting it.
 func replaceFile(src, dst string) error {
 	in, err := os.Open(src)
@@ -140,12 +139,13 @@ func replaceFile(src, dst string) error {
 	return nil
 }
 
-// sameShims reports whether dir and the copy in sys hold the same shims.
+// sameShims reports whether the copy in sys does what the shims in dir do:
+// the same shim.Protocol. The files differ after every update, and replacing
+// the copy takes administrator approval, so a rebuild alone doesn't count.
 func sameShims(dir, sys string) bool {
 	for _, n := range shimNames {
-		a, err1 := os.Stat(filepath.Join(dir, n))
-		b, err2 := os.Stat(filepath.Join(sys, n))
-		if err1 != nil || err2 != nil || a.Size() != b.Size() || !a.ModTime().Equal(b.ModTime()) {
+		a, b := shim.FileProtocol(filepath.Join(dir, n)), shim.FileProtocol(filepath.Join(sys, n))
+		if a < 1 || a != b {
 			return false
 		}
 	}

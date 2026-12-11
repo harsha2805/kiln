@@ -5,6 +5,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.2.2] — 2026-12-11
+
+### Fixed
+- **Updates no longer ask to fix terminals again.** After "Terminals don't use each site's PHP" was fixed once,
+  every update brought it back, asking for administrator approval to refresh kiln's php and composer in
+  `C:\Program Files\kiln\shims`. kiln compared those files by size and date, which every release changes. It now
+  compares what they do, so an update asks again only when php and composer themselves change. The copy you
+  already approved counts as current.
+
 ## [2.2.1] — 2026-12-11
 
 ### Changed

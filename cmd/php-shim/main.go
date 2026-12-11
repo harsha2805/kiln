@@ -32,6 +32,12 @@ func main() {
 }
 
 func run() (int, error) {
+	// For a person or script asking which shim this is; it also keeps the
+	// marker kiln looks for in the binary (see shim.Protocol).
+	if os.Getenv("KILN_SHIM_PROTOCOL") != "" {
+		fmt.Println(shim.Marker, version)
+		return 0, nil
+	}
 	name := strings.ToLower(strings.TrimSuffix(filepath.Base(os.Args[0]), filepath.Ext(os.Args[0])))
 	cwd, err := os.Getwd()
 	if err != nil {

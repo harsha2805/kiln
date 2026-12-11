@@ -26,7 +26,8 @@ type PathStatus struct {
 	// Unsafe is true when Dir itself is on the system PATH (kiln 1.4.1 and
 	// earlier put it there).
 	Unsafe bool `json:"unsafe,omitempty"`
-	// Stale is true when System holds shims from another kiln version.
+	// Stale is true when System holds shims that work differently from Dir's
+	// (another Protocol), not merely ones from another release.
 	Stale bool `json:"stale,omitempty"`
 }
 
@@ -49,7 +50,7 @@ func (s PathStatus) Problem() string {
 	case s.Unsafe:
 		return "The system PATH runs kiln's php and composer from " + s.Dir + ", which isn't limited to administrators, so programs run as administrator could be made to run something else."
 	case s.Stale:
-		return "The copy of kiln's php and composer in " + s.System + " is from another kiln version."
+		return "The copy of kiln's php and composer in " + s.System + " is from an older kiln that works differently."
 	case !s.OnPath:
 		return "kiln's php and composer (" + s.Dir + ") aren't on PATH, so terminals don't use each site's PHP."
 	}
