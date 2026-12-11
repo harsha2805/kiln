@@ -2277,10 +2277,19 @@ const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 const lookOf = (k) => look[k] || LOOK_DEFAULT[k];
 const isShown = (part) => !look.hidden.includes(part);
 
+// accentPreview is the colour being dragged in the picker: shown, not saved, and
+// kept out of `look` so Settings doesn't redraw (and lose the picker) meanwhile.
+let accentPreview = "";
 function applyLook() {
   const root = document.documentElement;
   root.dataset.theme = look.theme || (darkQuery.matches ? "dark" : "light");
-  root.dataset.accent = lookOf("accent");
+  // A colour from the picker (#rrggbb) gets the near-black or white text that reads better on it.
+  const acc = accentPreview || lookOf("accent"), custom = acc.startsWith("#");
+  root.dataset.accent = custom ? "custom" : acc;
+  if (custom) {
+    root.style.setProperty("--acc-custom", acc);
+    root.style.setProperty("--acc-custom-on", onAccent(acc));
+  }
   root.dataset.density = lookOf("density");
   document.querySelectorAll("#nav [data-page]").forEach((b) => (b.hidden = !isShown("page:" + b.dataset.page)));
   $("#slots").hidden = !isShown("slots");
@@ -2304,6 +2313,15 @@ function seedLook() {
   if (!isShown("page:" + page)) page = "sites";
 }
 
+// onAccent is the text colour for a #rrggbb accent: near-black or white, whichever
+// contrasts more (WCAG relative luminance).
+function onAccent(hex) {
+  const lin = (i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+  const dark = 0.0103; // #1A1A1A
+  return (L + 0.05) / (dark + 0.05) >= 1.05 / (L + 0.05) ? "#1A1A1A" : "#FFFFFF";
+}
+
 // setLook changes part of the look at once, then saves it.
 function setLook(change) {
   const before = { ...look, hidden: [...look.hidden] };
@@ -2324,16 +2342,34 @@ function lookRows(row) {
   const seg = (k) => `<div class="choice small" role="radiogroup" aria-label="${k}">${LOOKS[k].map(([v, t]) =>
     `<button type="button" role="radio" data-look="${k}" data-v="${v}" aria-checked="${lookOf(k) === v}" tabindex="${lookOf(k) === v ? 0 : -1}">${t}</button>`).join("")}</div>`;
   const swatches = `<div class="look-ctl" role="radiogroup" aria-label="Accent colour">${LOOKS.accent.map(([v, t]) =>
-    `<button type="button" class="swatch" role="radio" data-look="accent" data-v="${v}" style="--sw: var(--acc-${v})" title="${t}" aria-label="${t}" aria-checked="${lookOf("accent") === v}" tabindex="${lookOf("accent") === v ? 0 : -1}"></button>`).join("")}</div>`;
+    `<button type="button" class="swatch" role="radio" data-look="accent" data-v="${v}" style="--sw: var(--acc-${v})" title="${t}" aria-label="${t}" aria-checked="${lookOf("accent") === v}" tabindex="${lookOf("accent") === v ? 0 : -1}"></button>`).join("")}${customSwatch()}</div>`;
   const ticks = (title, parts) => `<div><b>${title}</b><div class="show-group">${parts.map(([part, t]) =>
     `<label class="tick"><input type="checkbox" data-show="${part}" ${isShown(part) ? "checked" : ""}>${t}</label>`).join("")}</div></div>`;
   return row("Theme", "System matches your Windows setting.", seg("theme")) +
-    row("Accent colour", "For buttons, switches and whatever is selected. Green and red still mean running and failing.", swatches) +
+    row("Accent colour", "For buttons, switches and whatever is selected. The last circle lets you pick any colour.", swatches) +
     row("Density", "Compact fits more on screen. Spacious has bigger text and shows each site's folder.", seg("density")) +
     row("Show", `Pick what you see. You can also right-click the sidebar or the site list header.
       <div class="show-cols">${ticks("Sidebar", SIDEBAR_PARTS)}${ticks("Site list", SITE_PARTS)}</div>`, "");
 }
+// customSwatch is the last accent swatch: Windows' colour picker for any colour.
+// Shown in the chosen colour once there is one, as a colour wheel until then.
+function customSwatch() {
+  const acc = lookOf("accent"), on = acc.startsWith("#");
+  return `<button type="button" class="swatch custom" role="radio" data-custom aria-checked="${on}" tabindex="${on ? 0 : -1}"
+    ${on ? `style="--sw: ${acc}"` : ""} title="${on ? `Your colour ${acc}. Click to change it` : "Pick your own colour"}" aria-label="Your own colour${on ? ` (${acc})` : ""}"></button>
+    <input type="color" id="acc-pick" tabindex="-1" aria-hidden="true">`;
+}
+
 function wireLook(el) {
+  const pick = el.querySelector("#acc-pick");
+  if (pick) {
+    const cur = getComputedStyle(document.documentElement).getPropertyValue("--act").trim().toLowerCase();
+    pick.value = /^#[0-9a-f]{6}$/.test(cur) ? cur : "#ff7a1a";
+    el.querySelector("[data-custom]").onclick = () => pick.click();
+    // Dragging in the picker previews the colour; closing it saves.
+    pick.oninput = () => { accentPreview = pick.value; applyLook(); };
+    pick.onchange = () => { accentPreview = ""; setLook({ accent: pick.value }); };
+  }
   el.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => setLook({ [b.dataset.look]: b.dataset.v })));
   el.querySelectorAll("[data-show]").forEach((cb) => (cb.onchange = () => toggleShown(cb.dataset.show)));
   // A radio group is one tab stop; the arrow keys choose within it.
@@ -2343,6 +2379,8 @@ function wireLook(el) {
     e.preventDefault();
     const items = [...g.querySelectorAll('[role="radio"]')];
     const next = items[(items.indexOf(document.activeElement) + step + items.length) % items.length];
+    // The colour picker swatch only takes focus: Enter or Space opens the picker.
+    if (next.dataset.custom !== undefined) { next.focus(); return; }
     const k = next.dataset.look, v = next.dataset.v;
     setLook({ [k]: v });
     // The redraw replaced the buttons: focus the new one.

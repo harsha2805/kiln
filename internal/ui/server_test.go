@@ -150,7 +150,18 @@ func TestAppearancePersists(t *testing.T) {
 	if rec := post(`{"appearance":{"accent":"orange"}}`); rec.Code != http.StatusOK {
 		t.Fatalf("accent: %d %s", rec.Code, rec.Body.String())
 	}
+	// A colour from the picker is kept, in lower case.
+	if rec := post(`{"appearance":{"accent":"#14B8A6"}}`); rec.Code != http.StatusOK {
+		t.Fatalf("custom accent: %d %s", rec.Code, rec.Body.String())
+	}
+	if got, _ := appconf.Load(); got.Appearance.Accent != "#14b8a6" {
+		t.Errorf("custom accent saved as %q", got.Appearance.Accent)
+	}
+	if rec := post(`{"appearance":{"accent":"orange"}}`); rec.Code != http.StatusOK {
+		t.Fatalf("accent back: %d %s", rec.Code, rec.Body.String())
+	}
 	for _, bad := range []string{`{"appearance":{"theme":"neon"}}`, `{"appearance":{"density":"huge"}}`,
+		`{"appearance":{"accent":"#12345"}}`, `{"appearance":{"accent":"#12345g"}}`, `{"appearance":{"accent":"red"}}`,
 		`{"appearance":{"hidden":["page:settings"]}}`, `{"appearance":{"theme":"light","hidden":["page:sites"]}}`} {
 		if rec := post(bad); rec.Code != http.StatusBadRequest {
 			t.Errorf("%s: got %d, want 400", bad, rec.Code)

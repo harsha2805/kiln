@@ -1299,6 +1299,20 @@ var (
 	Hideable = []string{"page:php", "page:database", "page:mail", "page:logs", "slots", "col:php", "col:guide", "col:terminal"}
 )
 
+// customAccent reports whether v is a colour from Settings → Appearance's
+// picker: #rrggbb, in either case.
+func customAccent(v string) bool {
+	if len(v) != 7 || v[0] != '#' {
+		return false
+	}
+	for _, c := range v[1:] {
+		if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
+			return false
+		}
+	}
+	return true
+}
+
 // appearanceChange is a partial Appearance: only the fields sent change.
 type appearanceChange struct {
 	Theme   *string  `json:"theme"`
@@ -1325,7 +1339,10 @@ func (c *appearanceChange) apply(a *appconf.Appearance) error {
 	if err := pick("theme", c.Theme, Themes, &a.Theme); err != nil {
 		return err
 	}
-	if err := pick("accent", c.Accent, Accents, &a.Accent); err != nil {
+	if c.Accent != nil && customAccent(*c.Accent) {
+		// A colour from the picker, kept as lower-case #rrggbb.
+		a.Accent = strings.ToLower(*c.Accent)
+	} else if err := pick("accent", c.Accent, Accents, &a.Accent); err != nil {
 		return err
 	}
 	if err := pick("density", c.Density, Densities, &a.Density); err != nil {

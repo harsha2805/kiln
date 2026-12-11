@@ -36,7 +36,7 @@ type Settings struct {
 // follow Windows, safety orange, comfortable rows, nothing hidden.
 type Appearance struct {
 	Theme   string   `json:"theme,omitempty"`   // light or dark; empty follows Windows
-	Accent  string   `json:"accent,omitempty"`  // amber, blue, violet or pink; empty is orange
+	Accent  string   `json:"accent,omitempty"`  // amber, blue, violet, pink or a #rrggbb colour; empty is orange
 	Density string   `json:"density,omitempty"` // compact or spacious; empty is comfortable
 	Hidden  []string `json:"hidden,omitempty"`  // sections hidden from view (see ui.Hideable)
 }

@@ -115,6 +115,9 @@
 :root[data-accent="blue"] { --act: var(--acc-blue); --act-hover: var(--acc-blue-hover); --on-act: var(--acc-blue-on); }
 :root[data-accent="violet"] { --act: var(--acc-violet); --act-hover: var(--acc-violet-hover); --on-act: var(--acc-violet-on); }
 :root[data-accent="pink"] { --act: var(--acc-pink); --act-hover: var(--acc-pink-hover); --on-act: var(--acc-pink-on); }
+/* A colour from the picker: app.js sets --acc-custom and the text colour that reads on it. */
+:root[data-accent="custom"] { --act: var(--acc-custom); --act-hover: color-mix(in srgb, var(--acc-custom) 86%, #000); --on-act: var(--acc-custom-on); }
+:root[data-theme="dark"][data-accent="custom"] { --act-hover: color-mix(in srgb, var(--acc-custom) 82%, #fff); }
 
 /* Density (Settings → Appearance) changes the layout, not only the spacing:
    Compact turns the site list into one ruled table of one-line rows, with
@@ -473,6 +476,10 @@ pre#log-text {
 .swatch { width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--sw);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+/* The picker swatch: a colour wheel until a colour is picked, then that colour. */
+.swatch.custom:not([style]) { background: conic-gradient(#ff5f5f, #ffd23f, #5fd35f, #3fc8ff, #7a6cff, #ff5fd2, #ff5f5f); }
+.look-ctl #acc-pick { position: absolute; right: 0; top: 100%; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.look-ctl { position: relative; }
 .show-group { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .tick { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
 .tick input { margin: 0; accent-color: var(--act); width: 14px; height: 14px; }

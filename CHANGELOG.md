@@ -5,6 +5,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.2.3] — 2026-12-11
+
+### Added
+- **Pick any accent colour.** The last circle under Settings → Appearance → Accent colour opens Windows' colour
+  picker. The app previews the colour as you choose and keeps it once the picker closes. Text on it turns black
+  or white, whichever reads better.
+
 ## [2.2.2] — 2026-12-11
 
 ### Fixed
