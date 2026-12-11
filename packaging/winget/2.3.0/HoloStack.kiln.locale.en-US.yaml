@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: HoloStack.kiln
-PackageVersion: 2.2.4
+PackageVersion: 2.3.0
 PackageLocale: en-US
 Publisher: HoloStack
 PublisherUrl: https://kiln.holostack.in
@@ -28,7 +28,7 @@ Tags:
 - mailpit
 - local-development
 - web-development
-ReleaseNotesUrl: https://github.com/harsha2805/kiln/releases/tag/v2.2.4
+ReleaseNotesUrl: https://github.com/harsha2805/kiln/releases/tag/v2.3.0
 Documentations:
 - DocumentLabel: README
   DocumentUrl: https://github.com/harsha2805/kiln#readme
