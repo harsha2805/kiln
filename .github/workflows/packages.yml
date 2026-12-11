@@ -84,6 +84,10 @@ jobs:
           Write-Host $out
           if ($LASTEXITCODE) {
             if ($out -match 'already exists|409') { Write-Host "kiln $env:VERSION is already on Chocolatey."; exit 0 }
+            # Chocolatey answers 403 while an earlier version is still in its
+            # moderation queue (and for a bad key). Rerun this workflow for the
+            # version once the queue clears.
+            if ($out -match '403') { Write-Host "::warning::Chocolatey refused kiln $env:VERSION (403): usually an earlier version is still in moderation. Rerun Packages for $env:VERSION once it's approved."; exit 0 }
             throw 'choco push failed'
           }
 
