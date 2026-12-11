@@ -21,7 +21,7 @@ import (
 )
 
 // VCRedistURL is Microsoft's permanent link to the latest VC++ x64 runtime.
-const VCRedistURL = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+const VCRedistURL = "https://aka.ms/vc14/vc_redist.x64.exe"
 
 // Defaults downloaded when nothing suitable is installed.
 const (

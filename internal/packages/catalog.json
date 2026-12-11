@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-27T11:32:19Z",
+  "generated": "2026-12-11T12:07:21Z",
   "entries": [
     {
       "kind": "php",
@@ -10,48 +10,55 @@
     },
     {
       "kind": "php",
-      "version": "8.2.35",
-      "url": "https://downloads.php.net/~windows/releases/archives/php-8.2.35-1-nts-Win32-vs16-x64.zip",
-      "sha256": "ebe75134c03869826cb1714d31fd5eb96afefa6d9fd35d786971c03020e7bce2",
-      "size": 33780725
+      "version": "8.2.36",
+      "url": "https://downloads.php.net/~windows/releases/archives/php-8.2.36-nts-Win32-vs16-x64.zip",
+      "sha256": "0b541b7e9db3c55b9324f3f1f30f084a340657d1b57ca4f7a3acaca6b2e8a799",
+      "size": 33785611
     },
     {
       "kind": "php",
-      "version": "8.3.36",
-      "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.36-1-nts-Win32-vs16-x64.zip",
-      "sha256": "1a097d52b7a68622cdc723073b61cc70caf79c941218ff65b2d8441dbc6b10d4",
-      "size": 34179998
+      "version": "8.3.37",
+      "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+      "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+      "size": 34185054
     },
     {
       "kind": "php",
-      "version": "8.4.27",
-      "url": "https://downloads.php.net/~windows/releases/archives/php-8.4.27-1-nts-Win32-vs17-x64.zip",
-      "sha256": "dbae154a0a89791f36c3d48e68bae797878333e7d6cb5721e74617de59b63ab7",
-      "size": 35296081
+      "version": "8.4.28",
+      "url": "https://downloads.php.net/~windows/releases/archives/php-8.4.28-nts-Win32-vs17-x64.zip",
+      "sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+      "size": 35384096
     },
     {
       "kind": "php",
-      "version": "8.5.12",
-      "url": "https://downloads.php.net/~windows/releases/archives/php-8.5.12-1-nts-Win32-vs17-x64.zip",
-      "sha256": "2a36a2edcb7a5b9252f638fd5e4cf84d7f6e066092654220dc0b63e5cf4e9723",
-      "size": 36310917
+      "version": "8.5.13",
+      "url": "https://downloads.php.net/~windows/releases/archives/php-8.5.13-nts-Win32-vs17-x64.zip",
+      "sha256": "4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97",
+      "size": 36399949
+    },
+    {
+      "kind": "php",
+      "version": "8.6.0",
+      "url": "https://downloads.php.net/~windows/releases/archives/php-8.6.0-nts-Win32-vs18-x64.zip",
+      "sha256": "d4783fffe1f4ab072600daff1622a7a2df936957a787a338c59e3dbd4d846d98",
+      "size": 39660643
     },
     {
       "kind": "nginx",
-      "version": "1.31.8",
-      "url": "https://nginx.org/download/nginx-1.31.8.zip",
-      "sha256": "fbb1501009be34655cc238d460714cf20391b639013f4c73859813d7938783fd",
-      "size": 2794487,
-      "strip": "nginx-1.31.8/",
+      "version": "1.31.11",
+      "url": "https://nginx.org/download/nginx-1.31.11.zip",
+      "sha256": "1913c83d49159b2624106da6337095d34d835056ce585b91dd3aa76178f16538",
+      "size": 2798452,
+      "strip": "nginx-1.31.11/",
       "label": "mainline"
     },
     {
       "kind": "nginx",
-      "version": "1.30.6",
-      "url": "https://nginx.org/download/nginx-1.30.6.zip",
-      "sha256": "c6ee35edb0a861063323f709192ae50d1eefaf2ea7d00678bd2b22d8542dc61e",
-      "size": 2773293,
-      "strip": "nginx-1.30.6/",
+      "version": "1.30.9",
+      "url": "https://nginx.org/download/nginx-1.30.9.zip",
+      "sha256": "db2abd0f1a9fcee92a07ecaeb929a721fe40efe1171ea8cecb3317297791559a",
+      "size": 2777101,
+      "strip": "nginx-1.30.9/",
       "label": "stable"
     },
     {
@@ -68,14 +75,14 @@
     },
     {
       "kind": "mysql",
-      "version": "9.7.2",
-      "url": "https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.2-winx64.zip",
+      "version": "9.7.4",
+      "url": "https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4-winx64.zip",
       "mirrors": [
-        "https://cdn.mysql.com/archives/mysql-9.7/mysql-9.7.2-winx64.zip"
+        "https://cdn.mysql.com/archives/mysql-9.7/mysql-9.7.4-winx64.zip"
       ],
-      "sha256": "5592ea38e53edd67f5baa68303e7fcf2f0a40fc08978fdb4a7b0c38d12baea17",
-      "size": 342737674,
-      "strip": "mysql-9.7.2-winx64/",
+      "sha256": "641bdaf01004927194c561b956f14f915a3166c9b0f9b1b5464ae63152bf4b96",
+      "size": 344052123,
+      "strip": "mysql-9.7.4-winx64/",
       "label": "lts"
     },
     {
@@ -88,10 +95,10 @@
     },
     {
       "kind": "mailpit",
-      "version": "1.33.1",
-      "url": "https://github.com/axllent/mailpit/releases/download/v1.33.1/mailpit-windows-amd64.zip",
-      "sha256": "0bcf8f1e7c21005b30c206064ff2f37dac602ef66774e558379d326f5673d652",
-      "size": 11186131
+      "version": "1.35.0",
+      "url": "https://github.com/axllent/mailpit/releases/download/v1.35.0/mailpit-windows-amd64.zip",
+      "sha256": "ab7e1b51b8ba38d82ba8862ed8ca16bb2733b5490e311d741bbaf4156a3ef33b",
+      "size": 11383068
     }
   ],
   "extensions": [
@@ -136,6 +143,14 @@
       "size": 855039
     },
     {
+      "name": "sqlsrv",
+      "version": "5.13.3",
+      "php": "8.6",
+      "url": "https://downloads.php.net/~windows/pecl/releases/sqlsrv/5.13.3/php_sqlsrv-5.13.3-8.6-nts-vs18-x64.zip",
+      "sha256": "a1a166709bf4f4a77d6570a95dbc3e145bc568ee2493fe45c25ce25c5d863a50",
+      "size": 927239
+    },
+    {
       "name": "pdo_sqlsrv",
       "version": "5.12.0",
       "php": "8.1",
@@ -174,6 +189,14 @@
       "url": "https://downloads.php.net/~windows/pecl/releases/pdo_sqlsrv/5.13.3/php_pdo_sqlsrv-5.13.3-8.5-nts-vs17-x64.zip",
       "sha256": "63bbda9081266cba12c46071324166e97434aa8366e47d8122122ff5e6cffb36",
       "size": 847471
+    },
+    {
+      "name": "pdo_sqlsrv",
+      "version": "5.13.3",
+      "php": "8.6",
+      "url": "https://downloads.php.net/~windows/pecl/releases/pdo_sqlsrv/5.13.3/php_pdo_sqlsrv-5.13.3-8.6-nts-vs18-x64.zip",
+      "sha256": "5795bdc3fe106b6d6d53ec12762c29404b51d0f11d42d3e88a12d8c0b84ce31b",
+      "size": 906361
     },
     {
       "name": "xdebug",
@@ -219,13 +242,22 @@
       "sha256": "1085ff005c513757f428d3ab792a2d5ce007e382ffef9ef422de347d3bed830d",
       "size": 841946,
       "zend": true
+    },
+    {
+      "name": "xdebug",
+      "version": "3.5.3",
+      "php": "8.6",
+      "url": "https://downloads.php.net/~windows/pecl/releases/xdebug/3.5.3/php_xdebug-3.5.3-8.6-nts-vs18-x64.zip",
+      "sha256": "d1c1cd9e627ea9308e95dac926605c176d8f2601a96f738f93ffb424dd132a8f",
+      "size": 872669,
+      "zend": true
     }
   ],
   "composer": {
-    "version": "2.10.3",
-    "url": "https://getcomposer.org/download/2.10.3/composer.phar",
-    "sha256": "7a2d379d5b8ffdaa028580ef26494c36d2feef4b178d3dd1473a4dbc5e17c8d6",
-    "size": 3642137
+    "version": "2.11.4",
+    "url": "https://getcomposer.org/download/2.11.4/composer.phar",
+    "sha256": "564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de",
+    "size": 3846884
   },
   "wordpress": {
     "name": "WordPress",

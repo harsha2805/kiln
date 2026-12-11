@@ -92,9 +92,14 @@ jobs:
         shell: pwsh
         env:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:WINGET_TOKEN) { 'ok=true' >> $env:GITHUB_OUTPUT }
-          else { Write-Host '::warning::No WINGET_TOKEN secret; winget not updated.' }
+          if (-not $env:WINGET_TOKEN) { Write-Host '::warning::No WINGET_TOKEN secret; winget not updated.'; exit 0 }
+          # Updates need HoloStack.kiln already in winget (the first PR merged);
+          # until then this would open a second new-package PR.
+          gh api repos/microsoft/winget-pkgs/contents/manifests/h/HoloStack/kiln --silent 2>$null
+          if ($LASTEXITCODE) { Write-Host '::warning::HoloStack.kiln is not in winget yet; winget not updated.'; exit 0 }
+          'ok=true' >> $env:GITHUB_OUTPUT
 
       - name: winget
         if: steps.wg.outputs.ok == 'true'

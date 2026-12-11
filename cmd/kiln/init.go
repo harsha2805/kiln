@@ -91,7 +91,7 @@ func cmdInit(ctx context.Context, e *env, args []string) error {
 		}
 	}
 	if !res.VCRuntime {
-		fmt.Fprintf(e.stderr, "warning: the Visual C++ 2015-2022 x64 runtime is missing; PHP and MySQL won't start.\n  Install it from %s\n", setup.VCRedistURL)
+		fmt.Fprintf(e.stderr, "warning: the Visual C++ x64 runtime is missing; PHP and MySQL won't start.\n  Install it from %s\n", setup.VCRedistURL)
 	}
 	if res.SampleSite != "" {
 		fmt.Fprintf(e.stdout, "Created sample site %s\n", res.SampleSite)

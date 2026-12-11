@@ -331,7 +331,7 @@ func cmdDoctor(ctx context.Context, e *env, args []string) error {
 	if v, has := winproc.VCRuntime(); has {
 		ok("Visual C++ runtime %s", v)
 	} else {
-		fail("Visual C++ 2015-2022 x64 runtime missing; PHP and MySQL need it: %s", setup.VCRedistURL)
+		fail("Visual C++ x64 runtime missing; PHP and MySQL need it: %s", setup.VCRedistURL)
 	}
 
 	if c, cerr := api.Connect(root); cerr == nil {

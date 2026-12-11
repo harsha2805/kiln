@@ -39,7 +39,7 @@ const userAgent = "kiln-catalog"
 func main() {
 	out := flag.String("out", "internal/packages/catalog.json", "catalog file to write")
 	phpMin := flag.String("php-min", "8.1", "oldest PHP minor to include")
-	mysql := flag.String("mysql", "8.4.13:lts,9.7.2:lts", "MySQL versions, comma separated, optional :label")
+	mysql := flag.String("mysql", "8.4.13:lts,9.7.4:lts", "MySQL versions, comma separated, optional :label")
 	exts := flag.String("ext", "sqlsrv,pdo_sqlsrv,xdebug", "PECL extensions to pin for every PHP minor, comma separated")
 	rehash := flag.Bool("rehash", false, "download and hash everything again")
 	flag.Parse()
@@ -187,7 +187,7 @@ func phpEntries(ctx context.Context, min string) ([]packages.Entry, error) {
 }
 
 // peclEntries finds, for each PHP build, the newest stable release of a PECL
-// extension built for that minor, NTS x64 with the same compiler (vs16, vs17).
+// extension built for that minor, NTS x64 with the same compiler (vs16, vs17, vs18).
 // php.net publishes no hashes for these; main hashes the downloads.
 func peclEntries(ctx context.Context, name string, php []packages.Entry) ([]packages.Extension, error) {
 	base := "https://downloads.php.net/~windows/pecl/releases/" + name + "/"

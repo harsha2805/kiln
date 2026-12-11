@@ -244,7 +244,7 @@ func FileVersion(path string) ([4]int, error) {
 	return v, nil
 }
 
-// VCRuntime reports the installed Visual C++ 2015-2022 x64 runtime version,
+// VCRuntime reports the installed Visual C++ v14 x64 runtime version (2015-2026),
 // which PHP and MySQL builds need. ok is false when it is missing.
 func VCRuntime() (version string, ok bool) {
 	sys, err := windows.GetSystemDirectory()
