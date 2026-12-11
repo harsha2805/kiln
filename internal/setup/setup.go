@@ -20,8 +20,8 @@ import (
 	"github.com/harsha2805/kiln/internal/winproc"
 )
 
-// VCRedistURL is Microsoft's permanent link to the latest VC++ x64 runtime.
-const VCRedistURL = "https://aka.ms/vc14/vc_redist.x64.exe"
+// VCRedistURL is Microsoft's permanent link to the newest VC++ x64 runtime.
+const VCRedistURL = winproc.VCRedistURL
 
 // Defaults downloaded when nothing suitable is installed.
 const (

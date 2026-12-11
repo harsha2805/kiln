@@ -5,6 +5,23 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.3.0] — 2026-12-11
+
+### Added
+- **PHP 8.6.** PHP 8.6.0 is in the list under Servers → PHP, with Xdebug 3.5.3 and Microsoft's SQL Server
+  extensions (sqlsrv, pdo_sqlsrv 5.13.3) built for it. Every kiln default extension loads, and OPcache is built in.
+- **A warning when Windows' Visual C++ runtime is too old.** PHP 8.6 is built with Visual Studio 2026 and needs its
+  runtime (14.50 or newer). kiln reads which runtime each PHP build needs and says so on the PHP page when this PC's
+  is older, with the download link. A newly installed PHP is started once, so a build Windows can't load fails its
+  install with that advice instead of failing later; it stays installed and works once the runtime is updated.
+
+### Changed
+- **Newer servers.** PHP 8.2.36, 8.3.37, 8.4.28 and 8.5.13; MySQL 9.7.4 (LTS; 8.4.13 stays); nginx 1.31.11
+  (mainline) and 1.30.9 (stable); Mailpit 1.35.0; Composer 2.11.4. Each is downloaded from its maker and checked
+  against the pinned SHA-256 as before. Installed versions keep running until you install the new one.
+- **The Visual C++ runtime link** now gives Microsoft's newest runtime (Visual Studio 2015–2026), which every
+  PHP and MySQL build kiln offers runs on.
+
 ## [2.2.4] — 2026-12-11
 
 ### Added

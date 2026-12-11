@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/harsha2805/kiln/internal/discover"
 	"github.com/harsha2805/kiln/internal/shim"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 // Entry is one downloadable build.
@@ -318,7 +320,37 @@ func Install(ctx context.Context, binRoot string, e Entry, progress Progress) (s
 	if err := os.Rename(partial, dest); err != nil {
 		return "", err
 	}
+	if e.Kind == discover.PHP {
+		if err := startCheck(ctx, dest); err != nil {
+			return dest, fmt.Errorf("%s: %w", e, err)
+		}
+	}
 	return dest, nil
+}
+
+// startCheck runs a freshly unpacked PHP once (php-cgi -n -v), so a build
+// Windows can't load, usually for an outdated Visual C++ runtime, fails its
+// install rather than the next start. The build stays installed: after the
+// runtime is updated it works without another download.
+func startCheck(ctx context.Context, dir string) error {
+	exe := filepath.Join(dir, "php-cgi.exe")
+	if _, err := os.Stat(exe); err != nil {
+		return nil // not a Windows build (tests, other systems)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "-n", "-v")
+	winproc.HideWindow(cmd)
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	msg := fmt.Sprintf("installed, but it doesn't start (%v %s)", err, strings.TrimSpace(string(out)))
+	if w := winproc.RuntimeWarning(exe); w != "" {
+		return errors.New(msg + ". It " + w)
+	}
+	return errors.New(msg + ". If Windows reports a missing DLL or procedure, install Microsoft's Visual C++ runtime from " +
+		winproc.VCRedistURL + ", then restart kiln")
 }
 
 type checksumError struct{ msg string }

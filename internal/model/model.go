@@ -20,6 +20,7 @@ import (
 	"github.com/harsha2805/kiln/internal/discover"
 	"github.com/harsha2805/kiln/internal/phpini"
 	"github.com/harsha2805/kiln/internal/sites"
+	"github.com/harsha2805/kiln/internal/winproc"
 )
 
 type Stack struct {
@@ -371,6 +372,10 @@ func newPool(cfg config.Stack, st *Stack, b discover.Build) *PHPPool {
 	}
 	if len(p.Missing) > 0 {
 		st.Warnings = append(st.Warnings, MissingExtensionsWarning(p))
+	}
+	// PHP 8.6 is built with Visual Studio 2026 and needs its runtime (14.50+).
+	if w := winproc.RuntimeWarning(filepath.Join(b.Dir, "php-cgi.exe")); w != "" {
+		st.Warnings = append(st.Warnings, fmt.Sprintf("%s (%s) %s.", p.Name, b.Version, w))
 	}
 	p.Opcache = exists(filepath.Join(p.ExtDir, "php_opcache.dll"))
 	return p
