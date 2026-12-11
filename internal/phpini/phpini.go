@@ -202,6 +202,38 @@ func Disable(text string, match func(name string) bool) string {
 	return join(lines)
 }
 
+// DisableZend comments out every active zend_extension= line that loads name.
+func DisableZend(text, name string) string {
+	lines := Lines(text)
+	for _, e := range extLines(lines) {
+		if !e.commented && e.zend && e.name == name {
+			lines[e.i] = ";" + strings.TrimSpace(lines[e.i])
+		}
+	}
+	return join(lines)
+}
+
+// ZendOn reports whether text loads name with an active zend_extension= line.
+func ZendOn(text, name string) bool {
+	for _, e := range extLines(Lines(text)) {
+		if !e.commented && e.zend && e.name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// Value is the last active value text sets for key, and whether it sets one.
+func Value(text, key string) (string, bool) {
+	v, found := "", false
+	for _, l := range Lines(text) {
+		if k, val, c, ok := parse(l); ok && !c && strings.EqualFold(k, key) {
+			v, found = strings.Trim(val, `"`), true
+		}
+	}
+	return v, found
+}
+
 // AddOff adds ";extension=name" after the last extension= line, so the
 // extension is listed but off.
 func AddOff(text, name string) string {

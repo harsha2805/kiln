@@ -299,3 +299,29 @@ func TestGuideSiteUserAndPhpMyAdmin(t *testing.T) {
 		t.Error("the guide doesn't recognize the site's own user")
 	}
 }
+
+func TestGuideXdebug(t *testing.T) {
+	st, site := testStack(t)
+	if strings.Contains(Render(st, site, "kiln"), "Xdebug is on") {
+		t.Error("no Xdebug line while it is off")
+	}
+	site.PHP.Xdebug = &model.Xdebug{Mode: "debug", Start: "trigger", Port: "9003"}
+	g := Render(st, site, "kiln")
+	for _, want := range []string{"Xdebug is on (xdebug.mode=debug", "XDEBUG_TRIGGER=1", "XDEBUG_SESSION=1"} {
+		if !strings.Contains(g, want) {
+			t.Errorf("guide lacks %q", want)
+		}
+	}
+}
+
+func TestGuideHtaccess(t *testing.T) {
+	st, site := testStack(t)
+	os.MkdirAll(site.Docroot, 0o755)
+	os.WriteFile(filepath.Join(site.Docroot, ".htaccess"), []byte("RewriteEngine On\nRewriteRule ^old$ /new [R=301,L]\nphp_value memory_limit 1G\n"), 0o644)
+	g := Render(st, site, "kiln")
+	for _, want := range []string{"nginx doesn't read `.htaccess`", "`RewriteRule ^old$ /new [R=301,L]`", "`memory_limit = 1G`"} {
+		if !strings.Contains(g, want) {
+			t.Errorf("guide lacks %q", want)
+		}
+	}
+}

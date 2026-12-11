@@ -90,14 +90,14 @@ func UserINI(p *model.PHPPool) (text string, fresh bool) {
 
 // available lists the extensions in p's ext folder by the name php.ini loads
 // them with, one per extension ("sqlsrv", not also "sqlsrv_83_nts_x64").
-// opcache (a zend_extension) and PHP's own test extensions are left out.
+// opcache and xdebug (zend_extensions) and PHP's own test extensions are left out.
 func available(p *model.PHPPool) []string {
 	m, _ := filepath.Glob(filepath.Join(p.ExtDir, "php_*.dll"))
 	sort.Strings(m)
 	var out []string
 	for _, f := range m {
 		n := phpini.ExtName(f)
-		if n == "opcache" || n == "dl_test" || n == "zend_test" {
+		if n == "opcache" || n == "xdebug" || n == "dl_test" || n == "zend_test" {
 			continue
 		}
 		if r, ok := model.ExtensionFile(p.Build, model.ExtensionBase(n)); ok {

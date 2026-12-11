@@ -14,9 +14,11 @@ package main
 
 import (
 	"context"
+	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -38,7 +40,7 @@ func main() {
 	out := flag.String("out", "internal/packages/catalog.json", "catalog file to write")
 	phpMin := flag.String("php-min", "8.1", "oldest PHP minor to include")
 	mysql := flag.String("mysql", "8.4.13:lts,9.7.2:lts", "MySQL versions, comma separated, optional :label")
-	exts := flag.String("ext", "sqlsrv,pdo_sqlsrv", "PECL extensions to pin for every PHP minor, comma separated")
+	exts := flag.String("ext", "sqlsrv,pdo_sqlsrv,xdebug", "PECL extensions to pin for every PHP minor, comma separated")
 	rehash := flag.Bool("rehash", false, "download and hash everything again")
 	flag.Parse()
 	log.SetFlags(0)
@@ -129,7 +131,10 @@ func main() {
 	composer, err := composerEntry(ctx)
 	check(err)
 
-	c := packages.Catalog{Generated: time.Now().UTC().Truncate(time.Second), Entries: entries, Extensions: xs, Composer: composer}
+	wp, err := wordpressEntry(ctx)
+	check(err)
+
+	c := packages.Catalog{Generated: time.Now().UTC().Truncate(time.Second), Entries: entries, Extensions: xs, Composer: composer, WordPress: wp}
 	b, err := json.MarshalIndent(c, "", "  ")
 	check(err)
 	check(os.WriteFile(*out, append(b, '\n'), 0o644))
@@ -223,7 +228,7 @@ func peclEntries(ctx context.Context, name string, php []packages.Entry) ([]pack
 			}
 			file := fmt.Sprintf("php_%s-%s-%s-nts-%s-x64.zip", name, v, minor, m[1])
 			if strings.Contains(listings[dir], `href="`+file+`"`) {
-				out = append(out, packages.Extension{Name: name, Version: v.String(), PHP: minor, URL: dir + file})
+				out = append(out, packages.Extension{Name: name, Version: v.String(), PHP: minor, URL: dir + file, Zend: zendExtensions[name]})
 				found = true
 				break
 			}
@@ -234,6 +239,50 @@ func peclEntries(ctx context.Context, name string, php []packages.Entry) ([]pack
 	}
 	return out, nil
 }
+
+// wordpressEntry is the newest WordPress release from wordpress.org's
+// version API. wordpress.org publishes SHA-1 sums only, so the zip is
+// downloaded and hashed here, and checked against that SHA-1 on the way.
+func wordpressEntry(ctx context.Context) (*packages.Archive, error) {
+	body, err := get(ctx, "https://api.wordpress.org/core/version-check/1.7/")
+	if err != nil {
+		return nil, err
+	}
+	var idx struct {
+		Offers []struct {
+			Response string `json:"response"`
+			Download string `json:"download"`
+			Version  string `json:"version"`
+		} `json:"offers"`
+	}
+	if err := json.Unmarshal(body, &idx); err != nil {
+		return nil, fmt.Errorf("wordpress version-check: %w", err)
+	}
+	for _, o := range idx.Offers {
+		if o.Response != "upgrade" || !strings.HasPrefix(o.Download, "https://downloads.wordpress.org/release/") {
+			continue
+		}
+		sha1Text, err := get(ctx, o.Download+".sha1")
+		if err != nil {
+			return nil, err
+		}
+		log.Printf("hashing WordPress %s ...", o.Version)
+		data, err := get(ctx, o.Download)
+		if err != nil {
+			return nil, err
+		}
+		if got := fmt.Sprintf("%x", sha1.Sum(data)); !strings.HasPrefix(strings.TrimSpace(string(sha1Text)), got) {
+			return nil, fmt.Errorf("WordPress %s: sha1 %s doesn't match wordpress.org's %s", o.Version, got, strings.TrimSpace(string(sha1Text)))
+		}
+		sum := sha256.Sum256(data)
+		return &packages.Archive{Name: "WordPress", Version: o.Version, URL: o.Download, SHA256: hex.EncodeToString(sum[:]),
+			Size: int64(len(data)), Strip: "wordpress/"}, nil
+	}
+	return nil, errors.New("wordpress version-check lists no release")
+}
+
+// zendExtensions load with zend_extension= rather than extension=.
+var zendExtensions = map[string]bool{"xdebug": true}
 
 // composerEntry is the newest stable Composer 2 that isn't the 2.2 LTS line,
 // with the sha256 getcomposer.org publishes beside it, checked by download.

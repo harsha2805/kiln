@@ -25,7 +25,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/BurntSushi/toml"
 
 	"github.com/harsha2805/kiln/internal/aiguide"
 	"github.com/harsha2805/kiln/internal/api"
@@ -38,6 +37,7 @@ import (
 	"github.com/harsha2805/kiln/internal/packages"
 	"github.com/harsha2805/kiln/internal/services"
 	"github.com/harsha2805/kiln/internal/setup"
+	"github.com/harsha2805/kiln/internal/sites"
 	"github.com/harsha2805/kiln/internal/stack"
 	"github.com/harsha2805/kiln/internal/supervisor"
 	"github.com/harsha2805/kiln/internal/update"
@@ -82,6 +82,9 @@ type Job struct {
 	Steps    []*Step `json:"steps"`
 	Finished bool    `json:"finished"`
 	Error    string  `json:"error,omitempty"`
+	// Result is what a job made (a new site), for the page to show; a job
+	// with one stays until the page dismisses it.
+	Result any `json:"result,omitempty"`
 }
 
 type Step struct {
@@ -177,6 +180,10 @@ func (s *Server) routes() http.Handler {
 	api.HandleFunc("POST /api/site/mail", s.handleSiteMail)
 	api.HandleFunc("GET /api/mail/messages", s.handleMailMessages)
 	api.HandleFunc("POST /api/mail", s.handleMail)
+	api.HandleFunc("GET /api/site/templates", s.handleSiteTemplates)
+	api.HandleFunc("POST /api/site/new", s.handleSiteNew)
+	api.HandleFunc("POST /api/import/find", s.handleImportFind)
+	api.HandleFunc("POST /api/import", s.handleImport)
 	api.HandleFunc("POST /api/project/pick", s.handlePickFolder)
 	api.HandleFunc("POST /api/project/add", s.handleProjectAdd)
 	api.HandleFunc("POST /api/project/remove", s.handleProjectRemove)
@@ -187,6 +194,7 @@ func (s *Server) routes() http.Handler {
 	api.HandleFunc("POST /api/packages/install", s.handleInstall)
 	api.HandleFunc("POST /api/packages/remove", s.handleRemove)
 	api.HandleFunc("POST /api/ext", s.handleExt)
+	api.HandleFunc("POST /api/xdebug", s.handleXdebug)
 	api.HandleFunc("GET /api/phpini", s.handlePHPINI)
 	api.HandleFunc("POST /api/phpini", s.handlePHPINISave)
 	api.HandleFunc("POST /api/open", s.handleOpen)
@@ -283,6 +291,8 @@ type siteView struct {
 	DB *siteDBView `json:"db,omitempty"`
 	// Mail is how the project's .env sends mail; nil when it has no .env.
 	Mail *siteMailView `json:"mail,omitempty"`
+	// Htaccess is what the docroot's .htaccess asks for that nginx won't do.
+	Htaccess *sites.Htaccess `json:"htaccess,omitempty"`
 }
 
 type siteDBView struct {
@@ -318,6 +328,7 @@ type stateView struct {
 	HTTPS      *control.HTTPSStatus      `json:"https,omitempty"`
 	Extensions []control.ExtensionStatus `json:"extensions"`
 	ODBC       *control.ODBCStatus       `json:"odbc,omitempty"`
+	Xdebug     []control.XdebugStatus    `json:"xdebug"`
 	Shims      *shimsView                `json:"shims,omitempty"`
 	Mail       *mailView                 `json:"mail,omitempty"`
 }
@@ -347,7 +358,7 @@ type optionView struct {
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	v := stateView{Version: s.Version, Phase: "stopped", Groups: []control.Group{}, Sites: []siteView{}, Unserved: []projectView{},
-		Errors: []string{}, Warnings: []string{}, Planned: []plannedService{}, Extensions: []control.ExtensionStatus{},
+		Errors: []string{}, Warnings: []string{}, Planned: []plannedService{}, Extensions: []control.ExtensionStatus{}, Xdebug: []control.XdebugStatus{},
 		Links: map[string]string{"vc_redist": setup.VCRedistURL, "odbc": packages.ODBCDriverURL}}
 	s.mu.Lock()
 	if s.job != nil {
@@ -477,9 +488,13 @@ func (s *Server) fillStack(v *stateView, st *model.Stack, found discover.Result)
 			sv.Mail = &siteMailView{Mailer: em.Mailer, Host: em.Host, Port: em.Port,
 				Ours: st.Mail != nil && em.UsesMailpit(st.Mail.SMTPPort)}
 		}
+		if h, ok := sites.ReadHtaccess(site.Docroot); ok {
+			sv.Htaccess = &h
+		}
 		v.Sites = append(v.Sites, sv)
 	}
 	v.Unserved = unserved(st.Projects, v.Sites)
+	v.Xdebug = append(v.Xdebug, control.XdebugOf(st.Root, st)...)
 }
 
 // suggestedRoot is the folder the first-run screen offers for the stack: the
@@ -546,7 +561,7 @@ func (s *Server) startJob(w http.ResponseWriter, title string, fn func(ctx conte
 					st.State = "failed"
 				}
 			}
-		} else if s.job == j && j.Title != "Setting up kiln" {
+		} else if s.job == j && j.Title != "Setting up kiln" && j.Result == nil {
 			s.job = nil // routine jobs vanish when done; the dashboard shows the result
 		}
 		s.mu.Unlock()
@@ -785,7 +800,7 @@ func (s *Server) handleSitePHP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	over.PHP = req.PHP
-	if err := writeSiteFile(dir, over); err != nil {
+	if err := control.WriteSiteFile(dir, over); err != nil {
 		replyErr(w, http.StatusInternalServerError, err)
 		return
 	}
@@ -798,22 +813,6 @@ func (s *Server) handleSitePHP(w http.ResponseWriter, r *http.Request) {
 		s.syncGuides(r)
 	}
 	reply(w, nil)
-}
-
-func writeSiteFile(dir string, s config.Site) error {
-	path := filepath.Join(dir, config.SiteFileName)
-	if s.PHP == "" && s.Docroot == "" && len(s.Aliases) == 0 {
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		return nil
-	}
-	var b strings.Builder
-	b.WriteString("# kiln settings for this site.\n")
-	if err := toml.NewEncoder(&b).Encode(s); err != nil {
-		return err
-	}
-	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
 type packageView struct {
@@ -966,6 +965,31 @@ func (s *Server) handleExt(w http.ResponseWriter, r *http.Request) {
 	s.startJob(w, "Installing "+req.Name, func(ctx context.Context, j *Job) error {
 		return control.EnableExtensions(ctx, root, []string{req.Name}, s.extStep(j))
 	})
+}
+
+// handleXdebug turns Xdebug on or off for one PHP version; the first time
+// it's turned on, the download runs as a job with progress.
+func (s *Server) handleXdebug(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		PHP string `json:"php"`
+		On  bool   `json:"on"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		replyErr(w, http.StatusBadRequest, err)
+		return
+	}
+	root := s.root()
+	if req.On && control.XdebugNeedsDownload(r.Context(), root, req.PHP) {
+		s.startJob(w, "Installing Xdebug for PHP "+req.PHP, func(ctx context.Context, j *Job) error {
+			return control.SetXdebug(ctx, root, req.PHP, true, s.extStep(j))
+		})
+		return
+	}
+	if err := control.SetXdebug(r.Context(), root, req.PHP, req.On, nil); err != nil {
+		replyErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	reply(w, nil)
 }
 
 func (s *Server) handleRemove(w http.ResponseWriter, r *http.Request) {

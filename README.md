@@ -105,11 +105,13 @@ tray; "Stop servers and quit" ends everything. Choosing a folder that already ha
 The sidebar always shows whether the servers run, with Start or Stop, and one slot per server: filled while it
 runs, an outline when stopped, hatched when it keeps crashing.
 
-- **Sites:** pick each site's PHP version and switch its AI guide on. Click its address to open it in the browser,
+- **Sites:** **Add site → New site** makes a Laravel, WordPress, Symfony or plain PHP site with its database (see
+  [New sites](#-new-sites)); **Add a folder from elsewhere** serves a project where it is, and **Import** brings Laragon's or XAMPP's projects and
+  databases over (see [Moving from Laragon or XAMPP](#-moving-from-laragon-or-xampp)). Pick each site's PHP version and switch its AI guide on. Click its address to open it in the browser,
   its folder name to open the folder, or the terminal icon for a terminal with its PHP ready. Click a site for its details: address, PHP, AI guide, the database its `.env` uses
   (open it in phpMyAdmin, or give the site a MySQL user of its own) and logs.
-- **PHP:** each installed version with the sites that use it, its settings and extensions (php.ini), its error log
-  and Restart; versions to install or remove, and the SQL Server extensions.
+- **PHP:** each installed version with the sites that use it, an Xdebug switch, its settings and extensions
+  (php.ini), its error log and Restart; versions to install or remove, and the SQL Server extensions.
 - **Database:** turn MySQL on or off, the MySQL login (show or copy the generated password, after Windows Hello or
   your Windows password; Settings → Privacy can turn that check off), MySQL versions (switch
   with Use; each version keeps its own databases) and phpMyAdmin, which opens at `phpmyadmin.test` (or
@@ -145,6 +147,8 @@ kiln pkg install mailpit                 # catches mail on 127.0.0.1:1025, inbox
 kiln up          # renders etc\ and starts everything in the background
 kiln status
 kiln sites       # URLs, e.g. http://hello.localhost:8080
+kiln new shop --template laravel  # a new site in www with its MySQL database (wordpress, symfony, blank; --php 8.3)
+kiln import C:\laragon --env      # serve Laragon's or XAMPP's projects, copy its databases (--dry-run to look first)
 kiln project add E:\clients\acme   # serve a folder outside www, as acme (--name to pick; also: remove, list)
 kiln reload      # after editing stack.toml (folders in www\ are picked up on their own)
 kiln logs nginx -f
@@ -153,6 +157,7 @@ kiln dns on      # <site>.test addresses for every program (one admin prompt; of
 kiln https on    # trusted HTTPS for every site (Windows asks once; off / status)
 kiln guide add   # AI guide for coding agents in the current site's folder (also: remove, show)
 kiln terminal hello   # PowerShell in a site's folder; php and composer run its PHP
+kiln xdebug on --php 8.4   # step debugging for PHP 8.4 (downloads Xdebug once; off / status)
 kiln shims       # is kiln's php first on PATH? (`shims fix` puts it there)
 kiln doctor
 kiln down
@@ -164,6 +169,44 @@ Servers are downloaded on demand from their publishers (windows.php.net, nginx.o
 against the SHA-256 pins in `internal/packages/catalog.json`. To reuse builds you already have, pass
 `init --bin D:\laragon\bin`. kiln runs alongside other local stacks, and `init` moves to free ports when 80
 and 3306 are taken.
+
+## 🆕 New sites
+
+**Add site → New site** (or `kiln new NAME --template ...`) starts a site in `www`:
+
+| Template | What you get |
+|---|---|
+| Laravel | `composer create-project laravel/laravel`, a MySQL database and user of its own in `.env`, the tables migrated, `APP_URL` set and mail going to Mailpit. `--no-db` (or unticking the box) keeps Laravel's SQLite. |
+| WordPress | The WordPress release kiln pins (SHA-256 checked), a MySQL database and user in `wp-config.php` with fresh secret keys and `WP_ENVIRONMENT_TYPE` set to `local`. Open the site to finish WordPress's own install. |
+| Symfony | `composer create-project symfony/skeleton`. |
+| Plain PHP | A folder with an `index.php`. |
+
+Composer runs with the PHP version you pick, so it chooses the newest Laravel or Symfony that PHP can run; a
+version other than the default is pinned in the site's `.kiln.toml`. The database is named after the site (`my-shop`
+becomes `my_shop`), and kiln refuses a name whose database already exists rather than touch it. The site is built
+in a hidden folder (`www\.kiln-new-<name>`) and moved into place when it's ready; if a step fails, that folder and
+the database are removed and Composer's output stays in `logs\new-site-<name>.log`. MySQL has to be running for
+templates with a database.
+
+## 📦 Moving from Laragon or XAMPP
+
+**Add site → Import from Laragon or XAMPP** (or `kiln import C:\laragon`) finds it in `C:\laragon`, `D:\laragon`,
+`C:\xampp` or `D:\xampp`, or in the folder you choose, and lists its projects and databases to tick:
+
+- **Projects** in its `www` (Laragon) or `htdocs` (XAMPP) are served where they are, like Add a folder from
+  elsewhere; nothing is moved. A name kiln already uses gets `-2`.
+- **Databases** are copied into kiln's MySQL. kiln starts Laragon's or XAMPP's own MySQL for a moment to read them,
+  with no TCP port (on a named pipe) and without its `my.ini`, so it needs to be stopped first. It's shut
+  down cleanly afterwards, and its data folder is otherwise left as it is. A database kiln's MySQL already has is
+  skipped, never overwritten; a copy that fails partway is removed. The log is `logs\import.log`.
+- **Point the projects at kiln's MySQL** (`--env`), off unless you tick it, gives each project whose `.env` or
+  `wp-config.php` names a copied database a MySQL user of its own, and writes that login and kiln's port into
+  the file. The import lists every file it changed. Import again with it ticked to do this later.
+
+Views, triggers, routines and events come over too, owned by kiln's root: the account that owned them before
+rarely exists in kiln's MySQL. Laragon's `*.test` lines in the Windows hosts file are left alone. From MariaDB,
+kiln maps MariaDB 11's default collation to MySQL's; anything else MySQL doesn't accept stops that database's
+copy, with the reason.
 
 ## 🐘 PHP and Composer in terminals
 
@@ -271,6 +314,26 @@ over.
 
 `.user.ini` covers per-site settings like `memory_limit`, `upload_max_filesize`, `post_max_size` and
 `max_execution_time`. Extensions and opcache are set per PHP version.
+
+kiln serves sites with nginx, which doesn't read `.htaccess` files. A front controller (Laravel's, WordPress's,
+anything that sends missing paths to `index.php`) needs nothing, since kiln's nginx already does that. When a
+site's `.htaccess` asks for more (rewrites, redirects, `Require`/`Deny` rules, `php_value`), its details on the
+Sites page list those lines and give the `php_value` ones as `.user.ini` lines.
+
+### Xdebug
+
+Each PHP version has its own Xdebug switch on the PHP page (`kiln xdebug on --php 8.4` in a terminal). The first
+time, kiln downloads Xdebug for that version from php.net's PECL builds, checked against a pinned SHA-256, and adds
+`zend_extension=xdebug` to that version's php.ini with `xdebug.mode = debug` and
+`xdebug.start_with_request = trigger`. Debugging starts only when a request asks for it:
+
+- **A page:** have your editor listen on port 9003 (VS Code's PHP Debug "Listen for Xdebug", or PhpStorm's
+  phone icon), then add `?XDEBUG_TRIGGER=1` to the address, or use the Xdebug browser extension.
+- **A command:** `$env:XDEBUG_SESSION=1; php artisan test` in PowerShell.
+
+Requests without the trigger don't wait on a debugger, though PHP still runs slower with Xdebug loaded, so turn
+it off when you're done. Change the mode or port in that version's php.ini; turning Xdebug off keeps your settings
+for next time.
 
 ## 🛠️ Build from source
 

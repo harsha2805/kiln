@@ -17,6 +17,7 @@ const ICONS = {
   cross: '<path d="m4.5 4.5 7 7m0-7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   ring: '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   spin: '<path d="M8 3a5 5 0 1 0 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur=".9s" repeatCount="indefinite"/></path>',
+  download: '<path d="M8 2.5v7.5M4.8 6.8 8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
   copy: '<g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3"/><path d="M3.5 10.5V3.8c0-.4.3-.8.8-.8h6.2"/></g>',
   eye: '<g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="2"/></g>',
   eyeOff: '<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M6.3 4.1A6.6 6.6 0 0 1 8 3.8C12 3.8 14.2 8 14.2 8a10.6 10.6 0 0 1-1.7 2.3M10.1 11.6a5.9 5.9 0 0 1-2.1.6C4 12.2 1.8 8 1.8 8a10.9 10.9 0 0 1 2.4-2.9"/><path d="M6.6 6.6a2 2 0 0 0 2.8 2.8M2.5 2.5l11 11"/></g>',
@@ -201,6 +202,8 @@ function render() {
   if (page === "settings") renderSettings();
   patchProgress();
   finishInstallJob();
+  drawNewSite();
+  drawImport();
 }
 
 function go(p) {
@@ -386,6 +389,299 @@ async function removeProject(name) {
   act("/api/project/remove", { name }, `${name} is no longer served`).catch(() => {});
 }
 
+// ---- new site ------------------------------------------------------------------
+// The Add site menu's "New site…" makes a site from a template as a job. The
+// dialog shows the form, then the job's steps, then the result; closed while
+// the job runs, the status line carries on and a toast reports the result.
+
+let nsTemplates = null; // GET /api/site/templates, once
+let nsForm = { template: "laravel", name: "", php: "", db: true, problem: "" };
+const siteJob = () => S && S.job && S.job.title.startsWith("Creating ") ? S.job : null;
+let nsSeen = null; // the finished job the dialog showed, so a late poll doesn't toast it again
+
+async function newSite() {
+  const dlg = $("#newsite");
+  if (!nsTemplates) {
+    try { nsTemplates = await api("/api/site/templates"); } catch (e) { toast(e.message, true); return; }
+  }
+  drawn.newsite = null;
+  if (!dlg.open) dlg.showModal();
+  drawNewSite();
+  (siteJob() ? $("#ns-foot button") : $("#ns-name"))?.focus();
+}
+$("#newsite").addEventListener("close", () => {
+  const job = siteJob();
+  if (!job || !job.finished) return;
+  nsSeen = job;
+  S.job = null; // seen in the dialog: no toast for it
+  api("/api/job/dismiss", {}).then(() => poll(true)).catch(() => {});
+});
+$("#newsite").addEventListener("click", (e) => { if (e.target === e.currentTarget && !siteJob()) e.currentTarget.close(); });
+
+// nsAddress is where a site called name will answer, after the pattern of the
+// sites already served (scheme, .test or .localhost, port).
+function nsAddress(name) {
+  const s = S.sites.find((x) => !x.project && x.url) || S.sites[0];
+  if (!s) return `${name}.test`;
+  return s.url.replace(`//${s.slug}.`, `//${name}.`);
+}
+
+function drawNewSite() {
+  const dlg = $("#newsite");
+  const job = siteJob();
+  if (!dlg.open) {
+    // Finished while the dialog was closed: say so once.
+    if (job && job.finished) {
+      const seen = nsSeen && nsSeen.title === job.title && nsSeen.error === job.error;
+      if (!seen && job.error) toast(`${job.title} failed: ${job.error.split("\n")[0]}`, true);
+      else if (!seen && job.result) toast(`${job.result.name} is ready at ${job.result.url}`);
+      api("/api/job/dismiss", {}).then(() => poll(true)).catch(() => {});
+      S.job = null;
+    }
+    return;
+  }
+  // Not the name: typing mustn't redraw the field under the caret.
+  draw("newsite", [job && progressKey(job), job?.result, nsForm.template, nsForm.db, S.running, S.phps, S.default_php, jobBusy()], () => {
+    const body = $("#ns-body"), foot = $("#ns-foot");
+    if (job && job.result) {
+      const r = job.result;
+      $("#ns-title").textContent = `${r.name} is ready`;
+      body.innerHTML = `<div class="ns-done"><p><a href="#" id="ns-url">${esc(r.url)}</a> on PHP ${esc(r.php)}.</p>
+        ${r.database ? `<p>Its MySQL database is <b class="mono">${esc(r.database)}</b>, with a user of its own, <b class="mono">${esc(r.user)}</b>; the login is in its <span class="mono">${r.template === "wordpress" ? "wp-config.php" : ".env"}</span>.</p>` : ""}
+        ${r.next ? `<p>${esc(r.next)}</p>` : ""}
+        <p class="muted mono" style="font-size:12px">${esc(r.dir)}</p></div>`;
+      foot.innerHTML = `<button type="button" class="btn" id="ns-folder">${icon("folder")}Open folder</button>
+        <button type="button" class="btn" id="ns-close">Close</button>
+        <button type="button" class="btn primary" id="ns-open">${icon("open")}Open site</button>`;
+      const finish = () => { selected = r.name; dlg.close(); go("sites"); };
+      $("#ns-url").onclick = (e) => { e.preventDefault(); open("url", r.url); };
+      $("#ns-open").onclick = () => { open("url", r.url); finish(); };
+      $("#ns-folder").onclick = () => open("folder", r.dir);
+      $("#ns-close").onclick = finish;
+      return;
+    }
+    if (job) {
+      $("#ns-title").textContent = job.error ? `Couldn't create ${job.title.slice(9)}` : job.title + "…";
+      body.innerHTML = `${stepsHTML(job)}
+        ${job.error ? `<p>Nothing was left behind: no folder in www and no database.</p><pre class="ns-err">${esc(job.error)}</pre>` : '<p class="muted">You can close this; the site appears in the list when it\'s ready.</p>'}`;
+      const log = /\(everything it printed is in .*\\([^\\]+\.log)\)/.exec(job.error || "");
+      foot.innerHTML = job.error
+        ? `${log ? `<button type="button" class="btn" id="ns-log">${icon("logs")}Log</button>` : ""}<button type="button" class="btn" id="ns-close">Close</button><button type="button" class="btn primary" id="ns-back">Back</button>`
+        : `<button type="button" class="btn" id="ns-close">Close</button>`;
+      $("#ns-close").onclick = () => dlg.close();
+      $("#ns-back") && ($("#ns-back").onclick = () => api("/api/job/dismiss", {}).then(() => { S.job = null; drawn.newsite = null; drawNewSite(); poll(true); }));
+      $("#ns-log") && ($("#ns-log").onclick = () => { dlg.close(); showLog(log[1]); });
+      return;
+    }
+    $("#ns-title").textContent = "New site";
+    const t = nsTemplates.templates.find((x) => x.id === nsForm.template) || nsTemplates.templates[0];
+    const needsDB = t.db && (t.id !== "laravel" || nsForm.db);
+    const blocked = needsDB && !S.running;
+    const about = (x) => x.id === "wordpress" && nsTemplates.wordpress ? x.about.replace("WordPress", "WordPress " + nsTemplates.wordpress) : x.about;
+    const phps = [...new Set(S.phps)].sort().reverse();
+    body.innerHTML = `<div class="tpl-grid" role="radiogroup" aria-label="Template">${nsTemplates.templates.map((x) => `
+        <label class="tpl"><input type="radio" name="ns-tpl" value="${esc(x.id)}" ${x.id === t.id ? "checked" : ""}><span><b>${esc(x.title)}</b><small>${esc(about(x))}</small></span></label>`).join("")}</div>
+      <div class="ns-fields">
+        <label for="ns-name">Name</label><input type="text" id="ns-name" value="${esc(nsForm.name)}" placeholder="shop" spellcheck="false" autocomplete="off" aria-describedby="ns-name-sub">
+        <div class="sub ${nsForm.problem ? "bad" : ""}" id="ns-name-sub">${nsForm.problem ? esc(nsForm.problem) : nsForm.name ? `${esc(nsAddress(nsForm.name))} · www\\${esc(nsForm.name)}` : "Lowercase letters, digits and dashes. It's the folder in www and the address."}</div>
+        <label for="ns-php">PHP</label><select id="ns-php">
+          <option value="">Default (${esc(S.default_php || "")})</option>${phps.filter((v) => v !== S.default_php).map((v) => `<option value="${esc(v)}" ${nsForm.php === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+        ${t.id === "laravel" ? `<label class="ns-check"><input type="checkbox" id="ns-db" ${nsForm.db ? "checked" : ""}>Make a MySQL database and user (off: SQLite)</label>` : ""}
+      </div>
+      ${blocked ? `<div class="notice warn">Start the servers first: kiln makes the site's database in MySQL.</div>`
+        : t.composer ? `<p class="muted">Composer downloads ${esc(t.title)} from the internet, so this takes a minute or two.</p>` : ""}`;
+    foot.innerHTML = `<button type="button" class="btn" id="ns-cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="ns-create" ${blocked || jobBusy() ? "disabled" : ""}>Create site</button>`;
+    body.querySelectorAll('input[name="ns-tpl"]').forEach((r) => (r.onchange = () => { nsForm = { ...nsForm, template: r.value }; }));
+    const name = $("#ns-name");
+    name.oninput = () => {
+      nsForm.name = name.value.trim().toLowerCase();
+      nsForm.problem = nsForm.name && !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(nsForm.name) ? "Use lowercase letters, digits and dashes, starting and ending with a letter or digit." : "";
+      const sub = $("#ns-name-sub");
+      sub.classList.toggle("bad", !!nsForm.problem);
+      sub.textContent = nsForm.problem || (nsForm.name ? `${nsAddress(nsForm.name)} · www\\${nsForm.name}` : "");
+    };
+    $("#ns-php").onchange = (e) => { nsForm.php = e.target.value; };
+    $("#ns-db") && ($("#ns-db").onchange = (e) => { nsForm = { ...nsForm, db: e.target.checked }; });
+    $("#ns-cancel").onclick = () => dlg.close();
+  });
+}
+$("#ns-form").onsubmit = async (e) => {
+  e.preventDefault();
+  if (siteJob()) return;
+  const f = nsForm;
+  if (!f.name || f.problem) { f.problem ||= "Give the site a name."; drawn.newsite = null; drawNewSite(); $("#ns-name")?.focus(); return; }
+  const btn = $("#ns-create");
+  if (btn) btn.disabled = true;
+  try {
+    await api("/api/site/new", { name: f.name, template: f.template, php: f.php, no_db: f.template === "laravel" && !f.db });
+    nsForm = { ...f, problem: "" };
+    poll(true);
+  } catch (err) {
+    nsForm = { ...f, name: err.status === 409 && err.data?.suggestion ? err.data.suggestion : f.name, problem: err.message };
+    drawn.newsite = null;
+    drawNewSite();
+    $("#ns-name")?.select();
+  }
+};
+
+// ---- import ------------------------------------------------------------------
+// "Import from Laragon or XAMPP…" finds the other stack, lists its projects
+// and databases to tick, and runs the import as a job, like New site.
+
+let imSrc = null, imDir = "", imProblem = "", imLooking = false;
+let imSel = { projects: new Set(), dbs: new Set(), env: false };
+let imSeen = null;
+const importJob = () => S && S.job && S.job.title.startsWith("Importing from ") ? S.job : null;
+
+// stepsHTML lists a job's steps; a download shows its progress bar, a copy
+// of unknown size how much has gone.
+function stepsHTML(job) {
+  const stepIcon = (s) => s.state === "done" ? icon("check", "icon") : s.state === "failed" ? icon("cross", "icon")
+    : s.state === "running" ? icon("spin", "icon") : icon("ring", "icon");
+  return `<div class="steps">${job.steps.map((s) => `<div class="step ${esc(s.state)}">${stepIcon(s)}<span>${esc(s.label)}</span>
+      <span class="amount num">${s.total ? pctText(s, "slash", `${size(s.done || 0)} / ${size(s.total)}`) : s.done && s.state === "running" ? size(s.done) : ""}</span>
+      ${s.total ? `<div class="bar-track">${barFill(s)}</div>` : ""}</div>`).join("") || '<div class="muted">Starting…</div>'}</div>`;
+}
+
+async function importFind(dir) {
+  imLooking = true; imProblem = ""; drawn.importer = null; drawImport();
+  try {
+    imSrc = await api("/api/import/find", { dir });
+    imDir = imSrc.dir;
+    imSel = {
+      projects: new Set(imSrc.projects.filter((p) => !p.served).map((p) => p.dir)),
+      dbs: new Set(imSrc.databases.filter((d) => !d.in_kiln).map((d) => d.name)),
+      env: imSel.env,
+    };
+  } catch (e) {
+    imSrc = null; imProblem = e.message;
+  }
+  imLooking = false; drawn.importer = null; drawImport();
+}
+
+function openImport() {
+  const dlg = $("#importer");
+  drawn.importer = null;
+  if (!dlg.open) dlg.showModal();
+  if (!importJob() && !imLooking) importFind(imSrc ? imSrc.dir : imDir);
+  else drawImport();
+}
+$("#importer").addEventListener("close", () => {
+  const job = importJob();
+  if (!job || !job.finished) return;
+  imSeen = job;
+  S.job = null;
+  if (job.result) imSrc = null; // what's left there has changed: look again next time
+  api("/api/job/dismiss", {}).then(() => poll(true)).catch(() => {});
+});
+$("#importer").addEventListener("click", (e) => { if (e.target === e.currentTarget && !importJob()) e.currentTarget.close(); });
+
+function drawImport() {
+  const dlg = $("#importer");
+  const job = importJob();
+  if (!dlg.open) {
+    if (job && job.finished) {
+      const seen = imSeen && imSeen.title === job.title && imSeen.error === job.error;
+      if (!seen && job.error) toast(`${job.title} failed: ${job.error.split("\n")[0]}`, true);
+      else if (!seen && job.result) toast(`Imported from ${job.result.kind}`);
+      imSeen = job;
+      api("/api/job/dismiss", {}).then(() => poll(true)).catch(() => {});
+      S.job = null;
+    }
+    return;
+  }
+  draw("importer", [job && progressKey(job), job?.result, imSrc, imProblem, imLooking, S.running, jobBusy(), [...imSel.projects], [...imSel.dbs], imSel.env], () => {
+    const body = $("#im-body"), foot = $("#im-foot");
+    if (job && job.result) {
+      const r = job.result;
+      const list = (xs) => xs.map((x) => `<li class="mono">${esc(x)}</li>`).join("");
+      $("#im-title").textContent = `Imported from ${r.kind}`;
+      body.innerHTML = `<div class="ns-done">
+        ${r.sites?.length ? `<p>Serving ${r.sites.length === 1 ? "this project" : "these projects"} where ${r.sites.length === 1 ? "it is" : "they are"}:</p><ul class="im-list">${list(r.sites)}</ul>` : ""}
+        ${r.databases?.length ? `<p>Copied into kiln's MySQL:</p><ul class="im-list">${list(r.databases)}</ul>` : ""}
+        ${r.changed?.length ? `<p>Changed to use kiln's MySQL, each with a user of its own:</p><ul class="im-list">${list(r.changed)}</ul>` : ""}
+        ${(r.notes || []).map((n) => `<p class="muted">${esc(n)}</p>`).join("")}
+        ${r.databases?.length && !r.changed?.length ? `<p class="muted">The projects' settings still name ${esc(r.kind)}'s login and port. To point them at kiln's MySQL, import again and tick the last box: what's already here is skipped.</p>` : ""}</div>`;
+      foot.innerHTML = `<button type="button" class="btn primary" id="im-close">Done</button>`;
+      $("#im-close").onclick = () => { dlg.close(); go("sites"); };
+      return;
+    }
+    if (job) {
+      $("#im-title").textContent = job.error ? `Couldn't finish the import` : job.title + "…";
+      body.innerHTML = stepsHTML(job) + (job.error
+        ? `<p>Steps marked done stay done; a database that failed partway was removed from kiln's MySQL.</p><pre class="ns-err">${esc(job.error)}</pre>`
+        : '<p class="muted">You can close this; it carries on.</p>');
+      foot.innerHTML = job.error
+        ? `${/import\.log/.test(job.error) ? `<button type="button" class="btn" id="im-log">${icon("logs")}Log</button>` : ""}<button type="button" class="btn" id="im-close">Close</button><button type="button" class="btn primary" id="im-back">Back</button>`
+        : `<button type="button" class="btn" id="im-close">Close</button>`;
+      $("#im-close").onclick = () => dlg.close();
+      $("#im-back") && ($("#im-back").onclick = () => api("/api/job/dismiss", {}).then(() => { S.job = null; imSrc = null; dlg.close(); poll(true); openImport(); }));
+      $("#im-log") && ($("#im-log").onclick = () => { dlg.close(); showLog("import.log"); });
+      return;
+    }
+    $("#im-title").textContent = "Import from Laragon or XAMPP";
+    const src = imSrc;
+    const folder = `<div class="ns-fields">
+        <label for="im-dir">Folder</label><div class="im-dir"><input type="text" id="im-dir" value="${esc(imDir)}" placeholder="C:\\laragon" spellcheck="false" autocomplete="off">
+          <button type="button" class="btn" id="im-browse">${icon("open")}Browse…</button></div>
+        <div class="sub ${imProblem ? "bad" : ""}">${imLooking ? "Looking…" : imProblem ? esc(imProblem) : src ? `${esc(src.kind)}${src.mysql ? ` with ${esc(src.mysql)}` : ""}` : ""}</div></div>`;
+    if (!src) {
+      body.innerHTML = folder + `<p class="muted">kiln serves the projects where they are and copies the databases; nothing in that folder is moved or deleted.</p>`;
+      foot.innerHTML = `<button type="button" class="btn" id="im-cancel">Cancel</button><button type="submit" class="btn primary" id="im-look" ${imLooking ? "disabled" : ""}>Look</button>`;
+    } else {
+      const proj = src.projects.map((p) => `<label class="im-row ${p.served ? "off" : ""}"><input type="checkbox" data-p="${esc(p.dir)}" ${p.served ? "disabled" : imSel.projects.has(p.dir) ? "checked" : ""}>
+          <span class="mono">${esc(p.name)}</span><small>${p.served ? `already served as ${esc(p.served)}` : p.db ? `database ${esc(p.db)}` : ""}</small></label>`).join("");
+      const dbs = src.databases.map((d) => `<label class="im-row ${d.in_kiln ? "off" : ""}"><input type="checkbox" data-d="${esc(d.name)}" ${d.in_kiln ? "disabled" : imSel.dbs.has(d.name) ? "checked" : ""}>
+          <span class="mono">${esc(d.name)}</span><small>${d.in_kiln ? "kiln's MySQL has one already; left alone" : size(d.size)}</small></label>`).join("");
+      const wantDB = imSel.dbs.size > 0;
+      const blocked = wantDB && (src.running || !!src.kiln_mysql);
+      body.innerHTML = folder + `
+        <div class="group-label">Projects <span class="muted" style="font-weight:400" title="${esc(src.www)}">in ${esc(src.www.split("\\").pop())}</span></div>
+        <div class="im-group">${proj || '<p class="muted">None.</p>'}</div>
+        ${src.mysql ? `<div class="group-label">Databases <span class="muted" style="font-weight:400">copied; ${esc(src.kind)}'s stay as they are</span></div>
+        <div class="im-group">${dbs || '<p class="muted">None besides MySQL\'s own.</p>'}</div>` : `<p class="muted">No MySQL with a data folder here, so there are no databases to copy.</p>`}
+        ${src.projects.length && src.databases.length ? `<label class="ns-check"><input type="checkbox" id="im-env" ${imSel.env ? "checked" : ""}>Point the projects' .env and wp-config.php at kiln's MySQL, each with a user of its own</label>` : ""}
+        ${wantDB && src.running ? `<div class="notice warn">${esc(src.kind)}'s MySQL is running. Stop it (${esc(src.kind)}'s Stop all) so kiln can read the databases, then look again.</div>`
+          : wantDB && src.kiln_mysql ? `<div class="notice warn">${esc(src.kiln_mysql)}</div>`
+          : wantDB ? `<p class="muted">kiln starts ${esc(src.kind)}'s MySQL for a moment to read the databases.</p>` : ""}`;
+      foot.innerHTML = `<button type="button" class="btn" id="im-cancel">Cancel</button>
+        ${blocked ? `<button type="button" class="btn" id="im-again">Look again</button>` : ""}
+        <button type="submit" class="btn primary" id="im-go" ${blocked || jobBusy() || !(imSel.projects.size || imSel.dbs.size || imSel.env) ? "disabled" : ""}>Import</button>`;
+      body.querySelectorAll("input[data-p]").forEach((c) => (c.onchange = () => { c.checked ? imSel.projects.add(c.dataset.p) : imSel.projects.delete(c.dataset.p); drawn.importer = null; drawImport(); }));
+      body.querySelectorAll("input[data-d]").forEach((c) => (c.onchange = () => { c.checked ? imSel.dbs.add(c.dataset.d) : imSel.dbs.delete(c.dataset.d); drawn.importer = null; drawImport(); }));
+      $("#im-env") && ($("#im-env").onchange = (e) => { imSel.env = e.target.checked; drawn.importer = null; drawImport(); });
+      $("#im-again") && ($("#im-again").onclick = () => importFind(imDir));
+    }
+    const dirIn = $("#im-dir");
+    dirIn.oninput = () => { imDir = dirIn.value; };
+    dirIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); importFind(imDir); } };
+    dirIn.onchange = () => { if (src && dirIn.value.trim() !== src.dir) importFind(imDir); };
+    $("#im-browse").onclick = async () => {
+      try {
+        const res = await api("/api/project/pick", { title: "Choose the Laragon or XAMPP folder" });
+        if (res.dir) { imDir = res.dir; importFind(res.dir); }
+      } catch (e) { toast(e.message, true); }
+    };
+    $("#im-cancel").onclick = () => dlg.close();
+  });
+}
+$("#im-form").onsubmit = async (e) => {
+  e.preventDefault();
+  if (importJob() || imLooking) return;
+  if (!imSrc || imSrc.dir !== imDir.trim()) { importFind(imDir); return; }
+  const btn = $("#im-go");
+  if (btn) btn.disabled = true;
+  // With env on, the already-served projects get their settings changed too.
+  const projects = imSel.env ? [...new Set([...imSel.projects, ...imSrc.projects.filter((p) => p.served).map((p) => p.dir)])] : [...imSel.projects];
+  try {
+    await api("/api/import", { dir: imSrc.dir, projects, databases: [...imSel.dbs], env: imSel.env });
+    poll(true);
+  } catch (err) {
+    imProblem = err.message; drawn.importer = null; drawImport();
+  }
+};
+
 // siteMark is a site's slot shape: its PHP version's state while serving.
 function siteMark(s) {
   if (!S.running) return ["off", "Not served while the servers are stopped"];
@@ -548,6 +844,7 @@ function renderPanel() {
           <label class="toggle-row" title="Writes .kiln/ai-guide.md (kept out of git) and a short pointer in AGENTS.md and CLAUDE.md. Your own text there is left alone."><span class="switch"><input type="checkbox" id="p-guide" ${s.guide ? "checked" : ""}><span></span></span>
             ${s.guide ? "On: coding agents know this site's URL, PHP, database and logs." : "Off: tell coding agents how this site runs here."}</label>
           </div>
+        ${panelHtaccess(s)}
         <div><div class="group-label">Database <span class="muted" style="font-weight:400">shared by every site</span></div>${dbHTML}</div>
         <div><div class="group-label">Mail</div>${panelMail(s)}</div>
         <div><div class="group-label">Recent errors ${dev ? '<span class="tag">sample</span>' : ""}</div>${errs}
@@ -578,6 +875,21 @@ function renderPanel() {
     $("#p-access").onclick = () => showLog(`sites/${s.slug}.access.log`);
     $("#p-php").onchange = (e) => setPHP(s, e.target.value);
   });
+}
+
+// panelHtaccess warns that nginx ignores what the site's .htaccess asks for
+// beyond a front controller, and gives php_value lines as .user.ini ones.
+function panelHtaccess(s) {
+  const h = s.htaccess;
+  if (!h) return "";
+  const n = (h.rules?.length || 0) + (h.php?.length || 0) + (h.access?.length || 0);
+  const lines = [...(h.rules || []), ...(h.php || []), ...(h.access || [])];
+  return `<div><div class="group-label">.htaccess</div>
+    <div class="notice warn" style="display:block"><b>${n === 1 ? "A line" : `${n} lines`} won't apply here.</b> kiln serves sites with nginx, which doesn't read .htaccess files.
+      ${h.access?.length ? " Requests it blocks under Apache are allowed here." : ""}
+      <details style="margin-top:6px"><summary>Show ${n === 1 ? "it" : "them"}</summary><pre class="mono" style="white-space:pre-wrap;margin:6px 0 0;font-size:11.5px">${esc(lines.join("\n"))}</pre></details>
+      ${h.user_ini?.length ? `<div style="margin-top:6px">PHP settings work from a <span class="mono">.user.ini</span> in the docroot instead:<pre class="mono" style="white-space:pre-wrap;margin:4px 0 0;font-size:11.5px">${esc(h.user_ini.join("\n"))}</pre></div>` : ""}
+    </div></div>`;
 }
 
 // CONN_NAMES spell Laravel's DB_CONNECTION values for people.
@@ -810,14 +1122,15 @@ function renderPHP() {
   const groups = services().filter((g) => g.name.startsWith("php-"));
   $("#php-default").textContent = S.default_php ? `New sites use PHP ${S.default_php}` : "";
   const job = installJob();
-  draw("php", [groups, S.running, S.sites.map((s) => [s.slug, s.php]), S.default_php, S.warnings, packages, progressKey(job), S.extensions, S.odbc, jobBusy()], () => {
+  draw("php", [groups, S.running, S.sites.map((s) => [s.slug, s.php]), S.default_php, S.warnings, packages, progressKey(job), S.extensions, S.odbc, S.xdebug, jobBusy()], () => {
     const el = $("#php");
     const cards = groups.map((g) => {
       const v = g.name.slice(4);
       const users = S.sites.filter((s) => s.php === v).map((s) => s.slug);
       const body = `<dl class="facts">
           ${S.running && g.ports ? `<dt>Port</dt><dd class="mono">${esc(portText(g.ports))}</dd>` : ""}
-          <dt>Sites</dt><dd>${users.length ? esc(users.join(", ")) : '<span class="muted">None yet</span>'}${v === S.default_php ? ' <span class="note">default for new sites</span>' : ""}</dd></dl>`;
+          <dt>Sites</dt><dd>${users.length ? esc(users.join(", ")) : '<span class="muted">None yet</span>'}${v === S.default_php ? ' <span class="note">default for new sites</span>' : ""}</dd>
+          ${xdebugFact(v)}</dl>`;
       const buttons = `<button class="btn small" data-phpini="${esc(v)}" title="Change PHP ${esc(v)}'s settings and extensions in a form. Saving restarts it.">Settings and extensions</button>
         <button class="btn small ghost" data-phpini-text="${esc(v)}" title="Open the php.ini of PHP ${esc(v)} in your text editor">${icon("open")}php.ini as text</button>
         <button class="btn small ghost" data-log="${esc(logFor(g.name))}">${icon("logs")}Error log</button>
@@ -842,9 +1155,35 @@ function renderPHP() {
       })) return;
       act("/api/ext", { name, on: on === "1" }, on === "0" ? `Turned off ${name}` : "").catch(() => {});
     }));
+    el.querySelectorAll("[data-xdebug]").forEach((b) => (b.onchange = () => {
+      const v = b.dataset.xdebug;
+      act("/api/xdebug", { php: v, on: b.checked }, b.checked ? "" : `Xdebug is off for PHP ${v}`).catch(() => { b.checked = !b.checked; });
+    }));
     $("#odbc-get") && ($("#odbc-get").onclick = () => open("url", S.links.odbc));
     wireVersions(el);
   });
+}
+
+// xdebugFact is the Xdebug line of a PHP card: a switch, the settings it runs
+// with, and how to start a session. The first switch-on downloads it.
+const START_WORDS = { trigger: "when a request asks", yes: "on every request", no: "at xdebug_break()", default: "when a request asks" };
+function xdebugFact(v) {
+  const x = (S.xdebug || []).find((d) => d.php === v);
+  if (!x || (!x.available && !x.on)) return "";
+  const job = installJob();
+  if (job && job.title === `Installing Xdebug for PHP ${v}` && !job.finished) {
+    const step = job.steps.find((s) => s.state === "running") || job.steps[job.steps.length - 1];
+    return `<dt>Xdebug</dt><dd><div class="progress"><div class="bar-track">${barFill(step)}</div><div class="muted">Downloading Xdebug ${esc(x.version)}…</div></div></dd>`;
+  }
+  const o = x.on;
+  const sw = `<label class="switch" title="${o ? "Turn Xdebug off" : x.installed ? "Turn Xdebug on" : `Download Xdebug ${esc(x.version)} (under 1 MB) and turn it on`} for PHP ${esc(v)}. PHP restarts.">
+    <input type="checkbox" data-xdebug="${esc(v)}" ${o ? "checked" : ""} ${jobBusy() ? "disabled" : ""} aria-label="Xdebug for PHP ${esc(v)}"><span></span></label>`;
+  if (!o) return `<dt>Xdebug</dt><dd class="xd">${sw}<span class="muted">Off</span></dd>`;
+  const debug = /\bdebug\b/.test(o.mode);
+  const how = debug && /^(trigger|default)$/.test(o.start)
+    ? `Have your editor listen on port ${esc(o.port)}, then add <span class="mono">?XDEBUG_TRIGGER=1</span> to a page's address or use the Xdebug browser extension.`
+    : debug ? `Your editor gets a session ${esc(START_WORDS[o.start] || o.start)}, on port ${esc(o.port)}.` : "Step debugging is off in this mode; set xdebug.mode to debug in php.ini.";
+  return `<dt>Xdebug</dt><dd class="xd">${sw}<span>On <span class="note">mode ${esc(o.mode)}</span></span></dd><dt></dt><dd class="muted xd-how">${how} PHP runs slower while it's on.</dd>`;
 }
 
 // extensionsSection lists the PHP extensions kiln downloads itself (php.net's
@@ -1877,17 +2216,21 @@ function closeMenu(refocus = true) {
   addBtn.setAttribute("aria-expanded", "false");
 }
 addBtn.innerHTML = icon("plus") + "Add site" + icon("chevron");
+$("#menu-new").innerHTML = `${icon("plus")}<span>New site…<small>Laravel, WordPress, Symfony or plain PHP, with its database</small></span>`;
 $("#menu-www").innerHTML = `${icon("folder")}<span>Open the www folder<small>Every folder you put in it is a site</small></span>`;
-$("#menu-folder").innerHTML = `${icon("plus")}<span>Add a folder from elsewhere…<small>Serve a project without moving it</small></span>`;
+$("#menu-folder").innerHTML = `${icon("open")}<span>Add a folder from elsewhere…<small>Serve a project without moving it</small></span>`;
+$("#menu-import").innerHTML = `${icon("download")}<span>Import from Laragon or XAMPP…<small>Serve its projects and copy its databases</small></span>`;
 addBtn.onclick = (e) => {
   e.stopPropagation();
   const opening = menu.hidden;
   menu.hidden = !opening;
   addBtn.setAttribute("aria-expanded", String(opening));
-  if (opening) $("#menu-www").focus();
+  if (opening) $("#menu-new").focus();
 };
 $("#menu-www").onclick = () => { closeMenu(); open("folder", S.www); };
 $("#menu-folder").onclick = pickProject;
+$("#menu-new").onclick = () => { closeMenu(false); newSite(); };
+$("#menu-import").onclick = () => { closeMenu(false); openImport(); };
 menu.onkeydown = (e) => {
   const items = [...menu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
   if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
@@ -1898,7 +2241,7 @@ menu.onkeydown = (e) => {
 };
 document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".menu-wrap")) closeMenu(); });
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || $("#ini").open || $("#ask").open) return;
+  if (e.key !== "Escape" || $("#ini").open || $("#ask").open || $("#newsite").open || $("#importer").open) return;
   if (!menu.hidden) { closeMenu(); addBtn.focus(); return; }
   if (selected && page === "sites") select(selected);
 });

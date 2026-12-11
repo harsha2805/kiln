@@ -5,6 +5,33 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.2.0] — 2026-12-11
+
+### Added
+- **New site from a template.** Add site → New site makes a Laravel, WordPress, Symfony or plain PHP site in `www`
+  (or `kiln new shop --template laravel` in a terminal). Laravel and WordPress get a MySQL database and a user of
+  their own, written into `.env` or `wp-config.php`; Laravel's tables are created and its mail goes to Mailpit, and
+  WordPress 7.2 (checked against a pinned SHA-256) opens on its install page. Composer runs with the PHP version you
+  pick, so it installs the newest Laravel or Symfony that PHP can run, and a version other than the default is pinned
+  for the site. The site is built out of sight and appears only once it works; if a step fails, kiln removes the
+  folder and the database it made, and keeps Composer's output in `logs\new-site-<name>.log`.
+- **Xdebug, one switch per PHP version.** Turn it on from a PHP version's card on the PHP page, or with
+  `kiln xdebug on --php 8.4`. The first time, kiln downloads Xdebug 3.5.3 for that version from php.net's PECL
+  builds (under 1 MB, checked against a pinned SHA-256). It's set up for step debugging that starts only when a
+  request asks for it: have your editor listen on port 9003, then add `?XDEBUG_TRIGGER=1` to a page's address or
+  use the Xdebug browser extension. Pages without the trigger don't wait on a debugger. Settings stay in that
+  version's php.ini to change, and a site's AI guide says when Xdebug is on and how to start a session.
+- **Import from Laragon or XAMPP.** Add site → Import (or `kiln import C:\laragon`) serves the projects in its
+  `www` or `htdocs` where they are, and copies its databases into kiln's MySQL. To read them, kiln starts that
+  stack's own MySQL for a moment, with no TCP port and without its settings, then stops it cleanly; its
+  data folder and files stay as they are. A database kiln already has is left alone, and a copy that fails partway is
+  removed. Ticking "Point the projects at kiln's MySQL" gives each project a MySQL user of its own and writes it
+  into its `.env` or `wp-config.php`; every file changed is listed. Stop Laragon or XAMPP first.
+- **A site's details say when its `.htaccess` won't apply.** kiln serves sites with nginx, which doesn't read
+  `.htaccess`. When a site's file has rewrites, redirects, access rules or `php_value` lines beyond the usual front
+  controller (Laravel's and WordPress's own files say nothing), the site's details list them, and give the PHP
+  settings as `.user.ini` lines, which kiln does read. The AI guide lists them for coding agents too.
+
 ## [2.1.2] — 2026-12-09
 
 ### Fixed

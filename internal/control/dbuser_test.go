@@ -35,3 +35,20 @@ func TestSiteUserName(t *testing.T) {
 		t.Errorf("grantName = %q", got)
 	}
 }
+
+// A new Laravel project's .env lists the MySQL keys commented out.
+func TestSetEnvUncomment(t *testing.T) {
+	p := filepath.Join(t.TempDir(), ".env")
+	in := "APP_URL=http://localhost\n\nDB_CONNECTION=sqlite\n# DB_HOST=127.0.0.1\n# DB_PORT=3306\n# DB_DATABASE=laravel\n# DB_USERNAME=root\n# DB_PASSWORD=\n\nSESSION_DRIVER=database\n"
+	os.WriteFile(p, []byte(in), 0o644)
+	err := setEnv(p, map[string]string{"APP_URL": "http://shop.test", "DB_CONNECTION": "mysql", "DB_HOST": "127.0.0.1", "DB_PORT": "3317",
+		"DB_DATABASE": "shop", "DB_USERNAME": "shop", "DB_PASSWORD": "pw"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	want := "APP_URL=http://shop.test\n\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3317\nDB_DATABASE=shop\nDB_USERNAME=shop\nDB_PASSWORD=pw\n\nSESSION_DRIVER=database\n"
+	if string(b) != want {
+		t.Errorf("got\n%s\nwant\n%s", b, want)
+	}
+}

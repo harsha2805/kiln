@@ -24,6 +24,7 @@ import (
 	"github.com/harsha2805/kiln/internal/certs"
 	"github.com/harsha2805/kiln/internal/config"
 	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/sites"
 	"github.com/harsha2805/kiln/internal/packages"
 	"github.com/harsha2805/kiln/internal/shim"
 	"github.com/harsha2805/kiln/internal/winproc"
@@ -193,6 +194,15 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 	if site.HasIndex {
 		w("- Requests for files that don't exist go to `index.php` (front controller).")
 	}
+	if h, ok := sites.ReadHtaccess(site.Docroot); ok {
+		w("- nginx doesn't read `.htaccess`, and this site's asks for more than a front controller. Locally these lines have no effect:")
+		for _, l := range append(append(append([]string{}, h.Rules...), h.PHP...), h.Access...) {
+			w("  - `%s`", l)
+		}
+		if len(h.UserINI) > 0 {
+			w("  For the php_value/php_flag lines, a `.user.ini` in the docroot works here: %s.", "`"+strings.Join(h.UserINI, "`, `")+"`")
+		}
+	}
 	w("- The site is already being served by nginx %s. Don't start another server (`php -S`, `artisan serve`, `npm run serve` for PHP).", st.Nginx.Version)
 	if st.HTTPS {
 		plain := strings.Replace(url, "https://", "http://", 1)
@@ -251,6 +261,9 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 		w("  - For every site on PHP %s: `%s`, a full php.ini that lists every extension (`;extension=gd` is off; remove the `;` to turn it on). For every PHP version: `[php.ini]` in `%s`, which wins. Both affect other projects: ask before changing them.", p.Key, p.CustomINI, filepath.Join(st.Root, config.FileName))
 		if len(p.Extensions) > 0 {
 			w("- Extensions: %s", strings.Join(p.Extensions, ", "))
+		}
+		if x := p.Xdebug; x != nil {
+			w("- Xdebug is on (xdebug.mode=%s, xdebug.start_with_request=%s, IDE port %s). An IDE listening on port %s gets a debug session when a request asks for one: `?XDEBUG_TRIGGER=1` on a page's URL, or `XDEBUG_SESSION=1` in a command's environment (`$env:XDEBUG_SESSION=1` in PowerShell). It slows PHP down; don't time code with it on.", x.Mode, x.Start, x.Port, x.Port)
 		}
 		if len(p.Missing) > 0 {
 			w("- Turned on but not loaded, because `%s` has no DLL for them: %s. Code that needs them fails on this PHP.%s",

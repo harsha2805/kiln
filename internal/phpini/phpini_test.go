@@ -76,6 +76,38 @@ func TestUnset(t *testing.T) {
 	}
 }
 
+func TestZend(t *testing.T) {
+	on := Enable(Enable(sample, "opcache", true), "xdebug", true)
+	if !strings.Contains(on, "\nzend_extension=opcache\nzend_extension=xdebug\n") || !ZendOn(on, "xdebug") {
+		t.Fatalf("xdebug should load after opcache:\n%s", on)
+	}
+	if slices.Contains(Extensions(on), "xdebug") || Listed(on, "xdebug") {
+		t.Error("a zend_extension isn't an extension= line")
+	}
+	off := DisableZend(on, "xdebug")
+	if ZendOn(off, "xdebug") || !strings.Contains(off, "\n;zend_extension=xdebug\n") || !ZendOn(off, "opcache") {
+		t.Errorf("DisableZend should comment out xdebug alone:\n%s", off)
+	}
+	if got := Enable(off, "xdebug", true); got != on {
+		t.Errorf("turning it back on should reuse the line:\n%s", got)
+	}
+	if ZendOn(`zend_extension="C:\php\ext\php_xdebug.dll"`, "xdebug") != true {
+		t.Error("a full path loads xdebug too")
+	}
+}
+
+func TestValue(t *testing.T) {
+	if v, ok := Value(sample, "memory_limit"); !ok || v != "256M" {
+		t.Errorf("Value = %q, %v", v, ok)
+	}
+	if _, ok := Value(sample, "max_input_vars"); ok {
+		t.Error("a commented-out line has no value")
+	}
+	if v, _ := Value(`xdebug.mode = "debug,develop"`, "xdebug.mode"); v != "debug,develop" {
+		t.Errorf("quotes should go: %q", v)
+	}
+}
+
 func TestExtensionStates(t *testing.T) {
 	want := []Ext{{"curl", false}, {"gd", true}, {"exif", false}}
 	if got := ExtensionStates(sample); !slices.Equal(got, want) {

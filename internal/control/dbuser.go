@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/harsha2805/kiln/internal/aiguide"
+	"github.com/harsha2805/kiln/internal/model"
 	"github.com/harsha2805/kiln/internal/services"
 	"github.com/harsha2805/kiln/internal/stack"
 )
@@ -69,34 +70,47 @@ func SiteDBUser(ctx context.Context, root, slug string) (SiteUser, error) {
 		return SiteUser{}, fmt.Errorf("%s is one of MySQL's own databases; set DB_DATABASE to the site's database", env.Name)
 	}
 	pw := services.RandomPassword(24)
-
-	db, err := services.RootDB(ctx, st)
-	if err != nil {
-		return SiteUser{}, fmt.Errorf("connect to MySQL as root: %w", err)
-	}
-	defer db.Close()
-	// Names are checked above and the password is letters and digits, so
-	// they're safe to put in the statements as they are.
-	stmts := []string{"CREATE DATABASE IF NOT EXISTS `" + env.Name + "`"}
-	for _, host := range []string{"localhost", "127.0.0.1"} {
-		account := "'" + user + "'@'" + host + "'"
-		stmts = append(stmts,
-			"CREATE USER IF NOT EXISTS "+account+" IDENTIFIED BY '"+pw+"'",
-			"ALTER USER "+account+" IDENTIFIED BY '"+pw+"'",
-			// _ and % are wildcards in a database-level grant: escape them.
-			"GRANT ALL PRIVILEGES ON `"+grantName(env.Name)+"`.* TO "+account,
-		)
-	}
-	for _, q := range stmts {
-		if _, err := db.ExecContext(ctx, q); err != nil {
-			return SiteUser{}, fmt.Errorf("%s: %w", strings.SplitN(q, " IDENTIFIED", 2)[0], err)
-		}
+	if err := grantSiteUser(ctx, st, user, env.Name, pw); err != nil {
+		return SiteUser{}, err
 	}
 	if err := SetEnv(filepath.Join(dir, ".env"), map[string]string{"DB_USERNAME": user, "DB_PASSWORD": pw}); err != nil {
 		return SiteUser{}, fmt.Errorf("user %s is ready, but writing .env failed: %w", user, err)
 	}
 	_, cacheErr := os.Stat(filepath.Join(dir, "bootstrap", "cache", "config.php"))
 	return SiteUser{User: user, Database: env.Name, ConfigCached: cacheErr == nil}, nil
+}
+
+// grantSiteUser makes user (at localhost and 127.0.0.1) log in with pw and
+// have every privilege on database name, and nothing else; the database is
+// created if missing, and an existing user gets the new password. user and
+// name must already have passed SiteUserName and dbNameRe.
+func grantSiteUser(ctx context.Context, st *model.Stack, user, name, pw string) error {
+	if !dbNameRe.MatchString(name) || !dbNameRe.MatchString(user) {
+		return fmt.Errorf("can't make database %q for user %q", name, user)
+	}
+	db, err := services.RootDB(ctx, st)
+	if err != nil {
+		return fmt.Errorf("connect to MySQL as root: %w", err)
+	}
+	defer db.Close()
+	// Names are checked above and the password is letters and digits, so
+	// they're safe to put in the statements as they are.
+	stmts := []string{"CREATE DATABASE IF NOT EXISTS `" + name + "`"}
+	for _, host := range []string{"localhost", "127.0.0.1"} {
+		account := "'" + user + "'@'" + host + "'"
+		stmts = append(stmts,
+			"CREATE USER IF NOT EXISTS "+account+" IDENTIFIED BY '"+pw+"'",
+			"ALTER USER "+account+" IDENTIFIED BY '"+pw+"'",
+			// _ and % are wildcards in a database-level grant: escape them.
+			"GRANT ALL PRIVILEGES ON `"+grantName(name)+"`.* TO "+account,
+		)
+	}
+	for _, q := range stmts {
+		if _, err := db.ExecContext(ctx, q); err != nil {
+			return fmt.Errorf("%s: %w", strings.SplitN(q, " IDENTIFIED", 2)[0], err)
+		}
+	}
+	return nil
 }
 
 // envOrder is the order missing keys are added in, Laravel's own.
@@ -131,7 +145,12 @@ func grantName(db string) string {
 // replaced in place, and missing keys go after the last line of their group
 // (DB_ keys after the last DB_ line, MAIL_ after MAIL_), or at the end.
 // Comments, order and line endings stay as they were.
-func SetEnv(path string, values map[string]string) error {
+func SetEnv(path string, values map[string]string) error { return setEnv(path, values, false) }
+
+// setEnv is SetEnv; with uncomment, a key with no active line takes the
+// place of its first commented-out one ("# DB_HOST=127.0.0.1" in a new
+// Laravel project's .env) instead of being added after its group.
+func setEnv(path string, values map[string]string, uncomment bool) error {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -154,10 +173,22 @@ func SetEnv(path string, values map[string]string) error {
 		}
 	}
 	lastInGroup := -1
+	commented := map[string]int{} // key -> its first "# KEY=..." line
 	for i, l := range lines {
 		t := strings.TrimPrefix(strings.TrimSpace(l), "export ")
 		k, _, ok := strings.Cut(t, "=")
 		k = strings.TrimSpace(k)
+		if ok && strings.HasPrefix(k, "#") && uncomment {
+			// Laravel's .env.example ships "# DB_HOST=127.0.0.1" and the like.
+			if ck := strings.TrimSpace(strings.TrimLeft(k, "#")); ck != "" && !strings.ContainsAny(ck, " \t") {
+				if _, want := values[ck]; want {
+					if _, seen := commented[ck]; !seen {
+						commented[ck] = i
+					}
+				}
+			}
+			continue
+		}
 		if !ok || strings.HasPrefix(k, "#") {
 			continue
 		}
@@ -166,6 +197,12 @@ func SetEnv(path string, values map[string]string) error {
 		}
 		if v, want := values[k]; want && !done[k] {
 			lines[i] = k + "=" + v
+			done[k] = true
+		}
+	}
+	for k, i := range commented { // no active line: turn the commented-out one on
+		if !done[k] {
+			lines[i] = k + "=" + values[k]
 			done[k] = true
 		}
 	}

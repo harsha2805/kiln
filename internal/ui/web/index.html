@@ -46,8 +46,10 @@
           <div class="menu-wrap">
             <button class="btn primary" id="add-site" aria-haspopup="menu" aria-expanded="false"></button>
             <div class="menu" id="add-menu" role="menu" hidden>
+              <button role="menuitem" id="menu-new"></button>
               <button role="menuitem" id="menu-www"></button>
               <button role="menuitem" id="menu-folder"></button>
+              <button role="menuitem" id="menu-import"></button>
             </div>
           </div>
         </header>
@@ -116,6 +118,22 @@
   <div class="sheet-search"><input type="search" id="ini-search" placeholder="Search settings and extensions" spellcheck="false" aria-label="Search settings and extensions"></div>
   <div class="sheet-body" id="ini-body"></div>
   <footer class="sheet-foot" id="ini-foot"></footer>
+</dialog>
+
+<dialog id="newsite" class="ask newsite" aria-labelledby="ns-title">
+  <form id="ns-form" novalidate>
+    <h2 id="ns-title">New site</h2>
+    <div class="ask-body" id="ns-body"></div>
+    <div class="ask-foot" id="ns-foot"></div>
+  </form>
+</dialog>
+
+<dialog id="importer" class="ask newsite" aria-labelledby="im-title">
+  <form id="im-form" novalidate>
+    <h2 id="im-title">Import</h2>
+    <div class="ask-body" id="im-body"></div>
+    <div class="ask-foot" id="im-foot"></div>
+  </form>
 </dialog>
 
 <dialog id="ask" class="ask" aria-labelledby="ask-title" aria-describedby="ask-body">

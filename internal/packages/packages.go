@@ -67,6 +67,45 @@ type Catalog struct {
 	Entries    []Entry     `json:"entries"`
 	Extensions []Extension `json:"extensions,omitempty"`
 	Composer   *Composer   `json:"composer,omitempty"`
+	// WordPress is the release a new WordPress site starts from; WordPress
+	// updates itself from its dashboard after that.
+	WordPress *Archive `json:"wordpress,omitempty"`
+}
+
+// Archive is a zip kiln unpacks into a new site's folder.
+type Archive struct {
+	Name    string `json:"name"` // "WordPress"
+	Version string `json:"version"`
+	URL     string `json:"url"`
+	SHA256  string `json:"sha256"`
+	Size    int64  `json:"size"`
+	Strip   string `json:"strip,omitempty"` // top-level folder inside the zip ("wordpress/")
+}
+
+func (a Archive) String() string { return a.Name + " " + a.Version }
+
+// Unpack downloads a, checks it against its SHA-256 and unpacks it into dir,
+// which must not exist yet. On any failure dir is not left behind.
+func Unpack(ctx context.Context, a Archive, dir string, progress Progress) error {
+	if len(a.SHA256) != 64 {
+		return fmt.Errorf("%s: catalog entry has no sha256; refusing to install unverified files", a)
+	}
+	if _, err := os.Stat(dir); err == nil {
+		return fmt.Errorf("%s already exists", dir)
+	}
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		return err
+	}
+	zipPath := dir + ".zip.partial"
+	defer os.Remove(zipPath)
+	if err := download(ctx, a.String(), a.SHA256, a.Size, a.URL, zipPath, progress); err != nil {
+		return err
+	}
+	if err := extract(zipPath, dir, a.Strip); err != nil {
+		os.RemoveAll(dir)
+		return fmt.Errorf("%s: unpack: %w", a, err)
+	}
+	return nil
 }
 
 // Composer is the composer.phar kiln's composer command runs.
@@ -118,6 +157,9 @@ type Extension struct {
 	URL     string `json:"url"`
 	SHA256  string `json:"sha256"`
 	Size    int64  `json:"size"`
+	// Zend: loaded with zend_extension= (Xdebug), one PHP version at a time,
+	// rather than turned on for every version like the others.
+	Zend bool `json:"zend,omitempty"`
 }
 
 func (x Extension) String() string { return fmt.Sprintf("%s %s for PHP %s", x.Name, x.Version, x.PHP) }
@@ -185,12 +227,13 @@ func (c Catalog) Find(kind discover.Kind, constraint string) (Entry, error) {
 	return Entry{}, fmt.Errorf("no %s %s in the catalog (available: %s)", kind, constraint, strings.Join(have, ", "))
 }
 
-// ExtensionNames lists the extensions the catalog can install, sorted.
+// ExtensionNames lists the extensions= the catalog can install for every PHP
+// version at once, sorted. Zend extensions (Xdebug) have their own switch.
 func (c Catalog) ExtensionNames() []string {
 	seen := map[string]bool{}
 	var out []string
 	for _, x := range c.Extensions {
-		if !seen[x.Name] {
+		if !seen[x.Name] && !x.Zend {
 			seen[x.Name] = true
 			out = append(out, x.Name)
 		}

@@ -406,6 +406,8 @@ dl.kv dd { margin: 0; font: 12px var(--mono); overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; font-size: 12.5px; margin: 0; }
 .facts dt { color: var(--ink-3); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts dd.xd { display: flex; align-items: center; gap: 8px; }
+.facts dd.xd-how { font-size: 12px; }
 .server .err { color: var(--fail); font-size: 12.5px; overflow-wrap: anywhere; }
 .section { margin-top: 6px; }
 .section h2 { font: 600 15px var(--display); margin-bottom: 6px; display: flex; align-items: baseline; gap: 10px; }
@@ -515,6 +517,34 @@ dialog.ask[open] { animation: ask-in .14s ease-out; }
 .ask-foot .btn { min-width: 84px; }
 .btn.primary.danger { background: var(--fail); border-color: var(--fail); color: var(--card); }
 .btn.primary.danger:not(:disabled):hover { background: var(--fail); border-color: var(--fail); filter: brightness(1.1); }
+
+/* ---- new site dialog (app.js newSite) ---- */
+dialog.newsite { width: min(560px, calc(100vw - 36px)); }
+.tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tpl { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--rule-strong); border-radius: 6px; cursor: pointer; background: var(--card); }
+.tpl:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tpl:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tpl input { margin: 3px 0 0; accent-color: var(--ink); }
+.tpl b { color: var(--ink); display: block; }
+.tpl small { font-size: 12px; color: var(--ink-3); line-height: 1.4; display: block; }
+.ns-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; margin-top: 6px; }
+.ns-fields label { color: var(--ink); font-weight: 600; }
+.ns-fields input[type="text"] { width: 100%; font-family: var(--mono); }
+.ns-fields .sub { grid-column: 2; margin-top: -6px; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.ns-fields .sub.bad { color: var(--fail); }
+.ns-check { grid-column: 2; display: flex; gap: 8px; align-items: center; font-weight: 400 !important; color: var(--ink-2) !important; }
+.ns-done { display: flex; flex-direction: column; gap: 8px; }
+dialog.newsite .ask-body { overflow-x: hidden; }
+.im-dir { display: flex; gap: 8px; } .im-dir input { flex: 1; min-width: 0; }
+.im-group { display: flex; flex-direction: column; gap: 2px; max-height: 168px; overflow-y: auto; margin: 4px 0 12px; }
+.im-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.im-row:hover { background: var(--hover); }
+.im-row small { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+.im-row.off { cursor: default; opacity: .6; }
+.im-list { margin: 0; padding-left: 18px; font-size: 12.5px; overflow-wrap: anywhere; }
+.ns-done p { overflow-wrap: anywhere; }
+.ns-done a { font-family: var(--mono); }
+.ns-err { margin: 0; max-height: 220px; overflow: auto; }
 
 /* ---- php.ini settings sheet ---- */
 dialog.sheet {

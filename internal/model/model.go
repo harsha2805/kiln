@@ -76,8 +76,31 @@ type PHPPool struct {
 	Missing     []string // requested, but no DLL in ExtDir
 	TS          bool     // a thread-safe build; kiln's own are NTS
 	Opcache     bool
+	Xdebug      *Xdebug // nil unless php.ini loads Xdebug
 	MaxRequests int
 	INI         map[string]string
+}
+
+// Xdebug is how a PHP version runs Xdebug: its php.ini settings, with
+// stack.toml's [php.ini] winning as it does in the generated file.
+type Xdebug struct {
+	Mode  string `json:"mode"`  // xdebug.mode, "develop" when unset
+	Start string `json:"start"` // xdebug.start_with_request, "default" when unset
+	Port  string `json:"port"`  // xdebug.client_port, "9003" when unset
+}
+
+// XdebugOf reads Xdebug's settings from php.ini text and stack.toml's values.
+func XdebugOf(text string, ini map[string]string) *Xdebug {
+	get := func(key, def string) string {
+		if v, ok := ini[key]; ok {
+			return v
+		}
+		if v, ok := phpini.Value(text, key); ok && v != "" {
+			return v
+		}
+		return def
+	}
+	return &Xdebug{Mode: get("xdebug.mode", "develop"), Start: get("xdebug.start_with_request", "default"), Port: get("xdebug.client_port", "9003")}
 }
 
 type MySQL struct {
@@ -328,10 +351,14 @@ func newPool(cfg config.Stack, st *Stack, b discover.Build) *PHPPool {
 	// while it's 0.2.7's short add-on file), php.extensions does, and the
 	// php.ini kiln creates from it starts with the same ones.
 	want := cfg.PHP.Extensions
-	if text := UserINI(p); phpini.Full(text) {
+	text := UserINI(p)
+	if phpini.Full(text) {
 		want = phpini.Extensions(text)
 	} else {
 		want = append(slices.Clone(want), phpini.Extensions(text)...)
+	}
+	if phpini.ZendOn(text, "xdebug") {
+		p.Xdebug = XdebugOf(text, cfg.PHP.INI)
 	}
 	for _, e := range want {
 		n, ok := ExtensionFile(b, e)
