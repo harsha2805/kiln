@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/harsha2805/kiln/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/harsha2805/kiln?style=flat-square&label=release&color=A84726"></a>
-  <a href="https://github.com/harsha2805/kiln/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/harsha2805/kiln/total?style=flat-square&color=D9773F"></a>
+  <a href="https://github.com/harsha2805/kiln/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/harsha2805/kiln?style=flat-square&label=release&color=FF7A1A"></a>
+  <a href="https://github.com/harsha2805/kiln/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/harsha2805/kiln/total?style=flat-square&color=24272B"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-2E7D32?style=flat-square"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square">
 </p>
@@ -29,7 +29,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-dark.png">
-    <img src="assets/dashboard-light.png" width="820" alt="The kiln dashboard: sites with their addresses, PHP versions and AI guide switches">
+    <img src="assets/dashboard-light.png" width="820" alt="The kiln window: servers running, five sites with their .test addresses and PHP versions, and one site's details">
   </picture>
 </p>
 

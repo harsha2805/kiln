@@ -1,9 +1,10 @@
-// Command icon draws the kiln icons: a Terracotta tile with three stacked
-// bars, plus a variant with a green "running" dot for the tray.
+// Command icon draws the kiln icons: a safety-orange tile with three
+// graphite server slots, plus a variant with a green "running" dot for the tray.
 //
 //	go run ./tools/icon
 //
-// Writes cmd/kiln-app/winres/icon.png (exe icon, 256px),
+// Writes cmd/{kiln-app,kiln}/winres/icon.png (exe icons) and assets/icon.png
+// (README), all 256px,
 // cmd/kiln-app/icons/{tray,tray-running}.ico (16-48px) and
 // installer/kiln.ico (Setup's own icon, 16-256px).
 package main
@@ -21,9 +22,9 @@ import (
 )
 
 var (
-	terracotta = color.NRGBA{0xA8, 0x47, 0x26, 0xFF}
-	paper      = color.NRGBA{0xFF, 0xFD, 0xFA, 0xFF}
-	live       = color.NRGBA{0x2E, 0x8A, 0x52, 0xFF}
+	orange   = color.NRGBA{0xFF, 0x7A, 0x1A, 0xFF}
+	graphite = color.NRGBA{0x24, 0x27, 0x2B, 0xFF}
+	live     = color.NRGBA{0x3D, 0xA8, 0x4A, 0xFF} // reads on light and dark taskbars
 )
 
 func main() {
@@ -31,7 +32,9 @@ func main() {
 	app := "cmd/kiln-app"
 	must(os.MkdirAll(filepath.Join(app, "winres"), 0o755))
 	must(os.MkdirAll(filepath.Join(app, "icons"), 0o755))
-	must(writePNG(filepath.Join(app, "winres", "icon.png"), draw(256, false)))
+	for _, dir := range []string{filepath.Join(app, "winres"), "cmd/kiln/winres", "assets"} {
+		must(writePNG(filepath.Join(dir, "icon.png"), draw(256, false)))
+	}
 	must(writeICO(filepath.Join(app, "icons", "tray.ico"), false, 16, 20, 24, 32, 40, 48))
 	must(writeICO(filepath.Join(app, "icons", "tray-running.ico"), true, 16, 20, 24, 32, 40, 48))
 	must(os.MkdirAll("installer", 0o755))
@@ -90,13 +93,13 @@ func sample(x, y float64, running bool) (color.NRGBA, bool) {
 		y1 := y0 + 0.155
 		if roundRect(x, y, 0.21, y0, 0.79, y1, 0.045) {
 			if math.Hypot(x-0.32, y-(y0+y1)/2) <= 0.032 {
-				return terracotta, true
+				return orange, true
 			}
-			return paper, true
+			return graphite, true
 		}
 	}
 	if roundRect(x, y, 0.04, 0.04, 0.96, 0.96, 0.2) {
-		return terracotta, true
+		return orange, true
 	}
 	return color.NRGBA{}, false
 }
