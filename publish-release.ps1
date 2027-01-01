@@ -42,6 +42,16 @@ function Get-ReleaseState {
     return 'published'
 }
 
+# winget is the one step nothing does by itself (unless the repository has a
+# WINGET_TOKEN secret), so say so at the end of every release.
+function Show-NextSteps {
+    Write-Host ""
+    Write-Host "Still to do for ${Version}:" -ForegroundColor Yellow
+    Write-Host "  1. Wait for the Packages workflow (Scoop, Chocolatey): https://github.com/$ReleaseRepo/actions/workflows/packages.yml"
+    Write-Host "  2. git pull"
+    Write-Host "  3. winget:  `$env:GH_TOKEN = gh auth token -u $(($ReleaseRepo -split '/')[0]); .\submit-winget.ps1 -Version $Version"
+}
+
 $state = Get-ReleaseState
 if ($state -eq 'missing') {
     # Release what is on GitHub, not local work in progress.
@@ -68,6 +78,7 @@ if ($state -eq 'missing') {
 
 if ($state -eq 'published') {
     Write-Host "Published https://github.com/$ReleaseRepo/releases/tag/$tag (signed and announced to the website by GitHub)." -ForegroundColor Green
+    Show-NextSteps
     return
 }
 
@@ -94,3 +105,4 @@ cmd /c "gh release edit $tag --repo $ReleaseRepo --draft=false --latest 2>&1"
 if ($LASTEXITCODE) { throw "Publishing the draft failed" }
 Write-Host "Published https://github.com/$ReleaseRepo/releases/tag/$tag." -ForegroundColor Green
 Send-ReleaseHook $Version
+Show-NextSteps

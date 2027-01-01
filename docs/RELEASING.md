@@ -3,6 +3,19 @@
 A release is an installer, a portable zip and a signed update feed. The installer and zip go on GitHub Releases;
 the feed goes on `https://kiln.holostack.in/latest.json`.
 
+## Checklist for every release
+
+1. `CHANGELOG.md`: a dated section, `## [0.2.0] — YYYY-MM-DD`.
+2. `.\build-release.ps1 -Version 0.2.0`, and try the installer.
+3. Commit and push `main`.
+4. `.\publish-release.ps1 -Version 0.2.0`. GitHub builds, signs and publishes it, and the website follows.
+5. Wait for the [Packages workflow](https://github.com/harsha2805/kiln/actions/workflows/packages.yml) (about a
+   minute). It updates Scoop and submits Chocolatey.
+6. `git pull`, for the manifests it committed.
+7. **winget, by hand:** `.\submit-winget.ps1 -Version 0.2.0`, signed in to `gh` as the account with the winget-pkgs
+   fork. `publish-release.ps1` prints the exact command when it finishes.
+8. Chocolatey and winget review each version for some days. Answer any question in the email or pull request.
+
 ## Once per machine
 
 - Inno Setup 6, for local builds: `winget install -e --id JRSoftware.InnoSetup --scope user`
@@ -47,8 +60,8 @@ The update notes in Settings → Updates are the changelog section's bold lead-i
 Automatic: when the Release workflow succeeds, [packages.yml](../.github/workflows/packages.yml) runs
 `update-packages.ps1` for the new version (it reads the release's published `SHA256SUMS.txt`, never a local build),
 commits `bucket\kiln.json` and `packaging\` to main, pushes the Chocolatey package and opens the winget pull
-request (`submit-winget.ps1`), each in its own job. Pull afterwards: that commit lands on main. To redo a version, run it from Actions > Packages > Run
-workflow.
+request (`submit-winget.ps1`, only when `WINGET_TOKEN` is set), each in its own job. Pull afterwards: that commit
+lands on main. To redo a version, run it from Actions > Packages > Run workflow.
 
 | Manager | Files | How users get the release | Secret |
 |---|---|---|---|
