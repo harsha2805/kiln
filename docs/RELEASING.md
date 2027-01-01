@@ -56,8 +56,8 @@ workflow.
 | Chocolatey | `packaging\chocolatey\` (package `kiln`) | After Chocolatey's automated tests and moderation (days). Results arrive by email. | `CHOCOLATEY_API_KEY` |
 | winget | `packaging\winget\<version>\` (identifier `HoloStack.kiln`) | After the pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) is merged, from the fork `harsha2805/winget-pkgs`. | `WINGET_TOKEN`: classic token of harsha2805, scope `public_repo` |
 
-A missing secret skips that step with a warning. The first winget version (2.2.4) was submitted by hand; the
-workflow only adds versions to a package winget already has.
+A missing secret skips that step with a warning. The first winget version (2.2.4) was submitted by hand and merged on
+2026-12-30; the workflow only adds versions to a package winget already has.
 
 By hand, if the workflow can't: `.\update-packages.ps1 -Version 0.2.0`, commit; `choco pack` and `choco push`
 `packaging\chocolatey\kiln.nuspec` with the API key; and submit `packaging\winget\<version>\` to winget-pkgs as

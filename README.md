@@ -52,6 +52,18 @@
 **Installer:** download it from [kiln.holostack.in](https://kiln.holostack.in) and run it. It installs for your
 account (no admin prompt), and the first launch downloads the PHP and MySQL versions you pick.
 
+**winget:**
+
+```powershell
+winget install HoloStack.kiln
+```
+
+**Chocolatey**, in an administrator terminal:
+
+```powershell
+choco install kiln
+```
+
 **Scoop:**
 
 ```powershell
