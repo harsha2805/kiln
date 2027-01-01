@@ -1,5 +1,5 @@
 {
-    "version": "2.3.0",
+    "version": "2.4.0",
     "description": "Local PHP development stack for Windows: nginx, a PHP version per site, MySQL and Mailpit, run from one small app.",
     "homepage": "https://kiln.holostack.in",
     "license": "Apache-2.0",
@@ -9,8 +9,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/harsha2805/kiln/releases/download/v2.3.0/kiln_2.3.0_portable.zip",
-            "hash": "9b33a0eee57586e6704646a3dccf37fdddcc42a6c3a36687736bef581b9b7480"
+            "url": "https://github.com/harsha2805/kiln/releases/download/v2.4.0/kiln_2.4.0_portable.zip",
+            "hash": "4d74d59fab5f974a6eea1bd545d714d36eaa1d121e5cc1adfc86858848966d06"
         }
     },
     "bin": "kiln.exe",
