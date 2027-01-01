@@ -16,7 +16,7 @@
     packaging\chocolatey\tools\*.ps1
 
   Then commit and push them. Scoop users get the update from the bucket at
-  once; winget and Chocolatey need the manifests submitted (see
+  once; winget (submit-winget.ps1) and Chocolatey need them submitted (see
   docs\RELEASING.md, "Package managers").
 #>
 param([Parameter(Mandatory)][string]$Version)

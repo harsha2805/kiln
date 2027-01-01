@@ -47,21 +47,21 @@ The update notes in Settings → Updates are the changelog section's bold lead-i
 Automatic: when the Release workflow succeeds, [packages.yml](../.github/workflows/packages.yml) runs
 `update-packages.ps1` for the new version (it reads the release's published `SHA256SUMS.txt`, never a local build),
 commits `bucket\kiln.json` and `packaging\` to main, pushes the Chocolatey package and opens the winget pull
-request. Pull afterwards: that commit lands on main. To redo a version, run it from Actions > Packages > Run
+request (`submit-winget.ps1`), each in its own job. Pull afterwards: that commit lands on main. To redo a version, run it from Actions > Packages > Run
 workflow.
 
 | Manager | Files | How users get the release | Secret |
 |---|---|---|---|
 | Scoop | `bucket\kiln.json` (the portable zip) | At once: the kiln repository is the bucket (`scoop bucket add kiln https://github.com/harsha2805/kiln`). | none |
 | Chocolatey | `packaging\chocolatey\` (package `kiln`) | After Chocolatey's automated tests and moderation (days). Results arrive by email. | `CHOCOLATEY_API_KEY` |
-| winget | `packaging\winget\<version>\` (identifier `HoloStack.kiln`) | After the pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) is merged, from the fork `harsha2805/winget-pkgs`. | `WINGET_TOKEN`: classic token of harsha2805, scope `public_repo` |
+| winget | `packaging\winget\<version>\` (identifier `HoloStack.kiln`) | After the pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) is merged, from a fork of the account that opens it. | `WINGET_TOKEN`: a token of a separate account that owns a fork of winget-pkgs and can't write to this repository (the job refuses one that can) |
 
-A missing secret skips that step with a warning. The first winget version (2.2.4) was submitted by hand and merged on
-2026-12-30; the workflow only adds versions to a package winget already has.
+A missing secret skips that job with a warning. Versions already on a package manager, in moderation or in an open
+pull request are left alone.
 
 By hand, if the workflow can't: `.\update-packages.ps1 -Version 0.2.0`, commit; `choco pack` and `choco push`
-`packaging\chocolatey\kiln.nuspec` with the API key; and submit `packaging\winget\<version>\` to winget-pkgs as
-`manifests/h/HoloStack/kiln/<version>/`.
+`packaging\chocolatey\kiln.nuspec` with the API key; and `.\submit-winget.ps1 -Version 0.2.0` for winget,
+which uses the GitHub CLI's login and that account's fork of winget-pkgs (`-DryRun` only checks).
 
 The winget and Chocolatey packages run the installer with `/NOLAUNCH`, which skips opening kiln at the end:
 Chocolatey runs Setup as administrator, and kiln mustn't start elevated. Never test these installs on a machine

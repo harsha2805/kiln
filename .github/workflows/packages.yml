@@ -6,12 +6,14 @@
 #      Scoop users get the version as soon as this lands.
 #   2. Packs and pushes the Chocolatey package (secret CHOCOLATEY_API_KEY).
 #      Chocolatey then tests and moderates it.
-#   3. Opens the winget pull request for HoloStack.kiln (secret WINGET_TOKEN: a
-#      classic personal access token of harsha2805 with the public_repo scope;
-#      the fork harsha2805/winget-pkgs must exist). Needs the package already
-#      in winget, which it is once the first pull request (2.2.4) is merged.
+#   3. Opens the winget pull request for HoloStack.kiln (submit-winget.ps1,
+#      secret WINGET_TOKEN: a token of an account that owns a fork of
+#      microsoft/winget-pkgs and can't write to this repository).
 #
-# A step whose secret is missing is skipped with a warning. Run it by hand
+# Each part is its own job with only the access it needs, and nothing but
+# GitHub's checkout action and the runner's own tools runs next to a token.
+#
+# A job whose secret is missing is skipped with a warning. Run it by hand
 # (Actions > Packages > Run workflow) to redo a version.
 name: Packages
 
@@ -25,15 +27,20 @@ on:
         description: Version to publish, e.g. 2.2.5 (must already be released)
         required: true
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency: packages
 
 jobs:
-  packages:
+  manifests:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # commit the manifests to main
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      sha: ${{ steps.m.outputs.sha }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -52,6 +59,7 @@ jobs:
           Write-Host "kiln $v"
 
       - name: Manifests (Scoop bucket, winget, Chocolatey)
+        id: m
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,20 +72,43 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE) {
             git commit -m "Package manifests for kiln $env:VERSION"
+            if ($LASTEXITCODE) { throw 'git commit failed' }
             git pull --rebase origin main
+            if ($LASTEXITCODE) { throw 'git pull failed' }
             git push origin HEAD:main
+            if ($LASTEXITCODE) { throw 'git push failed' }
           } else {
             Write-Host 'Manifests already up to date.'
           }
+          # The other jobs use exactly this commit.
+          $sha = git rev-parse HEAD
+          if ($LASTEXITCODE) { throw 'git rev-parse failed' }
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+
+  chocolatey:
+    needs: manifests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.manifests.outputs.sha }}
+          persist-credentials: false
 
       - name: Chocolatey
         shell: pwsh
         env:
           CHOCO_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
-          VERSION: ${{ steps.v.outputs.version }}
+          VERSION: ${{ needs.manifests.outputs.version }}
         run: |
           $key = "$env:CHOCO_KEY".Trim()
           if (-not $key) { Write-Host '::warning::No CHOCOLATEY_API_KEY secret; Chocolatey not updated.'; exit 0 }
+          # Pushing a version again while it's in moderation could restart its review.
+          $page = Invoke-WebRequest "https://community.chocolatey.org/api/v2/Packages(Id='kiln',Version='$env:VERSION')" -SkipHttpErrorCheck -TimeoutSec 60
+          if ($page.StatusCode -eq 200) { Write-Host "kiln $env:VERSION is already on Chocolatey (or in moderation)."; exit 0 }
+          if ($page.StatusCode -ne 404) { throw "Chocolatey answered $($page.StatusCode) when asked for kiln $env:VERSION" }
           choco pack packaging/chocolatey/kiln.nuspec --out dist --no-progress
           if ($LASTEXITCODE) { throw 'choco pack failed' }
           $out = choco push "dist/kiln.$env:VERSION.nupkg" --source https://push.chocolatey.org/ --api-key $key --no-progress 2>&1 | Out-String
@@ -91,27 +122,27 @@ jobs:
             throw 'choco push failed'
           }
 
-      - name: Check winget token
-        id: wg
-        shell: pwsh
-        env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if (-not $env:WINGET_TOKEN) { Write-Host '::warning::No WINGET_TOKEN secret; winget not updated.'; exit 0 }
-          # Updates need HoloStack.kiln already in winget (the first PR merged);
-          # until then this would open a second new-package PR.
-          gh api repos/microsoft/winget-pkgs/contents/manifests/h/HoloStack/kiln --silent 2>$null
-          if ($LASTEXITCODE) { Write-Host '::warning::HoloStack.kiln is not in winget yet; winget not updated.'; exit 0 }
-          'ok=true' >> $env:GITHUB_OUTPUT
+  winget:
+    needs: manifests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.manifests.outputs.sha }}
+          persist-credentials: false
 
       - name: winget
-        if: steps.wg.outputs.ok == 'true'
-        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
-        with:
-          identifier: HoloStack.kiln
-          version: ${{ steps.v.outputs.version }}
-          release-tag: v${{ steps.v.outputs.version }}
-          installers-regex: '^kiln_setup_[0-9.]+\.exe$'
-          token: ${{ secrets.WINGET_TOKEN }}
-          fork-user: harsha2805
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ needs.manifests.outputs.version }}
+        run: |
+          if (-not $env:GH_TOKEN) { Write-Host '::warning::No WINGET_TOKEN secret; winget not updated. Run submit-winget.ps1 by hand.'; exit 0 }
+          # This token must never be able to change kiln itself.
+          $repo = gh api "repos/$env:GITHUB_REPOSITORY" | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'WINGET_TOKEN was refused by GitHub (expired?)' }
+          if ($repo.permissions.push -ne $false) { throw "WINGET_TOKEN's account can write to $env:GITHUB_REPOSITORY. Use an account that can't." }
+          ./submit-winget.ps1 -Version $env:VERSION
