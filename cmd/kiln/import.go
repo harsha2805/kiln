@@ -10,7 +10,7 @@ import (
 	"github.com/harsha2805/kiln/internal/control"
 )
 
-// cmdImport brings Laragon's or XAMPP's projects and databases over.
+// cmdImport brings Laragon's, XAMPP's or WampServer's projects and databases over.
 func cmdImport(ctx context.Context, e *env, args []string) error {
 	fs := flag.NewFlagSet("import", flag.ContinueOnError)
 	noDB := fs.Bool("no-db", false, "serve the projects only; leave the databases")
@@ -58,22 +58,28 @@ func cmdImport(ctx context.Context, e *env, args []string) error {
 		}
 		fmt.Fprintf(e.stdout, "  %-24s %s\n", p.Name, note)
 	}
-	if src.MySQL == "" {
+	if len(src.Servers) == 0 {
 		fmt.Fprintln(e.stdout, "\nNo MySQL with a data folder found.")
-	} else {
-		fmt.Fprintf(e.stdout, "\nDatabases in %s (%s):\n", src.MySQL, src.DataDir)
-		if len(src.Databases) == 0 {
+	}
+	for _, srv := range src.Servers {
+		fmt.Fprintf(e.stdout, "\nDatabases in %s (%s):\n", srv.Name, srv.DataDir)
+		if !slices.ContainsFunc(src.Databases, func(d control.ImportDB) bool { return d.Server == srv.Name }) {
 			fmt.Fprintln(e.stdout, "  (none)")
 		}
 		for _, d := range src.Databases {
+			if d.Server != srv.Name {
+				continue
+			}
 			note := fmt.Sprintf("%.1f MB", float64(d.Size)/(1<<20))
 			switch {
 			case d.InKiln:
 				note += ", kiln's MySQL already has one; left alone"
 			case *noDB:
 				note += ", skipped (--no-db)"
+			case d.ID != d.Name:
+				note += ", skipped: " + src.Servers[0].Name + " has one of this name too; kiln's window can take this one instead"
 			default:
-				req.Databases = append(req.Databases, d.Name)
+				req.Databases = append(req.Databases, d.ID)
 			}
 			fmt.Fprintf(e.stdout, "  %-24s %s\n", d.Name, note)
 		}

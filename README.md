@@ -42,7 +42,7 @@
 - **Node.js per site.** Node.js 18 to 26 with npm. `node`, `npm` and `npx` follow the site's `.nvmrc`,
   `package.json` or the version you pick.
 - **New sites and imports.** Laravel, WordPress, Symfony or plain PHP with its own database in one step; bring
-  Laragon's or XAMPP's projects and databases over.
+  Laragon's, XAMPP's or WampServer's projects and databases over.
 - **Trusted HTTPS** from a local certificate authority Windows trusts, limited to local names. No admin rights.
 - **MySQL, phpMyAdmin, Mailpit, Xdebug** and Microsoft's SQL Server extensions, each one switch away.
 - **AI guide** that tells Claude Code, Codex, Cursor and Copilot how each site runs on this machine.

@@ -4,7 +4,7 @@ Everything kiln does, in detail. The [README](../README.md) has the overview and
 [website's guides](https://kiln.holostack.in/blog) walk through common jobs.
 
 - [Desktop app](#️-desktop-app) · [Command line](#️-command-line) · [New sites](#-new-sites) ·
-  [Moving from Laragon or XAMPP](#-moving-from-laragon-or-xampp) · [PHP and Composer in terminals](#-php-and-composer-in-terminals)
+  [Moving from Laragon, XAMPP or WampServer](#-moving-from-laragon-xampp-or-wampserver) · [PHP and Composer in terminals](#-php-and-composer-in-terminals)
   · [Node.js in terminals](#-nodejs-in-terminals)
 - [.test addresses](#-test-addresses) · [HTTPS](#-https) · [AI guide](#-ai-guide) · [Layout](#️-layout) ·
   [PHP settings](#php-settings) · [Xdebug](#xdebug)
@@ -18,8 +18,8 @@ The sidebar always shows whether the servers run, with Start or Stop, and one sl
 runs, an outline when stopped, hatched when it keeps crashing.
 
 - **Sites:** **Add site → New site** makes a Laravel, WordPress, Symfony or plain PHP site with its database (see
-  [New sites](#-new-sites)); **Add a folder from elsewhere** serves a project where it is, and **Import** brings Laragon's or XAMPP's projects and
-  databases over (see [Moving from Laragon or XAMPP](#-moving-from-laragon-or-xampp)). Pick each site's PHP version and switch its AI guide on. Click its address to open it in the browser,
+  [New sites](#-new-sites)); **Add a folder from elsewhere** serves a project where it is, and **Import** brings Laragon's, XAMPP's or WampServer's projects and
+  databases over (see [Moving from Laragon, XAMPP or WampServer](#-moving-from-laragon-xampp-or-wampserver)). Pick each site's PHP version and switch its AI guide on. Click its address to open it in the browser,
   its folder name to open the folder, or the terminal icon for a terminal with its PHP ready. Click a site for its details: address, PHP, AI guide, the database its `.env` uses
   (open it in phpMyAdmin, or give the site a MySQL user of its own) and logs.
 - **PHP:** each installed version with the sites that use it, an Xdebug switch, its settings and extensions
@@ -61,7 +61,7 @@ kiln up          # renders etc\ and starts everything in the background
 kiln status
 kiln sites       # URLs, e.g. http://hello.localhost:8080
 kiln new shop --template laravel  # a new site in www with its MySQL database (wordpress, symfony, blank; --php 8.3)
-kiln import C:\laragon --env      # serve Laragon's or XAMPP's projects, copy its databases (--dry-run to look first)
+kiln import C:\laragon --env      # serve Laragon's, XAMPP's or WampServer's projects, copy its databases (--dry-run to look first)
 kiln project add E:\clients\acme   # serve a folder outside www, as acme (--name to pick; also: remove, list)
 kiln reload      # after editing stack.toml (folders in www\ are picked up on their own)
 kiln logs nginx -f
@@ -101,20 +101,30 @@ in a hidden folder (`www\.kiln-new-<name>`) and moved into place when it's ready
 the database are removed and Composer's output stays in `logs\new-site-<name>.log`. MySQL has to be running for
 templates with a database.
 
-## 📦 Moving from Laragon or XAMPP
+## 📦 Moving from Laragon, XAMPP or WampServer
 
-**Add site → Import from Laragon or XAMPP** (or `kiln import C:\laragon`) finds it in `C:\laragon`, `D:\laragon`,
-`C:\xampp` or `D:\xampp`, or in the folder you choose, and lists its projects and databases to tick:
+**Add site → Import from another stack** (or `kiln import C:\laragon`) looks in `laragon`, `xampp`, `wamp64` and `wamp`
+on C: and D:, or in the folder you choose, and lists its projects and databases to tick:
 
-- **Projects** in its `www` (Laragon) or `htdocs` (XAMPP) are served where they are, like Add a folder from
+- **Projects** in its `www` (`htdocs` in XAMPP) are served where they are, like Add a folder from
   elsewhere; nothing is moved. A name kiln already uses gets `-2`.
-- **Databases** are copied into kiln's MySQL. kiln starts Laragon's or XAMPP's own MySQL for a moment to read them,
+- **Databases** are copied into kiln's MySQL. kiln starts that stack's own MySQL for a moment to read them,
   with no TCP port (on a named pipe) and without its `my.ini`, so it needs to be stopped first. It's shut
   down cleanly afterwards, and its data folder is otherwise left as it is. A database kiln's MySQL already has is
   skipped, never overwritten; a copy that fails partway is removed. The log is `logs\import.log`.
 - **Point the projects at kiln's MySQL** (`--env`), off unless you tick it, gives each project whose `.env` or
   `wp-config.php` names a copied database a MySQL user of its own, and writes that login and kiln's port into
   the file. The import lists every file it changed. Import again with it ticked to do this later.
+
+**WampServer** can run MySQL and MariaDB side by side, each with its own databases. kiln lists both, for the versions
+WampServer is set to use. Stop them first with **Stop All Services** in its tray menu. If both have a database of the
+same name, tick the one you want (the `kiln import` command takes the one on port 3306). Sites whose virtual host points
+outside `www` aren't listed: add those with **Add a folder from elsewhere**. Each site starts on kiln's default PHP
+version; pick another in the sites list.
+
+WampServer turns MySQL's strict mode off; kiln's MySQL has it on. If an older project then fails with "doesn't have a
+default value" or "only_full_group_by", put `[mysqld]` and `sql_mode=""` on two lines in `etc-custom\mysql\my.cnf` and
+restart the servers.
 
 Views, triggers, routines and events come over too, owned by kiln's root: the account that owned them before
 rarely exists in kiln's MySQL. Laragon's `*.test` lines in the Windows hosts file are left alone. From MariaDB,

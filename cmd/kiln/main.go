@@ -56,7 +56,7 @@ func init() {
 		{"restart", "[SERVICE]", "restart one service (nginx, php-8.3, mysql, mailpit) or all", false, cmdRestart},
 		{"sites", "", "list sites and their URLs", false, cmdSites},
 		{"new", "NAME --template laravel|wordpress|symfony|blank [--php 8.3] [--no-db]", "make a new site in www, with its database", false, cmdNew},
-		{"import", "[FOLDER] [--env] [--no-db] [--no-sites] [--dry-run]", "serve Laragon's or XAMPP's projects and copy its databases", false, cmdImport},
+		{"import", "[FOLDER] [--env] [--no-db] [--no-sites] [--dry-run]", "serve Laragon's, XAMPP's or WampServer's projects and copy its databases", false, cmdImport},
 		{"project", "add FOLDER [--name NAME] | remove NAME | list", "serve project folders that live outside www", false, cmdProject},
 		{"logs", "[NAME] [-f] [-n N] [--list]", "show a log: nginx, php-8.3, mysql, mailpit, a site, or the daemon", false, cmdLogs},
 		{"doctor", "", "check config, servers, ports and folders", false, cmdDoctor},

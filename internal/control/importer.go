@@ -24,24 +24,42 @@ import (
 	"github.com/harsha2805/kiln/internal/winproc"
 )
 
-// ImportSource is another local PHP stack (Laragon or XAMPP) found in a
-// folder: its projects, and the MySQL databases in its data folder.
+// ImportSource is another local PHP stack (Laragon, XAMPP or WampServer)
+// found in a folder: its projects, and the databases in its MySQL's data
+// folder. WampServer can have a MySQL and a MariaDB side by side.
 type ImportSource struct {
-	Kind      string          `json:"kind"` // Laragon or XAMPP
+	Kind      string          `json:"kind"` // Laragon, XAMPP or WampServer
 	Dir       string          `json:"dir"`
 	WWW       string          `json:"www"`
-	MySQL     string          `json:"mysql,omitempty"` // "MySQL 8.4.3", "MariaDB 10.4.32"
-	DataDir   string          `json:"data_dir,omitempty"`
-	Running   bool            `json:"running"` // its MySQL is running now
+	Servers   []*ImportServer `json:"servers"`
+	StopHint  string          `json:"stop_hint"` // how to stop its MySQL
 	Projects  []ImportProject `json:"projects"`
 	Databases []ImportDB      `json:"databases"`
 	// KilnMySQL is "" when kiln's MySQL answers, else why databases can't be
 	// copied now.
 	KilnMySQL string `json:"kiln_mysql,omitempty"`
+}
+
+// ImportServer is a MySQL or MariaDB of the other stack's that has data.
+type ImportServer struct {
+	Name    string `json:"name"` // "MySQL 8.4.3", "MariaDB 10.4.32"
+	DataDir string `json:"data_dir"`
+	Running bool   `json:"running"` // it is running now
 
 	bin     string // folder with mysqld.exe, mysqldump.exe, mysql.exe, mysqladmin.exe
 	mariadb bool
 	version []int
+	args    []string // settings from its my.ini its data folder can't be opened without
+	loose   bool     // its my.ini turns MySQL's strict mode off
+}
+
+// MySQL names the servers: "MySQL 9.7.4 and MariaDB 11.4.14", "" without any.
+func (src *ImportSource) MySQL() string {
+	var names []string
+	for _, s := range src.Servers {
+		names = append(names, s.Name)
+	}
+	return strings.Join(names, " and ")
 }
 
 // ImportProject is a folder in the other stack's www (htdocs).
@@ -54,14 +72,18 @@ type ImportProject struct {
 
 // ImportDB is a database in the other stack's MySQL.
 type ImportDB struct {
-	Name string `json:"name"`
-	Size int64  `json:"size"`
+	// ID tells two databases of one name apart. It's the name, except for the
+	// second server's: "shop (MariaDB 11.4.14)".
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Server string `json:"server"` // ImportServer.Name
+	Size   int64  `json:"size"`
 	// InKiln: kiln's MySQL has a database of this name already, so it's left alone.
 	InKiln bool `json:"in_kiln,omitempty"`
 }
 
 // ImportRequest is what to bring over: project folders (as ImportProject.Dir)
-// and database names. Env points the projects' .env and wp-config.php at
+// and databases (as ImportDB.ID). Env points the projects' .env and wp-config.php at
 // kiln's MySQL, each with a user of its own.
 type ImportRequest struct {
 	Dir       string   `json:"dir"`
@@ -80,17 +102,17 @@ type Imported struct {
 	Log       string   `json:"log,omitempty"`
 }
 
-// importSkip are folders a fresh Laragon or XAMPP puts in www (htdocs),
-// which aren't anyone's project.
-var importSkip = map[string]bool{"dashboard": true, "img": true, "webalizer": true, "xampp": true, "forbidden": true, "restricted": true}
+// importSkip are folders a fresh Laragon, XAMPP or WampServer puts in www
+// (htdocs), which aren't anyone's project.
+var importSkip = map[string]bool{"wamplangues": true, "wampthemes": true, "dashboard": true, "img": true, "webalizer": true, "xampp": true, "forbidden": true, "restricted": true}
 
 // importSkipDB are databases that come with MySQL, phpMyAdmin or XAMPP.
 var importSkipDB = map[string]bool{"mysql": true, "sys": true, "information_schema": true, "performance_schema": true, "phpmyadmin": true, "test": true}
 
-// ImportPlaces are where Laragon and XAMPP install themselves.
-var ImportPlaces = []string{`C:\laragon`, `D:\laragon`, `C:\xampp`, `D:\xampp`}
+// ImportPlaces are where Laragon, XAMPP and WampServer install themselves.
+var ImportPlaces = []string{`C:\laragon`, `D:\laragon`, `C:\xampp`, `D:\xampp`, `C:\wamp64`, `D:\wamp64`, `C:\wamp`, `D:\wamp`}
 
-// FindImport looks at dir for Laragon or XAMPP; with dir "" it tries
+// FindImport looks at dir for Laragon, XAMPP or WampServer; with dir "" it tries
 // ImportPlaces. Nothing is started or changed.
 func FindImport(ctx context.Context, root, dir string) (*ImportSource, error) {
 	if strings.TrimSpace(dir) == "" {
@@ -99,43 +121,33 @@ func FindImport(ctx context.Context, root, dir string) (*ImportSource, error) {
 				return src, nil
 			}
 		}
-		return nil, errors.New("no Laragon or XAMPP in " + strings.Join(ImportPlaces, ", ") + "; choose its folder")
+		return nil, errors.New("no Laragon, XAMPP or WampServer in " + strings.Join(ImportPlaces, ", ") + "; choose its folder")
 	}
 	dir, err := filepath.Abs(strings.TrimSpace(dir))
 	if err != nil {
 		return nil, err
 	}
-	src := &ImportSource{Dir: dir}
+	src := &ImportSource{Dir: dir, Servers: []*ImportServer{}}
 	switch {
+	// Before Laragon: WampServer has a www and a bin\mysql too.
+	case isDir(filepath.Join(dir, "www")) && (isFile(filepath.Join(dir, "wampmanager.conf")) || isFile(filepath.Join(dir, "wampmanager.exe"))):
+		src.Kind, src.WWW = "WampServer", filepath.Join(dir, "www")
+		src.StopHint = "choose Stop All Services in WampServer's tray menu"
+		for _, s := range wampServers(dir) {
+			src.addServer(ctx, s)
+		}
 	case isDir(filepath.Join(dir, "htdocs")) && isFile(filepath.Join(dir, "mysql", "bin", "mysqld.exe")):
 		src.Kind, src.WWW = "XAMPP", filepath.Join(dir, "htdocs")
-		src.bin, src.DataDir = filepath.Join(dir, "mysql", "bin"), filepath.Join(dir, "mysql", "data")
+		src.StopHint = "press Stop next to MySQL in XAMPP's control panel"
+		src.addServer(ctx, &ImportServer{bin: filepath.Join(dir, "mysql", "bin"), DataDir: filepath.Join(dir, "mysql", "data")})
 	case isDir(filepath.Join(dir, "bin", "mysql")) || isDir(filepath.Join(dir, "www")) && isDir(filepath.Join(dir, "bin")):
 		src.Kind, src.WWW = "Laragon", filepath.Join(dir, "www")
-		src.bin, src.DataDir = laragonMySQL(dir)
-	default:
-		return nil, fmt.Errorf("%s isn't a Laragon or XAMPP folder: kiln looks for www and bin\\mysql (Laragon), or htdocs and mysql\\bin (XAMPP)", dir)
-	}
-	if src.bin != "" && isDir(src.DataDir) {
-		out, _ := exec.CommandContext(ctx, filepath.Join(src.bin, "mysqld.exe"), "--version").Output()
-		if m := regexp.MustCompile(`Ver (\d+)\.(\d+)\.(\d+)(-MariaDB)?`).FindSubmatch(out); m != nil {
-			for _, p := range m[1:4] {
-				n, _ := strconv.Atoi(string(p))
-				src.version = append(src.version, n)
-			}
-			src.mariadb = len(m[4]) > 0
-			flavor := "MySQL"
-			if src.mariadb {
-				flavor = "MariaDB"
-			}
-			src.MySQL = fmt.Sprintf("%s %d.%d.%d", flavor, src.version[0], src.version[1], src.version[2])
+		src.StopHint = "choose Stop all in Laragon"
+		if bin, data := laragonMySQL(dir); bin != "" {
+			src.addServer(ctx, &ImportServer{bin: bin, DataDir: data})
 		}
-	}
-	if src.MySQL == "" {
-		src.bin, src.DataDir = "", ""
-	} else {
-		src.Running = winproc.Locked(filepath.Join(src.DataDir, "ibdata1"))
-		src.Databases = dataDirSchemas(src.DataDir)
+	default:
+		return nil, fmt.Errorf("%s isn't a Laragon, XAMPP or WampServer folder: kiln looks for www and bin\\mysql (Laragon), htdocs and mysql\\bin (XAMPP), or www and wampmanager.exe (WampServer)", dir)
 	}
 
 	l, err := stack.Load(ctx, root)
@@ -182,6 +194,141 @@ func FindImport(ctx context.Context, root, dir string) (*ImportSource, error) {
 		}
 	}
 	return src, nil
+}
+
+// addServer adds s and its databases to src, if it has a data folder and its
+// mysqld says what it is.
+func (src *ImportSource) addServer(ctx context.Context, s *ImportServer) {
+	if !isDir(s.DataDir) {
+		return
+	}
+	cmd := exec.CommandContext(ctx, filepath.Join(s.bin, "mysqld.exe"), "--version")
+	winproc.HideWindow(cmd)
+	out, _ := cmd.Output()
+	m := mysqldVersion.FindSubmatch(out)
+	if m == nil {
+		return
+	}
+	for _, p := range m[1:4] {
+		n, _ := strconv.Atoi(string(p))
+		s.version = append(s.version, n)
+	}
+	flavor := "MySQL"
+	if s.mariadb = len(m[4]) > 0; s.mariadb {
+		flavor = "MariaDB"
+	}
+	s.Name = fmt.Sprintf("%s %d.%d.%d", flavor, s.version[0], s.version[1], s.version[2])
+	s.Running = winproc.Locked(filepath.Join(s.DataDir, "ibdata1"))
+	src.addDatabases(s.Name, dataDirSchemas(s.DataDir))
+	src.Servers = append(src.Servers, s)
+}
+
+var mysqldVersion = regexp.MustCompile(`Ver (\d+)\.(\d+)\.(\d+)(-MariaDB)?`)
+
+// addDatabases lists a server's databases, each with an ID no other has.
+func (src *ImportSource) addDatabases(server string, dbs []ImportDB) {
+	taken := map[string]bool{}
+	for _, d := range src.Databases {
+		taken[strings.ToLower(d.Name)] = true
+	}
+	for _, d := range dbs {
+		d.ID, d.Server = d.Name, server
+		if taken[strings.ToLower(d.Name)] {
+			d.ID += " (" + server + ")"
+		}
+		src.Databases = append(src.Databases, d)
+	}
+}
+
+// wampServers finds WampServer's MySQL and MariaDB: of each, the version
+// wampmanager.conf says is in use, or else the one used last. Every version
+// keeps its data and its my.ini in its own folder. The server on MySQL's usual
+// port comes first: it's the one a project means when it names no port.
+func wampServers(dir string) []*ImportServer {
+	conf := iniValues(filepath.Join(dir, "wampmanager.conf"))
+	var found []*ImportServer
+	for _, flavor := range []string{"mysql", "mariadb"} {
+		base := filepath.Join(dir, "bin", flavor)
+		builds, _ := filepath.Glob(filepath.Join(base, flavor+"*", "bin", "mysqld.exe"))
+		var best *ImportServer
+		var newest time.Time
+		onPort := false
+		for _, exe := range builds {
+			home := filepath.Dir(filepath.Dir(exe))
+			ini := iniValues(filepath.Join(home, "my.ini"))
+			s := &ImportServer{bin: filepath.Dir(exe), DataDir: filepath.Join(home, "data")}
+			if d := filepath.FromSlash(ini["datadir"]); filepath.IsAbs(d) && isFile(filepath.Join(d, "ibdata1")) {
+				s.DataDir = d
+			}
+			fi, err := os.Stat(filepath.Join(s.DataDir, "ibdata1"))
+			if err != nil {
+				continue
+			}
+			inUse := conf[flavor+"version"] != "" && strings.EqualFold(filepath.Base(home), flavor+conf[flavor+"version"])
+			if !inUse && !fi.ModTime().After(newest) {
+				continue
+			}
+			for _, k := range dataSettings {
+				if v := ini[k]; v != "" {
+					s.args = append(s.args, "--"+k+"="+v)
+				}
+			}
+			mode, set := ini["sql_mode"]
+			s.loose = set && !strings.Contains(strings.ToUpper(mode), "STRICT")
+			best, newest, onPort = s, fi.ModTime(), ini["port"] == "3306"
+			if inUse {
+				break
+			}
+		}
+		switch {
+		case best == nil:
+		case onPort:
+			found = append([]*ImportServer{best}, found...)
+		default:
+			found = append(found, best)
+		}
+	}
+	return found
+}
+
+// dataSettings are the my.ini settings that describe the data folder itself:
+// a server started without them refuses it, or changes its files.
+var dataSettings = []string{"lower_case_table_names", "innodb_page_size", "innodb_data_file_path", "innodb_data_home_dir",
+	"innodb_log_group_home_dir", "innodb_log_file_size", "innodb_log_files_in_group", "innodb_undo_directory"}
+
+// iniValues reads an ini file's settings, whatever their section, by
+// lowercase name with _ for -. The first value of a name wins, except that
+// [client] and the other programs' sections are left out.
+func iniValues(path string) map[string]string {
+	vals := map[string]string{}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return vals
+	}
+	skip := false
+	for _, line := range strings.Split(strings.TrimPrefix(string(b), "\ufeff"), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			name, _, _ := strings.Cut(strings.ToLower(line[1:]), "]")
+			skip = name == "client" || name == "mysql" && strings.HasSuffix(strings.ToLower(path), "my.ini") || name == "mysqldump" || name == "isamchk" || name == "myisamchk"
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if skip || !ok || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
+			continue
+		}
+		k = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(k)), "-", "_")
+		v = strings.TrimSpace(v)
+		if len(v) > 1 && (v[0] == '"' || v[0] == '\'') && strings.IndexByte(v[1:], v[0]) >= 0 {
+			v = v[1 : 1+strings.IndexByte(v[1:], v[0])]
+		} else if i := strings.Index(v, " #"); i >= 0 {
+			v = strings.TrimSpace(v[:i])
+		}
+		if _, dup := vals[k]; !dup {
+			vals[k] = v
+		}
+	}
+	return vals
 }
 
 // laragonMySQL finds Laragon's MySQL (or MariaDB) and its data folder: of
@@ -319,9 +466,10 @@ func Import(ctx context.Context, root string, req ImportRequest, step StepFunc) 
 	}
 	dbs := map[string]ImportDB{}
 	for _, d := range src.Databases {
-		dbs[strings.ToLower(d.Name)] = d
+		dbs[strings.ToLower(d.ID)] = d
 	}
-	var copyDBs []string
+	copyDBs := map[string][]string{} // by server
+	from := map[string]string{}      // lowercase name -> the server it's copied from
 	for _, n := range req.Databases {
 		d, ok := dbs[strings.ToLower(n)]
 		if !ok {
@@ -331,14 +479,24 @@ func Import(ctx context.Context, root string, req ImportRequest, step StepFunc) 
 			res.Notes = append(res.Notes, fmt.Sprintf("%s: kiln's MySQL already has a database of that name, so it was left as it is.", d.Name))
 			continue
 		}
-		copyDBs = append(copyDBs, d.Name)
+		// kiln has one MySQL: a second copy would load over the first.
+		if other, ok := from[strings.ToLower(d.Name)]; ok {
+			if other == d.Server {
+				continue
+			}
+			return res, fmt.Errorf("both %s and %s have a database named %s; choose one of them", other, d.Server, d.Name)
+		}
+		from[strings.ToLower(d.Name)] = d.Server
+		copyDBs[d.Server] = append(copyDBs[d.Server], d.Name)
 	}
 	if len(copyDBs) > 0 {
-		switch {
-		case src.KilnMySQL != "":
+		if src.KilnMySQL != "" {
 			return res, errors.New(src.KilnMySQL)
-		case src.Running:
-			return res, fmt.Errorf("%s's MySQL is running; stop it (%s's Stop all) so kiln can read the databases, then try again", src.Kind, src.Kind)
+		}
+		for _, s := range src.Servers {
+			if s.Running && len(copyDBs[s.Name]) > 0 {
+				return res, fmt.Errorf("%s's %s is running; %s so kiln can read the databases, then try again", src.Kind, s.Name, src.StopHint)
+			}
 		}
 	}
 
@@ -391,40 +549,24 @@ func Import(ctx context.Context, root string, req ImportRequest, step StepFunc) 
 			return res, err
 		}
 		defer logf.Close()
-		fmt.Fprintf(logf, "kiln: import from %s at %s (%s), %s\n", src.Kind, src.Dir, src.MySQL, time.Now().Format(time.RFC1123))
+		fmt.Fprintf(logf, "kiln: import from %s at %s (%s), %s\n", src.Kind, src.Dir, src.MySQL(), time.Now().Format(time.RFC1123))
 
-		label := "Start " + src.Kind + "'s " + src.MySQL
-		step(label, "running", 0, 0)
-		srv, err := startTheirMySQL(ctx, src, st, logf)
-		if err != nil {
-			step(label, "failed", 0, 0)
-			return res, err
-		}
-		step(label, "done", 0, 0)
-		stopped := false
-		stop := func() {
-			if !stopped {
-				stopped = true
-				label := "Stop " + src.Kind + "'s " + strings.Fields(src.MySQL)[0]
-				step(label, "running", 0, 0)
-				srv.stop()
-				step(label, "done", 0, 0)
+		loose := false
+		for _, s := range src.Servers {
+			if len(copyDBs[s.Name]) == 0 {
+				continue
 			}
-		}
-		defer stop()
-		for _, name := range copyDBs {
-			label := "Copy database " + name
-			step(label, "running", 0, 0)
-			err := srv.copyDB(ctx, st, name, logf, func(n int64) { step(label, "running", n, 0) })
+			done, err := copyFrom(ctx, src.Kind, s, copyDBs[s.Name], st, logf, res.Log, step)
+			res.Databases = append(res.Databases, done...)
 			if err != nil {
-				step(label, "failed", 0, 0)
-				logf.Sync()
-				return res, fmt.Errorf("copy %s: %w\n%s\n(the whole log is %s)", name, err, tailLines(res.Log, 8), res.Log)
+				return res, err
 			}
-			step(label, "done", 0, 0)
-			res.Databases = append(res.Databases, name)
+			loose = loose || s.loose
 		}
-		stop()
+		if loose {
+			res.Notes = append(res.Notes, fmt.Sprintf("%s runs MySQL with strict mode off; kiln's is on, as on most servers. If an older project now fails with \"doesn't have a default value\" or \"only_full_group_by\", put these two lines in %s and restart the servers: [mysqld] and sql_mode=\"\".",
+				src.Kind, filepath.Join(st.Root, "etc-custom", "mysql", "my.cnf")))
+		}
 	}
 
 	if req.Env {
@@ -452,6 +594,38 @@ func Import(ctx context.Context, root string, req ImportRequest, step StepFunc) 
 		res.Notes = append(res.Notes, "Laragon's lines in the Windows hosts file are left as they are; kiln's addresses don't need them.")
 	}
 	return res, nil
+}
+
+// copyFrom starts one of the other stack's servers, copies the named
+// databases into kiln's MySQL, and stops it again. It returns those copied.
+func copyFrom(ctx context.Context, kind string, s *ImportServer, names []string, st *model.Stack, logf *os.File, log string, step StepFunc) (copied []string, err error) {
+	label := "Start " + kind + "'s " + s.Name
+	step(label, "running", 0, 0)
+	srv, err := startTheirMySQL(ctx, kind, s, st, logf)
+	if err != nil {
+		step(label, "failed", 0, 0)
+		return nil, err
+	}
+	step(label, "done", 0, 0)
+	defer func() {
+		label := "Stop " + kind + "'s " + strings.Fields(s.Name)[0]
+		step(label, "running", 0, 0)
+		srv.stop()
+		step(label, "done", 0, 0)
+	}()
+	for _, name := range names {
+		label := "Copy database " + name
+		step(label, "running", 0, 0)
+		err := srv.copyDB(ctx, st, name, logf, func(n int64) { step(label, "running", n, 0) })
+		if err != nil {
+			step(label, "failed", 0, 0)
+			logf.Sync()
+			return copied, fmt.Errorf("copy %s: %w\n%s\n(the whole log is %s)", name, err, tailLines(log, 8), log)
+		}
+		step(label, "done", 0, 0)
+		copied = append(copied, name)
+	}
+	return copied, nil
 }
 
 func plural(n int, one, many string) string {
@@ -544,7 +718,7 @@ func setWPLogin(path, user, pw, host string) error {
 
 // theirMySQL is the other stack's mysqld, started by Import.
 type theirMySQL struct {
-	src  *ImportSource
+	src  *ImportServer
 	pipe string
 	cmd  *exec.Cmd
 	job  *winproc.Job
@@ -552,17 +726,17 @@ type theirMySQL struct {
 	log  io.Writer
 }
 
-func (src *ImportSource) atLeast(major, minor int) bool {
+func (src *ImportServer) atLeast(major, minor int) bool {
 	return len(src.version) >= 2 && (src.version[0] > major || src.version[0] == major && src.version[1] >= minor)
 }
 
 // startTheirMySQL starts the other stack's mysqld on its own data folder:
-// without its my.ini (which names its ports and paths), with no TCP port, no
-// login checks and a named pipe only this machine can open, and waits until
+// without its my.ini (which names its ports and paths; src.args has what the
+// data folder needs of it), with no TCP port, no login checks and a named pipe only this machine can open, and waits until
 // it answers.
-func startTheirMySQL(ctx context.Context, src *ImportSource, st *model.Stack, logf io.Writer) (*theirMySQL, error) {
+func startTheirMySQL(ctx context.Context, kind string, src *ImportServer, st *model.Stack, logf io.Writer) (*theirMySQL, error) {
 	if winproc.Locked(filepath.Join(src.DataDir, "ibdata1")) {
-		return nil, fmt.Errorf("%s's MySQL is running; stop it so kiln can read the databases", src.Kind)
+		return nil, fmt.Errorf("%s's %s is running; stop it so kiln can read the databases", kind, src.Name)
 	}
 	tmp := filepath.Join(st.Data, "kiln", "import")
 	os.MkdirAll(tmp, 0o755)
@@ -584,13 +758,14 @@ func startTheirMySQL(ctx context.Context, src *ImportSource, st *model.Stack, lo
 	if !src.mariadb && src.atLeast(8, 0) {
 		args = append(args, "--mysqlx=OFF", "--skip-log-bin")
 	}
+	args = append(args, src.args...)
 	fmt.Fprintf(logf, "\n> %s %s\n", filepath.Join(src.bin, "mysqld.exe"), strings.Join(args, " "))
 	os.Remove(filepath.Join(tmp, "mysqld.log"))
 	cmd := exec.Command(filepath.Join(src.bin, "mysqld.exe"), args...)
 	cmd.Stdout, cmd.Stderr = logf, logf
 	winproc.HideWindow(cmd)
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("start %s: %w", src.MySQL, err)
+		return nil, fmt.Errorf("start %s: %w", src.Name, err)
 	}
 	m := &theirMySQL{src: src, pipe: pipe, cmd: cmd, done: make(chan error, 1), log: logf}
 	// If kiln dies while it runs, Windows ends it with the job.
@@ -605,7 +780,7 @@ func startTheirMySQL(ctx context.Context, src *ImportSource, st *model.Stack, lo
 		case err := <-m.done:
 			m.done <- err
 			m.closeJob()
-			return nil, fmt.Errorf("%s stopped while starting (%v):\n%s", src.MySQL, err, tailLines(filepath.Join(tmp, "mysqld.log"), 8))
+			return nil, fmt.Errorf("%s stopped while starting (%v):\n%s", src.Name, err, tailLines(filepath.Join(tmp, "mysqld.log"), 8))
 		case <-ctx.Done():
 			m.stop()
 			return nil, ctx.Err()
@@ -616,7 +791,7 @@ func startTheirMySQL(ctx context.Context, src *ImportSource, st *model.Stack, lo
 		}
 	}
 	m.stop()
-	return nil, fmt.Errorf("%s didn't answer within 3 minutes:\n%s", src.MySQL, tailLines(filepath.Join(tmp, "mysqld.log"), 8))
+	return nil, fmt.Errorf("%s didn't answer within 3 minutes:\n%s", src.Name, tailLines(filepath.Join(tmp, "mysqld.log"), 8))
 }
 
 func (m *theirMySQL) conn() []string {

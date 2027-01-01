@@ -5,6 +5,20 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.5.0] — 2027-01-01
+
+### Added
+- **Import from WampServer.** Add site → Import (or `kiln import C:\wamp64`) now takes WampServer too: it serves the
+  projects in its `www` where they are and copies the databases of both its MySQL and its MariaDB, in the versions
+  WampServer uses. Stop its services first. If both servers have a database of the same name, you choose which one
+  comes over. Databases you already have in kiln are never overwritten.
+
+### Changed
+- **Import says exactly what to stop**, and only asks when a server you're copying from is running.
+
+### Fixed
+- Choosing a WampServer folder in Import took it for Laragon and found no databases.
+
 ## [2.4.0] — 2027-01-01
 
 ### Added

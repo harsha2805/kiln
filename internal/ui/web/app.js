@@ -528,7 +528,7 @@ $("#ns-form").onsubmit = async (e) => {
 };
 
 // ---- import ------------------------------------------------------------------
-// "Import from Laragon or XAMPP…" finds the other stack, lists its projects
+// "Import from another stack…" (Laragon, XAMPP or WampServer) finds the other stack, lists its projects
 // and databases to tick, and runs the import as a job, like New site.
 
 let imSrc = null, imDir = "", imProblem = "", imLooking = false;
@@ -553,7 +553,8 @@ async function importFind(dir) {
     imDir = imSrc.dir;
     imSel = {
       projects: new Set(imSrc.projects.filter((p) => !p.served).map((p) => p.dir)),
-      dbs: new Set(imSrc.databases.filter((d) => !d.in_kiln).map((d) => d.name)),
+      // Of two databases with one name, the first: kiln's MySQL can hold one.
+      dbs: new Set(imSrc.databases.filter((d) => !d.in_kiln && d.id === d.name).map((d) => d.id)),
       env: imSel.env,
     };
   } catch (e) {
@@ -622,36 +623,43 @@ function drawImport() {
       $("#im-log") && ($("#im-log").onclick = () => { dlg.close(); showLog("import.log"); });
       return;
     }
-    $("#im-title").textContent = "Import from Laragon or XAMPP";
+    $("#im-title").textContent = "Import from Laragon, XAMPP or WampServer";
     const src = imSrc;
     const folder = `<div class="ns-fields">
-        <label for="im-dir">Folder</label><div class="im-dir"><input type="text" id="im-dir" value="${esc(imDir)}" placeholder="C:\\laragon" spellcheck="false" autocomplete="off">
+        <label for="im-dir">Folder</label><div class="im-dir"><input type="text" id="im-dir" value="${esc(imDir)}" placeholder="C:\\laragon or C:\\wamp64" spellcheck="false" autocomplete="off">
           <button type="button" class="btn" id="im-browse">${icon("open")}Browse…</button></div>
-        <div class="sub ${imProblem ? "bad" : ""}">${imLooking ? "Looking…" : imProblem ? esc(imProblem) : src ? `${esc(src.kind)}${src.mysql ? ` with ${esc(src.mysql)}` : ""}` : ""}</div></div>`;
+        <div class="sub ${imProblem ? "bad" : ""}">${imLooking ? "Looking…" : imProblem ? esc(imProblem) : src ? `${esc(src.kind)}${src.servers.length ? ` with ${esc(src.servers.map((s) => s.name).join(" and "))}` : ""}` : ""}</div></div>`;
     if (!src) {
       body.innerHTML = folder + `<p class="muted">kiln serves the projects where they are and copies the databases; nothing in that folder is moved or deleted.</p>`;
       foot.innerHTML = `<button type="button" class="btn" id="im-cancel">Cancel</button><button type="submit" class="btn primary" id="im-look" ${imLooking ? "disabled" : ""}>Look</button>`;
     } else {
       const proj = src.projects.map((p) => `<label class="im-row ${p.served ? "off" : ""}"><input type="checkbox" data-p="${esc(p.dir)}" ${p.served ? "disabled" : imSel.projects.has(p.dir) ? "checked" : ""}>
           <span class="mono">${esc(p.name)}</span><small>${p.served ? `already served as ${esc(p.served)}` : p.db ? `database ${esc(p.db)}` : ""}</small></label>`).join("");
-      const dbs = src.databases.map((d) => `<label class="im-row ${d.in_kiln ? "off" : ""}"><input type="checkbox" data-d="${esc(d.name)}" ${d.in_kiln ? "disabled" : imSel.dbs.has(d.name) ? "checked" : ""}>
-          <span class="mono">${esc(d.name)}</span><small>${d.in_kiln ? "kiln's MySQL has one already; left alone" : size(d.size)}</small></label>`).join("");
+      const several = src.servers.length > 1;
+      const dbs = src.databases.map((d) => `<label class="im-row ${d.in_kiln ? "off" : ""}"><input type="checkbox" data-d="${esc(d.id)}" ${d.in_kiln ? "disabled" : imSel.dbs.has(d.id) ? "checked" : ""}>
+          <span class="mono">${esc(d.name)}</span><small>${several ? `${esc(d.server)}, ` : ""}${d.in_kiln ? "kiln's MySQL has one already; left alone" : size(d.size)}</small></label>`).join("");
       const wantDB = imSel.dbs.size > 0;
-      const blocked = wantDB && (src.running || !!src.kiln_mysql);
+      const using = src.servers.filter((s) => src.databases.some((d) => d.server === s.name && imSel.dbs.has(d.id)));
+      const running = using.filter((s) => s.running);
+      const blocked = wantDB && (running.length > 0 || !!src.kiln_mysql);
       body.innerHTML = folder + `
         <div class="group-label">Projects <span class="muted" style="font-weight:400" title="${esc(src.www)}">in ${esc(src.www.split("\\").pop())}</span></div>
         <div class="im-group">${proj || '<p class="muted">None.</p>'}</div>
-        ${src.mysql ? `<div class="group-label">Databases <span class="muted" style="font-weight:400">copied; ${esc(src.kind)}'s stay as they are</span></div>
+        ${src.servers.length ? `<div class="group-label">Databases <span class="muted" style="font-weight:400">copied; ${esc(src.kind)}'s stay as they are</span></div>
         <div class="im-group">${dbs || '<p class="muted">None besides MySQL\'s own.</p>'}</div>` : `<p class="muted">No MySQL with a data folder here, so there are no databases to copy.</p>`}
         ${src.projects.length && src.databases.length ? `<label class="ns-check"><input type="checkbox" id="im-env" ${imSel.env ? "checked" : ""}>Point the projects' .env and wp-config.php at kiln's MySQL, each with a user of its own</label>` : ""}
-        ${wantDB && src.running ? `<div class="notice warn">${esc(src.kind)}'s MySQL is running. Stop it (${esc(src.kind)}'s Stop all) so kiln can read the databases, then look again.</div>`
+        ${running.length ? `<div class="notice warn">${esc(src.kind)}'s ${esc(running.map((s) => s.name).join(" and "))} ${running.length > 1 ? "are" : "is"} running. To let kiln read the databases, ${esc(src.stop_hint)}, then look again.</div>`
           : wantDB && src.kiln_mysql ? `<div class="notice warn">${esc(src.kiln_mysql)}</div>`
-          : wantDB ? `<p class="muted">kiln starts ${esc(src.kind)}'s MySQL for a moment to read the databases.</p>` : ""}`;
+          : wantDB ? `<p class="muted">kiln starts ${esc(src.kind)}'s ${esc(using.map((s) => s.name.split(" ")[0]).join(" and "))} for a moment to read the databases.</p>` : ""}`;
       foot.innerHTML = `<button type="button" class="btn" id="im-cancel">Cancel</button>
         ${blocked ? `<button type="button" class="btn" id="im-again">Look again</button>` : ""}
         <button type="submit" class="btn primary" id="im-go" ${blocked || jobBusy() || !(imSel.projects.size || imSel.dbs.size || imSel.env) ? "disabled" : ""}>Import</button>`;
       body.querySelectorAll("input[data-p]").forEach((c) => (c.onchange = () => { c.checked ? imSel.projects.add(c.dataset.p) : imSel.projects.delete(c.dataset.p); drawn.importer = null; drawImport(); }));
-      body.querySelectorAll("input[data-d]").forEach((c) => (c.onchange = () => { c.checked ? imSel.dbs.add(c.dataset.d) : imSel.dbs.delete(c.dataset.d); drawn.importer = null; drawImport(); }));
+      body.querySelectorAll("input[data-d]").forEach((c) => (c.onchange = () => {
+        const d = src.databases.find((x) => x.id === c.dataset.d);
+        src.databases.forEach((x) => { if (x.name.toLowerCase() === d.name.toLowerCase()) imSel.dbs.delete(x.id); });
+        if (c.checked) imSel.dbs.add(d.id);
+        drawn.importer = null; drawImport(); }));
       $("#im-env") && ($("#im-env").onchange = (e) => { imSel.env = e.target.checked; drawn.importer = null; drawImport(); });
       $("#im-again") && ($("#im-again").onclick = () => importFind(imDir));
     }
@@ -661,7 +669,7 @@ function drawImport() {
     dirIn.onchange = () => { if (src && dirIn.value.trim() !== src.dir) importFind(imDir); };
     $("#im-browse").onclick = async () => {
       try {
-        const res = await api("/api/project/pick", { title: "Choose the Laragon or XAMPP folder" });
+        const res = await api("/api/project/pick", { title: "Choose the Laragon, XAMPP or WampServer folder" });
         if (res.dir) { imDir = res.dir; importFind(res.dir); }
       } catch (e) { toast(e.message, true); }
     };
@@ -2292,7 +2300,7 @@ addBtn.setAttribute("aria-label", "Add site");
 $("#menu-new").innerHTML = `${icon("plus")}<span>New site…<small>Laravel, WordPress, Symfony or plain PHP, with its database</small></span>`;
 $("#menu-www").innerHTML = `${icon("folder")}<span>Open the www folder<small>Every folder you put in it is a site</small></span>`;
 $("#menu-folder").innerHTML = `${icon("open")}<span>Add a folder from elsewhere…<small>Serve a project without moving it</small></span>`;
-$("#menu-import").innerHTML = `${icon("download")}<span>Import from Laragon or XAMPP…<small>Serve its projects and copy its databases</small></span>`;
+$("#menu-import").innerHTML = `${icon("download")}<span>Import from another stack…<small>Laragon, XAMPP or WampServer: serve its projects, copy its databases</small></span>`;
 addBtn.onclick = (e) => {
   e.stopPropagation();
   const opening = menu.hidden;

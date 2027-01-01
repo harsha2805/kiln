@@ -119,7 +119,7 @@ func (s *Server) handleSiteNew(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleImportFind looks for Laragon or XAMPP in a folder (where they
+// handleImportFind looks for Laragon, XAMPP or WampServer in a folder (where they
 // usually live when dir is ""), and lists what it has. Nothing changes.
 func (s *Server) handleImportFind(w http.ResponseWriter, r *http.Request) {
 	var req struct {
