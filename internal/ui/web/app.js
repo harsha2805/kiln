@@ -1023,7 +1023,7 @@ document.addEventListener("click", (e) => {
   b.disabled = true;
   act("/api/job/cancel", {}, "Cancelled").catch(() => {});
 });
-const stepPct = (s) => s && s.total ? Math.min(100, Math.round((s.done / s.total) * 100)) : 0;
+const stepPct = (s) => s && s.total ? Math.min(100, Math.round(((s.done || 0) / s.total) * 100)) : 0;
 const barFill = (s) => `<div class="bar-fill"${s ? ` data-bar="${esc(s.label)}"` : ""} style="transform:scaleX(${stepPct(s) / 100})"></div>`;
 // pctText marks text that patchProgress keeps current; fmt says how it reads.
 const pctText = (s, fmt, text, attrs = "") => s ? `<span data-pct="${esc(s.label)}" data-fmt="${fmt}" ${attrs}>${text}</span>` : text;
@@ -2125,7 +2125,7 @@ function renderUpdate() {
       // Steps without a size (stopping servers, starting the installer, a download
       // the server didn't size) get a sliding loader instead of a fill.
       const known = st.total > 0;
-      const pct = known ? Math.min(100, Math.round((st.done / st.total) * 100)) : 0;
+      const pct = known ? Math.min(100, Math.round(((st.done || 0) / st.total) * 100)) : 0;
       const bar = known
         ? `<div class="bar-track update-bar">${barFill(st)}</div>`
         : `<div class="bar-track update-bar indeterminate"><div class="bar-fill" style="animation-delay:-${(Date.now() % 1400) / 1000}s"></div></div>`;

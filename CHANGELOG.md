@@ -28,6 +28,7 @@ bold lead-ins under it, so write each feature up here when it lands.
 - **One folder with a $ in its name stopped every site.** nginx can't serve such a path. kiln now skips the folder,
   says why in `kiln doctor`, and refuses it when you add a project or pick the stack folder.
 - **Downloads that stall** stop after a minute without data, with a clear message, instead of hanging.
+- A download that had just started could show "NaN%".
 - Quotes and backslashes in a path no longer break the PHP files kiln writes, and the dashboard checks the PHP version
   and the size of what it is sent.
 
