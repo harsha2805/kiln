@@ -39,6 +39,8 @@
   Projects elsewhere join with **Add folder**; no hosts file or vhost to write.
 - **PHP per site.** PHP 8.1 to 8.6 side by side, one picked per site. In any terminal, `php` and `composer` follow
   the site you're in.
+- **Node.js per site.** Node.js 18 to 26 with npm. `node`, `npm` and `npx` follow the site's `.nvmrc`,
+  `package.json` or the version you pick.
 - **New sites and imports.** Laravel, WordPress, Symfony or plain PHP with its own database in one step; bring
   Laragon's or XAMPP's projects and databases over.
 - **Trusted HTTPS** from a local certificate authority Windows trusts, limited to local names. No admin rights.
@@ -105,7 +107,7 @@ you choose, and to download servers from their publishers when you install them.
 ## License
 
 [Apache 2.0](LICENSE), by Harsha ([HoloStack](https://holostack.in)). Keep the [NOTICE](NOTICE) file if you
-redistribute it, and give a fork its own name. nginx, PHP, MySQL, phpMyAdmin, Mailpit and Composer are downloaded
+redistribute it, and give a fork its own name. nginx, PHP, MySQL, phpMyAdmin, Mailpit, Node.js and Composer are downloaded
 from their publishers at run time, under their own licenses; none are bundled.
 
 <p align="center">

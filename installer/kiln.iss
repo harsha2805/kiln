@@ -105,6 +105,8 @@ Filename: "{app}\kiln-app.exe"; Description: "Open kiln"; Flags: nowait postinst
 [UninstallDelete]
 ; App settings, logs and the window's browser cache. Not the stack folder.
 Type: filesandordirs; Name: "{#AppData}"
+; node.exe, npm.exe and npx.exe, which kiln adds here itself (internal/shim/node.go).
+Type: filesandordirs; Name: "{app}\shims"
 
 [Code]
 const

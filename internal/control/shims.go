@@ -3,9 +3,9 @@ package control
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/harsha2805/kiln/internal/shim"
@@ -21,7 +21,7 @@ func ShimStatus() (s shim.PathStatus, ok bool) {
 		return s, false
 	}
 	system, user := winproc.EnvPaths()
-	s = shim.CheckPath(dir, winproc.SystemShimDir(), system, user)
+	s = shim.CheckPath(dir, winproc.SystemShimDir(), system, user, len(installedShims(dir)) > len(shimNames))
 	if s.System != "" {
 		s.Stale = !sameShims(dir, s.System)
 	}
@@ -56,6 +56,18 @@ func FixShimPath() error {
 // shimNames are the shim executables, the same program under two names.
 var shimNames = []string{"php.exe", "composer.exe"}
 
+// installedShims are shimNames, and the Node.js commands while dir has them
+// (see shim.SyncNode).
+func installedShims(dir string) []string {
+	out := slices.Clone(shimNames)
+	for _, n := range shim.NodeNames {
+		if _, err := os.Stat(filepath.Join(dir, n)); err == nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // InstallSystemShims runs as administrator. It copies the shims in src to
 // winproc.SystemShimDir, where only administrators can change them, puts that
 // folder first on the system PATH and takes src off it.
@@ -76,8 +88,8 @@ func InstallSystemShims(src string) error {
 	} else if who != "" {
 		return fmt.Errorf("%s can be changed by %s, so it can't go on the system PATH", dst, who)
 	}
-	for _, n := range shimNames {
-		if err := replaceFile(filepath.Join(src, n), filepath.Join(dst, n)); err != nil {
+	for _, n := range installedShims(src) {
+		if err := shim.ReplaceFile(filepath.Join(src, n), filepath.Join(dst, n)); err != nil {
 			return err
 		}
 	}
@@ -96,54 +108,11 @@ func RemoveSystemShims() error {
 	return err
 }
 
-// replaceFile copies src over dst, keeping src's modification time. A dst that is running (a php command in a terminal) is
-// renamed out of the way first; Windows allows that, not overwriting it.
-func replaceFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	fi, err := in.Stat()
-	if err != nil {
-		return err
-	}
-	tmp := dst + ".new"
-	out, err := os.Create(tmp)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(out, in)
-	if cerr := out.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Chtimes(tmp, fi.ModTime(), fi.ModTime())
-	}
-	if err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	old := dst + ".old"
-	os.Remove(old)
-	if _, err := os.Stat(dst); err == nil {
-		if err := os.Rename(dst, old); err != nil {
-			os.Remove(tmp)
-			return err
-		}
-	}
-	if err := os.Rename(tmp, dst); err != nil {
-		return err
-	}
-	os.Remove(old) // fails while it runs; the next copy removes it
-	return nil
-}
-
 // sameShims reports whether the copy in sys does what the shims in dir do:
 // the same shim.Protocol. The files differ after every update, and replacing
 // the copy takes administrator approval, so a rebuild alone doesn't count.
 func sameShims(dir, sys string) bool {
-	for _, n := range shimNames {
+	for _, n := range installedShims(dir) {
 		a, b := shim.FileProtocol(filepath.Join(dir, n)), shim.FileProtocol(filepath.Join(sys, n))
 		if a < 1 || a != b {
 			return false
@@ -177,7 +146,18 @@ func OpenTerminal(root, site string) error {
 		// A build without shims: put the site's PHP itself first.
 		path = shim.Prepend(path, strings.TrimSuffix(php.Exe, `\php.exe`))
 	}
-	env := append(winproc.Environ(path, "PHPRC", "KILN_PHP"), "PHPRC="+strings.TrimSuffix(php.INI, `\php.ini`))
-	startup := fmt.Sprintf(`Write-Host "%s: php and composer here run PHP %s, with kiln's php.ini." -ForegroundColor Cyan`, s.Name, php.Version)
+	node := ""
+	if b, _, _, err := m.PickNode(s.Dir, ""); err == nil {
+		node = fmt.Sprintf(" node, npm and npx run Node.js %s.", b.Version)
+		if shim.Dir() == "" {
+			path = shim.Prepend(path, filepath.Dir(b.Exe))
+		}
+		// Where npm installs global commands (see packages.npmPrefix).
+		if d := os.Getenv("APPDATA"); d != "" {
+			path += ";" + filepath.Join(d, "npm")
+		}
+	}
+	env := append(winproc.Environ(path, "PHPRC", "KILN_PHP", "KILN_NODE"), "PHPRC="+strings.TrimSuffix(php.INI, `\php.ini`))
+	startup := fmt.Sprintf(`Write-Host "%s: php and composer here run PHP %s, with kiln's php.ini.%s" -ForegroundColor Cyan`, s.Name, php.Version, node)
 	return winproc.OpenTerminal(s.Dir, env, fmt.Sprintf("%s - PHP %s", s.Name, php.Version), startup)
 }

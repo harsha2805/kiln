@@ -48,7 +48,11 @@ func printSites(e *env, st *model.Stack) {
 		return
 	}
 	tw := tabwriter.NewWriter(e.stdout, 0, 0, 3, ' ', 0)
-	fmt.Fprintln(tw, "SITE\tURL\tPHP\tDOCROOT")
+	node := ""
+	if len(st.Node) > 0 {
+		node = "NODE\t"
+	}
+	fmt.Fprintln(tw, "SITE\tURL\tPHP\t"+node+"DOCROOT")
 	for _, s := range st.Sites {
 		php := "-"
 		if s.PHP != nil {
@@ -58,7 +62,10 @@ func printSites(e *env, st *model.Stack) {
 		if err != nil || strings.HasPrefix(docroot, "..") {
 			docroot = s.Docroot
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", s.Slug, st.URL(s), php, docroot)
+		if s.NodeJS != nil {
+			node = s.NodeJS.Version + "\t"
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s%s\n", s.Slug, st.URL(s), php, node, docroot)
 	}
 	tw.Flush()
 	fmt.Fprintf(e.stdout, "\nAll sites: %s\n", st.RootURL())
@@ -276,7 +283,7 @@ func cmdDoctor(ctx context.Context, e *env, args []string) error {
 			warn("paths.bin: %s does not exist", b)
 		}
 	}
-	for _, k := range []discover.Kind{discover.Nginx, discover.PHP, discover.MySQL} {
+	for _, k := range []discover.Kind{discover.Nginx, discover.PHP, discover.MySQL, discover.Node} {
 		builds := l.Found.Builds[k]
 		if len(builds) == 0 {
 			continue
@@ -319,6 +326,11 @@ func cmdDoctor(ctx context.Context, e *env, args []string) error {
 		ok("project %s in %s", p.Name, p.Dir)
 		for _, w := range control.LocationWarnings(p.Dir) {
 			warn("%s: %s", p.Name, w)
+		}
+	}
+	for _, s := range st.Sites {
+		if n := s.NodeJS; n != nil && n.Missing {
+			warn("%s: %s asks for Node.js %s, which isn't installed; it runs %s", s.Slug, n.From, n.Want, n.Version)
 		}
 	}
 	if s, has := control.ShimStatus(); has {

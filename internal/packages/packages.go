@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/fetch"
 	"github.com/harsha2805/kiln/internal/shim"
 	"github.com/harsha2805/kiln/internal/winproc"
 )
@@ -60,6 +61,8 @@ func ProductName(k discover.Kind) string {
 		return "phpMyAdmin"
 	case discover.Mailpit:
 		return "Mailpit"
+	case discover.Node:
+		return "Node.js"
 	}
 	return string(k)
 }
@@ -317,6 +320,14 @@ func Install(ctx context.Context, binRoot string, e Entry, progress Progress) (s
 	if err := extract(zipPath, partial, e.Strip); err != nil {
 		return "", fmt.Errorf("%s: unpack: %w", e, err)
 	}
+	if err := ctx.Err(); err != nil {
+		return "", err // cancelled while unpacking
+	}
+	if e.Kind == discover.Node {
+		if err := npmPrefix(partial); err != nil {
+			return "", err
+		}
+	}
 	if err := os.Rename(partial, dest); err != nil {
 		return "", err
 	}
@@ -326,6 +337,17 @@ func Install(ctx context.Context, binRoot string, e Entry, progress Progress) (s
 		}
 	}
 	return dest, nil
+}
+
+// npmPrefix has the npm in a Node folder keep global packages in %APPDATA%\npm,
+// as Node's own installer does. The zip leaves that out, and npm would put
+// them in the version's folder, lost when that version is removed.
+func npmPrefix(dir string) error {
+	npm := filepath.Join(dir, "node_modules", "npm")
+	if _, err := os.Stat(npm); err != nil {
+		return nil
+	}
+	return os.WriteFile(filepath.Join(npm, "npmrc"), []byte("prefix=${APPDATA}\\npm\n"), 0o644)
 }
 
 // startCheck runs a freshly unpacked PHP once (php-cgi -n -v), so a build
@@ -403,14 +425,16 @@ func extractFile(zipPath, name, target string) error {
 }
 
 func download(ctx context.Context, what, want string, size int64, url, to string, progress Progress) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	watch := fetch.Start(ctx)
+	defer watch.Stop()
+	req, err := http.NewRequestWithContext(watch.Ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("%s: download: %w", what, err)
+		return fmt.Errorf("%s: download: %w", what, watch.Err(err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -429,8 +453,9 @@ func download(ctx context.Context, what, want string, size int64, url, to string
 	var done int64
 	buf := make([]byte, 256<<10)
 	last := time.Time{}
+	body := watch.Reader(resp.Body, fetch.Limit(size))
 	for {
-		n, rerr := resp.Body.Read(buf)
+		n, rerr := body.Read(buf)
 		if n > 0 {
 			if _, werr := f.Write(buf[:n]); werr != nil {
 				f.Close()
@@ -523,7 +548,7 @@ func writeEntry(f *zip.File, target string) error {
 
 func removableKind(k discover.Kind) bool {
 	switch k {
-	case discover.Nginx, discover.PHP, discover.MySQL, discover.PhpMyAdmin, discover.Mailpit:
+	case discover.Nginx, discover.PHP, discover.MySQL, discover.PhpMyAdmin, discover.Mailpit, discover.Node:
 		return true
 	}
 	return false
@@ -542,5 +567,11 @@ func Remove(binRoot string, kind discover.Kind, version string) error {
 	if _, err := os.Stat(dir); err != nil {
 		return fmt.Errorf("%s %s is not installed in %s", kind, version, binRoot)
 	}
-	return os.RemoveAll(dir)
+	// Renamed first: that fails while one of its programs runs, before anything is deleted.
+	gone := filepath.Join(filepath.Dir(dir), "."+version+".removing")
+	os.RemoveAll(gone)
+	if err := os.Rename(dir, gone); err != nil {
+		return fmt.Errorf("%s %s is in use; close the programs running it and try again (%w)", ProductName(kind), version, err)
+	}
+	return os.RemoveAll(gone)
 }

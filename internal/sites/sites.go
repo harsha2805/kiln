@@ -20,6 +20,7 @@ type Site struct {
 	Dir      string // absolute project folder
 	Docroot  string // absolute folder served by the web server
 	PHP      string // version constraint from .kiln.toml, "" = stack default
+	Node     string // Node.js version from .kiln.toml, "" = .nvmrc, package.json or the default
 	Aliases  []string
 	HasIndex bool // docroot has index.php, so unknown paths go to the front controller
 	Project  bool // listed in stack.toml's [projects] rather than found in www
@@ -56,6 +57,10 @@ func Scan(www string, projects []Project) ([]Site, []string, error) {
 			warns = append(warns, fmt.Sprintf("%s: project folder %s not found, not serving it", p.Name, p.Dir))
 			continue
 		}
+		if err := config.Servable(p.Dir); err != nil {
+			warns = append(warns, fmt.Sprintf("%s: not served: %v", p.Name, err))
+			continue
+		}
 		if dup := sameAs(served, st); dup >= 0 {
 			warns = append(warns, fmt.Sprintf("%s: %s is already served as %s", p.Name, p.Dir, out[dup].Slug))
 			continue
@@ -77,6 +82,10 @@ func Scan(www string, projects []Project) ([]Site, []string, error) {
 			if st, err := os.Stat(dir); err == nil && sameAs(served, st) >= 0 {
 				continue // a listed project linked into www
 			}
+		}
+		if err := config.Servable(dir); err != nil {
+			warns = append(warns, fmt.Sprintf("%s: not served: %v", name, err))
+			continue
 		}
 		slug := Slugify(name)
 		if slug == "" {
@@ -108,7 +117,7 @@ func load(name, slug, dir string) (Site, []string) {
 		warns = append(warns, err.Error())
 		over = config.Site{}
 	}
-	s.PHP = over.PHP
+	s.PHP, s.Node = over.PHP, over.Node
 	for _, a := range over.Aliases {
 		if l := Slugify(a); l != "" {
 			s.Aliases = append(s.Aliases, l)

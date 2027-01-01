@@ -59,6 +59,15 @@ func cmdShims(ctx context.Context, e *env, args []string) error {
 				}
 				fmt.Fprintf(e.stdout, "here    PHP %s (%s)\n", b.Version, where)
 			}
+			if b, site, c, err := m.PickNode(cwd, os.Getenv("KILN_NODE")); err == nil && site != nil {
+				from := "the default"
+				if c.Missing {
+					from = fmt.Sprintf("the default; %s asks for %s, which isn't installed", c.From, c.Want)
+				} else if c.From != "" {
+					from = "from " + c.From
+				}
+				fmt.Fprintf(e.stdout, "        Node.js %s (%s)\n", b.Version, from)
+			}
 		}
 	}
 	return nil

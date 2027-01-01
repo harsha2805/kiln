@@ -37,7 +37,7 @@ func cmdPkg(ctx context.Context, e *env, args []string) error {
 			return pkgExt(ctx, e, root, rest[1:], true)
 		}
 		if len(rest) < 1 || len(rest) > 2 {
-			return usageError{"usage: pkg install <nginx|php|mysql|phpmyadmin|mailpit> [version], or pkg install ext <name>..."}
+			return usageError{"usage: pkg install <nginx|php|mysql|phpmyadmin|mailpit|node> [version], or pkg install ext <name>..."}
 		}
 		kind, err := parseKind(rest[0])
 		if err != nil {
@@ -61,6 +61,13 @@ func cmdPkg(ctx context.Context, e *env, args []string) error {
 			if cfg, cerr := config.Load(root); cerr == nil {
 				err = control.FetchExtensions(ctx, root, cfg.PHP.Extensions, extProgress(e))
 			}
+		}
+		if err == nil && kind == discover.Node {
+			if err := control.RefreshNode(ctx, root); err != nil {
+				return err
+			}
+			fmt.Fprintln(e.stdout, "node, npm and npx in your sites run it. `kiln shims` checks your PATH.")
+			return nil
 		}
 		if err == nil {
 			fmt.Fprintln(e.stdout, "Run `kiln reload` (or `up`) to use it.")
@@ -89,7 +96,7 @@ func cmdPkg(ctx context.Context, e *env, args []string) error {
 			return pkgExt(ctx, e, root, rest[1:], false)
 		}
 		if len(rest) != 2 {
-			return usageError{"usage: pkg remove <nginx|php|mysql|phpmyadmin|mailpit> <exact version>"}
+			return usageError{"usage: pkg remove <nginx|php|mysql|phpmyadmin|mailpit|node> <exact version>"}
 		}
 		kind, err := parseKind(rest[0])
 		if err != nil {
@@ -99,6 +106,9 @@ func cmdPkg(ctx context.Context, e *env, args []string) error {
 			return err
 		}
 		fmt.Fprintf(e.stdout, "Removed %s %s.\n", kind, rest[1])
+		if kind == discover.Node {
+			return control.RefreshNode(ctx, root)
+		}
 		return nil
 	}
 	return usageError{"unknown pkg subcommand " + sub}
@@ -224,8 +234,8 @@ func progressText(done, total int64, elapsed time.Duration) string {
 
 func parseKind(s string) (discover.Kind, error) {
 	switch k := discover.Kind(strings.ToLower(s)); k {
-	case discover.Nginx, discover.PHP, discover.MySQL, discover.PhpMyAdmin, discover.Mailpit:
+	case discover.Nginx, discover.PHP, discover.MySQL, discover.PhpMyAdmin, discover.Mailpit, discover.Node:
 		return k, nil
 	}
-	return "", usageError{fmt.Sprintf("unknown server %q (nginx, php, mysql, phpmyadmin, mailpit)", s)}
+	return "", usageError{fmt.Sprintf("unknown server %q (nginx, php, mysql, phpmyadmin, mailpit, node)", s)}
 }

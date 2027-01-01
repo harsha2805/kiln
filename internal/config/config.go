@@ -34,6 +34,7 @@ type Stack struct {
 	Paths    Paths    `toml:"paths"`
 	Services Services `toml:"services"`
 	PHP      PHP      `toml:"php"`
+	Node     Node     `toml:"node"`
 	Ports    Ports    `toml:"ports"`
 	// Projects are folders outside www, by the name they're served under:
 	// acme = "E:/clients/acme" serves acme.localhost and acme.<tld>.
@@ -65,6 +66,12 @@ type PHP struct {
 	INI         map[string]string `toml:"ini"`
 }
 
+// Node is the Node.js for terminals in sites that don't ask for a version:
+// "" is the newest installed, "22" the newest installed 22.
+type Node struct {
+	Default string `toml:"default"`
+}
+
 type Ports struct {
 	HTTP  int `toml:"http"`
 	HTTPS int `toml:"https"`
@@ -78,6 +85,7 @@ type Ports struct {
 type Site struct {
 	Docroot string   `toml:"docroot"`
 	PHP     string   `toml:"php"`
+	Node    string   `toml:"node,omitempty"` // "22"; "" follows .nvmrc and package.json
 	Aliases []string `toml:"aliases"`
 }
 
@@ -146,6 +154,8 @@ func (c Stack) Validate() error {
 
 	if strings.TrimSpace(c.WWW) == "" {
 		bad("www", "must not be empty")
+	} else if err := Servable(c.WWW); err != nil {
+		bad("www", "%v", err)
 	}
 	if !tldRe.MatchString(c.TLD) {
 		bad("tld", "%q is not a valid top-level domain", c.TLD)
@@ -172,6 +182,9 @@ func (c Stack) Validate() error {
 	}
 	if v := c.PHP.Default; v != "" && !versionRe.MatchString(v) {
 		bad("php.default", "%q must be a version like \"8.3\"", v)
+	}
+	if v := c.Node.Default; v != "" && !versionRe.MatchString(v) {
+		bad("node.default", "%q must be a version like \"22\"", v)
 	}
 	if c.PHP.Workers < 1 || c.PHP.Workers > 10 {
 		bad("php.workers", "must be 1..10, got %d", c.PHP.Workers)
@@ -208,6 +221,19 @@ func (c Stack) Validate() error {
 	return errors.Join(errs...)
 }
 
+// Servable says why the servers can't serve a folder, or nil. nginx reads $
+// in a path as the start of a variable, even inside quotes, with no way to
+// escape it, and one such path stops it for every site.
+func Servable(dir string) error {
+	if strings.Contains(dir, "$") {
+		return fmt.Errorf("%s has a $ in its path, which nginx can't serve; rename the folder", dir)
+	}
+	return nil
+}
+
+// ValidVersion reports whether v is a version constraint like "8", "8.3" or "8.3.36".
+func ValidVersion(v string) bool { return versionRe.MatchString(v) }
+
 // ValidName reports whether name can be a project name: a DNS label.
 func ValidName(name string) bool { return nameRe.MatchString(name) }
 
@@ -227,6 +253,9 @@ func LoadSite(dir string) (Site, bool, error) {
 	}
 	if s.PHP != "" && !versionRe.MatchString(s.PHP) {
 		return s, true, fmt.Errorf("%s: php: %q must be a version like \"8.3\"", path, s.PHP)
+	}
+	if s.Node != "" && !versionRe.MatchString(s.Node) {
+		return s, true, fmt.Errorf("%s: node: %q must be a version like \"22\"", path, s.Node)
 	}
 	if filepath.IsAbs(s.Docroot) || strings.Contains(filepath.ToSlash(s.Docroot), "..") {
 		return s, true, fmt.Errorf("%s: docroot must be a folder inside the site", path)

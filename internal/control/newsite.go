@@ -575,7 +575,7 @@ func blankIndex(name string) string {
 // WriteSiteFile writes a site's .kiln.toml, or removes it when s sets nothing.
 func WriteSiteFile(dir string, s config.Site) error {
 	path := filepath.Join(dir, config.SiteFileName)
-	if s.PHP == "" && s.Docroot == "" && len(s.Aliases) == 0 {
+	if s.PHP == "" && s.Node == "" && s.Docroot == "" && len(s.Aliases) == 0 {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}

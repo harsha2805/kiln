@@ -8,7 +8,8 @@
 // PECL extension builds (sqlsrv, pdo_sqlsrv) php.net's PHP zips don't bundle.
 // Composer's hash comes from getcomposer.org, next to the newest stable phar,
 // phpMyAdmin's from the .sha256 file files.phpmyadmin.net keeps by each zip,
-// and Mailpit's from the digest GitHub lists for each release asset.
+// Mailpit's from the digest GitHub lists for each release asset, and Node.js's
+// from the SHASUMS256.txt nodejs.org keeps by each release.
 // Entries whose URL is unchanged keep their previous hash (use -rehash to force).
 package main
 
@@ -26,11 +27,13 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/nodever"
 	"github.com/harsha2805/kiln/internal/packages"
 )
 
@@ -40,6 +43,7 @@ func main() {
 	out := flag.String("out", "internal/packages/catalog.json", "catalog file to write")
 	phpMin := flag.String("php-min", "8.1", "oldest PHP minor to include")
 	mysql := flag.String("mysql", "8.4.13:lts,9.7.4:lts", "MySQL versions, comma separated, optional :label")
+	nodeMin := flag.Int("node-min", 18, "oldest Node.js major to include")
 	exts := flag.String("ext", "sqlsrv,pdo_sqlsrv,xdebug", "PECL extensions to pin for every PHP minor, comma separated")
 	rehash := flag.Bool("rehash", false, "download and hash everything again")
 	flag.Parse()
@@ -90,6 +94,10 @@ func main() {
 	mp, err := mailpitEntry(ctx)
 	check(err)
 	entries = append(entries, mp)
+
+	node, err := nodeEntries(ctx, *nodeMin)
+	check(err)
+	entries = append(entries, node...)
 
 	for i := range entries {
 		e := &entries[i]
@@ -387,6 +395,76 @@ func mailpitEntry(ctx context.Context) (packages.Entry, error) {
 		return packages.Entry{Kind: discover.Mailpit, Version: version, URL: a.URL, SHA256: strings.ToLower(hash)}, nil
 	}
 	return packages.Entry{}, fmt.Errorf("mailpit %s has no mailpit-windows-amd64.zip", version)
+}
+
+// nodeEntries is the newest release of each Node.js line that became
+// long-term support, from major min on, with the hash nodejs.org publishes
+// (checked when the zip is hashed). Lines past their end of life say so.
+func nodeEntries(ctx context.Context, min int) ([]packages.Entry, error) {
+	body, err := get(ctx, "https://nodejs.org/dist/index.json")
+	if err != nil {
+		return nil, err
+	}
+	var releases []struct { // newest first
+		Version string   `json:"version"`
+		LTS     any      `json:"lts"` // false, or the line's codename
+		Files   []string `json:"files"`
+	}
+	if err := json.Unmarshal(body, &releases); err != nil {
+		return nil, fmt.Errorf("nodejs.org index.json: %w", err)
+	}
+	body, err = get(ctx, "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json")
+	if err != nil {
+		return nil, err
+	}
+	var schedule map[string]struct {
+		End string `json:"end"`
+	}
+	if err := json.Unmarshal(body, &schedule); err != nil {
+		return nil, fmt.Errorf("Node.js schedule.json: %w", err)
+	}
+	today := time.Now().UTC().Format(time.DateOnly)
+	seen := map[int]bool{}
+	var out []packages.Entry
+	for _, r := range releases {
+		version := strings.TrimPrefix(r.Version, "v")
+		v, err := discover.ParseVersion(version)
+		if err != nil || v[0] < min || seen[v[0]] || !slices.Contains(r.Files, "win-x64-zip") {
+			continue // an alpha, or too old
+		}
+		name, ok := r.LTS.(string)
+		if !ok {
+			continue
+		}
+		if fits, ok := nodever.Parse("lts/" + name); !ok || !fits([3]int{v[0]}) {
+			return nil, fmt.Errorf("Node.js %s is the %q line: add it to ltsLines in internal/nodever", version, name)
+		}
+		end := schedule[fmt.Sprintf("v%d", v[0])].End
+		if end == "" {
+			return nil, fmt.Errorf("Node.js schedule.json has no end date for %d", v[0])
+		}
+		label := "lts"
+		if end <= today {
+			label = "end of life"
+		}
+		dir := "node-v" + version + "-win-x64"
+		base := "https://nodejs.org/dist/v" + version + "/"
+		sums, err := get(ctx, base+"SHASUMS256.txt")
+		if err != nil {
+			return nil, err
+		}
+		m := regexp.MustCompile(`(?m)^([0-9a-f]{64})\s+` + regexp.QuoteMeta(dir) + `\.zip$`).FindSubmatch(sums)
+		if m == nil {
+			return nil, fmt.Errorf("Node.js %s: no hash for %s.zip in SHASUMS256.txt", version, dir)
+		}
+		seen[v[0]] = true
+		out = append(out, packages.Entry{Kind: discover.Node, Version: version, URL: base + dir + ".zip",
+			SHA256: string(m[1]), Strip: dir + "/", Label: label})
+	}
+	if len(out) == 0 {
+		return nil, errors.New("nodejs.org lists no long-term support release")
+	}
+	return out, nil
 }
 
 // nginxEntries takes the current mainline and stable zips from nginx.org's download page.

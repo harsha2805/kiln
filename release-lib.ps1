@@ -93,8 +93,6 @@ function Write-UpdateFeed([string]$Version, [string]$Out, [string]$Notes) {
     if ($code) { throw "Signing latest.json failed" }
 }
 
-# Throws unless every file carries a valid Authenticode signature.
-
 # Waits for the release workflow run of $Tag to finish and throws if it failed.
 function Wait-ReleaseBuild([string]$Tag) {
     $id = $null

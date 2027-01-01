@@ -27,6 +27,9 @@ type Map struct {
 	Default string           `json:"default"` // key into PHP, "8.3"
 	PHP     map[string]Build `json:"php"`
 	Sites   []Site           `json:"sites"`
+	// Node is every Node.js kiln has, newest first; NodeDefault is one of their versions.
+	Node        []NodeBuild `json:"node,omitempty"`
+	NodeDefault string      `json:"node_default,omitempty"`
 }
 
 // Build is one PHP version in use.
@@ -41,6 +44,7 @@ type Site struct {
 	Name string `json:"name"`
 	Dir  string `json:"dir"`
 	PHP  string `json:"php"`
+	Node string `json:"node,omitempty"` // the version its .kiln.toml asks for
 }
 
 // Write saves m to root's map file, leaving the file alone when unchanged.

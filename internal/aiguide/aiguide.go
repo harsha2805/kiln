@@ -24,9 +24,9 @@ import (
 	"github.com/harsha2805/kiln/internal/certs"
 	"github.com/harsha2805/kiln/internal/config"
 	"github.com/harsha2805/kiln/internal/model"
-	"github.com/harsha2805/kiln/internal/sites"
 	"github.com/harsha2805/kiln/internal/packages"
 	"github.com/harsha2805/kiln/internal/shim"
+	"github.com/harsha2805/kiln/internal/sites"
 	"github.com/harsha2805/kiln/internal/winproc"
 )
 
@@ -222,6 +222,31 @@ func render(st *model.Stack, site model.Site, cli string, shims shimsAnswer) str
 		w("- Browsers and curl resolve `*.localhost` on their own. If another tool can't, use `http://127.0.0.1:%d` with the header `Host: %s`.", st.HTTPPort, host)
 	}
 
+	if n := site.NodeJS; n != nil {
+		dir := ""
+		for _, b := range st.Node {
+			if b.Version.String() == n.Version {
+				dir = b.Dir
+			}
+		}
+		w("")
+		w("## Node.js %s", n.Version)
+		w("")
+		switch {
+		case n.Missing:
+			w("`%s` asks for Node.js %s, which kiln hasn't installed, so this site runs %s. The user can add it on the kiln app's Node.js page.", n.From, n.Want, n.Version)
+		case n.Want != "":
+			w("This site runs Node.js %s, as its `%s` asks (%s).", n.Version, n.From, n.Want)
+		default:
+			w("This site names no Node.js version, so it runs kiln's default, %s. An `.nvmrc` here would pin one.", n.Version)
+		}
+		if nodeFirst() {
+			w("Plain `node`, `npm` and `npx` in this folder run it. Check with `node -v`.")
+		} else {
+			w("Other terminals can run another Node.js. Use this one with `$env:Path = \"%s;\" + $env:Path` (PowerShell) or `export PATH=\"%s:$PATH\"` (bash).", dir, msysPath(dir))
+		}
+	}
+
 	if p := site.PHP; p != nil {
 		php := filepath.Join(p.Build.Dir, "php.exe")
 		w("")
@@ -409,8 +434,24 @@ var shimsFirst = func() (string, bool) {
 		return "", false
 	}
 	system, user := winproc.EnvPaths()
-	s := shim.CheckPath(dir, winproc.SystemShimDir(), system, user)
+	s := shim.CheckPath(dir, winproc.SystemShimDir(), system, user, false)
 	return dir, s.OnPath && s.Blocker == "" // terminals run a shim, if not the safest copy
+}
+
+// nodeFirst reports whether new terminals run kiln's node, npm and npx; tests replace it.
+var nodeFirst = func() bool {
+	s, ok := shim.Dir(), false
+	if s != "" {
+		_, err := os.Stat(filepath.Join(s, shim.NodeNames[0]))
+		system, user := winproc.EnvPaths()
+		p := shim.CheckPath(s, winproc.SystemShimDir(), system, user, true)
+		ok = err == nil && p.OnPath && p.Blocker == ""
+		if ok && p.System != "" { // the administrators-only copy may predate Node
+			_, err = os.Stat(filepath.Join(p.System, shim.NodeNames[0]))
+			ok = err == nil
+		}
+	}
+	return ok
 }
 
 // odbcDrivers lists the installed ODBC Drivers for SQL Server; tests replace it.

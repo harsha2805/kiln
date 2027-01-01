@@ -25,6 +25,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/harsha2805/kiln/internal/fetch"
 )
 
 // FeedURL is where released apps look for updates.
@@ -247,13 +249,21 @@ func Download(ctx context.Context, i Info, dir string, progress func(done, total
 	partial := target + ".partial"
 	defer os.Remove(partial)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, i.URL, nil)
+	watch := fetch.Start(ctx)
+	defer watch.Stop()
+	req, err := http.NewRequestWithContext(watch.Ctx, http.MethodGet, i.URL, nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	resp, err := client.Do(req)
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if errors.Is(watch.Err(err), fetch.ErrStalled) {
+			return "", fetch.ErrStalled
+		}
 		return "", errors.New("the download failed: couldn't reach the update server")
 	}
 	defer resp.Body.Close()
@@ -274,8 +284,9 @@ func Download(ctx context.Context, i Info, dir string, progress func(done, total
 	var done int64
 	var last time.Time
 	buf := make([]byte, 64<<10)
+	body := watch.Reader(resp.Body, fetch.Limit(i.Size))
 	for {
-		n, rerr := resp.Body.Read(buf)
+		n, rerr := body.Read(buf)
 		if n > 0 {
 			h.Write(buf[:n])
 			if _, err := f.Write(buf[:n]); err != nil {
@@ -294,7 +305,10 @@ func Download(ctx context.Context, i Info, dir string, progress func(done, total
 		}
 		if rerr != nil {
 			f.Close()
-			return "", errors.New("the download was interrupted")
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			return "", fmt.Errorf("the download was interrupted: %w", rerr)
 		}
 	}
 	if err := f.Close(); err != nil {

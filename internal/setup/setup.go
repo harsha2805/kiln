@@ -91,7 +91,7 @@ func CheckRoot(root string) error {
 			return fmt.Errorf("\"%s\" has spaces or non-English letters; nginx, PHP and MySQL on Windows break on such paths. Use for example C:\\kiln", root)
 		}
 	}
-	return nil
+	return config.Servable(root)
 }
 
 func binRoots(o Options) []string {
@@ -229,9 +229,7 @@ func Init(ctx context.Context, o Options, ev Events) (Result, error) {
 	res.PHPBase = pickPHPBase(php.Version, config.Default().PHP.Workers)
 
 	binList := []string{"bin"}
-	for _, b := range o.ExtraBins {
-		binList = append(binList, b)
-	}
+	binList = append(binList, o.ExtraBins...)
 	data := map[string]any{
 		"WWW": filepath.ToSlash(o.WWW), "Bins": quoteList(binList),
 		"PHP": php.Version.MajorMinor(), "MySQL": mysqlVer,

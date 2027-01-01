@@ -24,9 +24,9 @@ func eachRoot(fn func(ctx *windows.CertContext, cert *x509.Certificate) bool) er
 	defer windows.CertCloseStore(store, 0)
 	var ctx *windows.CertContext
 	for {
-		ctx, err = windows.CertEnumCertificatesInStore(store, ctx)
+		ctx, _ = windows.CertEnumCertificatesInStore(store, ctx)
 		if ctx == nil {
-			return nil // end of store (err is CRYPT_E_NOT_FOUND)
+			return nil // end of store (the error is CRYPT_E_NOT_FOUND)
 		}
 		raw := unsafe.Slice(ctx.EncodedCert, ctx.Length)
 		cert, perr := x509.ParseCertificate(bytes.Clone(raw))

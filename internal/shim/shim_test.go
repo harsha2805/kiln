@@ -128,7 +128,7 @@ func TestCheckPath(t *testing.T) {
 		{"admin copy behind a system PHP", other + ";" + pf, "", false, other, true},
 		{"trailing slash and quotes", "", `"` + shims + `\"`, true, "", false},
 	} {
-		s := CheckPath(shims, pf, c.system, c.user)
+		s := CheckPath(shims, pf, c.system, c.user, false)
 		if s.OK() != c.ok || s.Blocker != c.blocker || s.BlockerSystem != c.system_ {
 			t.Errorf("%s: %+v", c.name, s)
 		}
@@ -137,10 +137,10 @@ func TestCheckPath(t *testing.T) {
 		}
 	}
 
-	if s := CheckPath(shims, pf, shims, ""); !s.Unsafe || !s.NeedsAdmin() {
+	if s := CheckPath(shims, pf, shims, "", false); !s.Unsafe || !s.NeedsAdmin() {
 		t.Errorf("shims on the system PATH: %+v", s)
 	}
-	if s := CheckPath(shims, pf, pf, ""); s.System != pf {
+	if s := CheckPath(shims, pf, pf, "", false); s.System != pf {
 		t.Errorf("admin copy: %+v", s)
 	}
 	if got := Remove(shims+";"+other, shims); got != other {

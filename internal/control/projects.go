@@ -34,6 +34,9 @@ func AddProject(ctx context.Context, root, dir, name string) (Added, error) {
 	if err != nil || !fi.IsDir() {
 		return Added{}, fmt.Errorf("%s is not a folder", dir)
 	}
+	if err := config.Servable(dir); err != nil {
+		return Added{}, err
+	}
 	l, err := stack.Load(ctx, root)
 	if l == nil {
 		return Added{}, err

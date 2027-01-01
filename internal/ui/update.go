@@ -162,9 +162,13 @@ func (s *Server) handleUpdateInstall(w http.ResponseWriter, r *http.Request) {
 func (s *Server) runUpdate(ctx context.Context, j *Job, i update.Info) error {
 	label := "Downloading kiln " + i.Version
 	s.step(j, label, "running", 0, 0)
+	s.cancellable(ctx, j, true)
 	path, err := update.Download(ctx, i, filepath.Join(os.TempDir(), "kiln-update"), func(done, total int64) {
 		s.step(j, label, "running", done, total)
 	})
+	if !s.cancellable(ctx, j, false) && err == nil {
+		err = ctx.Err()
+	}
 	if err != nil {
 		return err
 	}

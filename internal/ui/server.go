@@ -25,7 +25,6 @@ import (
 	"sync"
 	"time"
 
-
 	"github.com/harsha2805/kiln/internal/aiguide"
 	"github.com/harsha2805/kiln/internal/api"
 	"github.com/harsha2805/kiln/internal/appconf"
@@ -34,6 +33,7 @@ import (
 	"github.com/harsha2805/kiln/internal/discover"
 	"github.com/harsha2805/kiln/internal/logfile"
 	"github.com/harsha2805/kiln/internal/model"
+	"github.com/harsha2805/kiln/internal/nodever"
 	"github.com/harsha2805/kiln/internal/packages"
 	"github.com/harsha2805/kiln/internal/services"
 	"github.com/harsha2805/kiln/internal/setup"
@@ -81,10 +81,14 @@ type Job struct {
 	Title    string  `json:"title"`
 	Steps    []*Step `json:"steps"`
 	Finished bool    `json:"finished"`
-	Error    string  `json:"error,omitempty"`
+	// Cancellable: the page offers Cancel. Only while downloading, which leaves nothing behind.
+	Cancellable bool   `json:"cancellable,omitempty"`
+	Error       string `json:"error,omitempty"`
 	// Result is what a job made (a new site), for the page to show; a job
 	// with one stays until the page dismisses it.
 	Result any `json:"result,omitempty"`
+
+	cancel context.CancelFunc
 }
 
 type Step struct {
@@ -175,6 +179,8 @@ func (s *Server) routes() http.Handler {
 	api.HandleFunc("POST /api/reload", s.handleReload)
 	api.HandleFunc("POST /api/restart", s.handleRestart)
 	api.HandleFunc("POST /api/site/php", s.handleSitePHP)
+	api.HandleFunc("POST /api/site/node", s.handleSiteNode)
+	api.HandleFunc("POST /api/node", s.handleNodeDefault)
 	api.HandleFunc("POST /api/site/guide", s.handleSiteGuide)
 	api.HandleFunc("POST /api/site/dbuser", s.handleSiteDBUser)
 	api.HandleFunc("POST /api/site/mail", s.handleSiteMail)
@@ -203,6 +209,7 @@ func (s *Server) routes() http.Handler {
 	api.HandleFunc("POST /api/settings", s.handleSettings)
 	api.HandleFunc("POST /api/update/check", s.handleUpdateCheck)
 	api.HandleFunc("POST /api/update/install", s.handleUpdateInstall)
+	api.HandleFunc("POST /api/job/cancel", s.handleJobCancel)
 	api.HandleFunc("POST /api/job/dismiss", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		if s.job != nil && s.job.Finished {
@@ -244,6 +251,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "missing X-Kiln header", http.StatusForbidden)
 			return
 		}
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // the largest real one is a php.ini form
 		next.ServeHTTP(w, r)
 	})
 }
@@ -289,6 +297,8 @@ type siteView struct {
 	Project bool     `json:"project"` // listed in [projects], outside www
 	// DB is what the project's .env (Laravel) says about its database.
 	DB *siteDBView `json:"db,omitempty"`
+	// Node is the Node.js its terminals run; nil when kiln has none.
+	Node *nodever.Choice `json:"node,omitempty"`
 	// Mail is how the project's .env sends mail; nil when it has no .env.
 	Mail *siteMailView `json:"mail,omitempty"`
 	// Htaccess is what the docroot's .htaccess asks for that nginx won't do.
@@ -331,6 +341,7 @@ type stateView struct {
 	Xdebug     []control.XdebugStatus    `json:"xdebug"`
 	Shims      *shimsView                `json:"shims,omitempty"`
 	Mail       *mailView                 `json:"mail,omitempty"`
+	Node       *nodeView                 `json:"node,omitempty"`
 }
 
 // plannedService describes what will run, for display while stopped.
@@ -473,9 +484,15 @@ func (s *Server) fillStack(v *stateView, st *model.Stack, found discover.Result)
 			v.PHPs = append(v.PHPs, mm)
 		}
 	}
+	if st.DefaultNode != nil {
+		v.Node = &nodeView{Default: st.DefaultNode.Version.String()}
+		for _, b := range st.Node {
+			v.Node.Versions = append(v.Node.Versions, b.Version.String())
+		}
+	}
 	for _, site := range st.Sites {
 		sv := siteView{Name: site.Name, Slug: site.Slug, URL: st.URL(site), Dir: site.Dir, Docroot: site.Docroot,
-			Aliases: site.Aliases, Pinned: site.Site.PHP != "", Guide: aiguide.Installed(site.Dir), Project: site.Project}
+			Aliases: site.Aliases, Pinned: site.Site.PHP != "", Guide: aiguide.Installed(site.Dir), Project: site.Project, Node: site.NodeJS}
 		if site.PHP != nil {
 			sv.PHP = site.PHP.Key
 		}
@@ -547,14 +564,19 @@ func (s *Server) startJob(w http.ResponseWriter, title string, fn func(ctx conte
 		replyErr(w, http.StatusConflict, fmt.Errorf("%s is still in progress", strings.ToLower(s.job.Title)))
 		return
 	}
-	j := &Job{Title: title, Steps: []*Step{}}
+	ctx, cancel := context.WithCancel(context.Background())
+	j := &Job{Title: title, Steps: []*Step{}, cancel: cancel}
 	s.job = j
 	s.mu.Unlock()
 	go func() {
-		err := fn(context.Background(), j)
+		err := fn(ctx, j)
 		s.mu.Lock()
-		j.Finished = true
-		if err != nil {
+		cancelled := ctx.Err() != nil
+		cancel()
+		j.Finished, j.Cancellable = true, false
+		if err != nil && cancelled && s.job == j {
+			s.job = nil // the user stopped it: nothing to report
+		} else if err != nil {
 			j.Error = err.Error()
 			for _, st := range j.Steps {
 				if st.State == "running" {
@@ -566,6 +588,31 @@ func (s *Server) startJob(w http.ResponseWriter, title string, fn func(ctx conte
 		}
 		s.mu.Unlock()
 	}()
+	reply(w, nil)
+}
+
+// cancellable says whether the page may cancel j from here on. It reports
+// false when j was cancelled already, so a job can't go past that point.
+func (s *Server) cancellable(ctx context.Context, j *Job, on bool) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	j.Cancellable = on
+	return ctx.Err() == nil
+}
+
+func (s *Server) handleJobCancel(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	j := s.job
+	ok := j != nil && !j.Finished && j.Cancellable
+	if ok {
+		j.Cancellable = false
+		j.cancel()
+	}
+	s.mu.Unlock()
+	if !ok {
+		replyErr(w, http.StatusConflict, errors.New("this can't be cancelled any more"))
+		return
+	}
 	reply(w, nil)
 }
 
@@ -693,6 +740,7 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 				s.step(j, "Download "+e.Title(), "pending", 0, e.Size)
 			}
 			s.step(j, "Create "+root, "pending", 0, 0)
+			s.cancellable(ctx, j, true)
 			_, err = setup.Init(ctx, o, setup.Events{
 				Download: func(e packages.Entry, done, total int64) {
 					s.step(j, "Download "+e.Title(), "running", done, total)
@@ -701,6 +749,9 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 					s.step(j, "Download "+e.Title(), "done", e.Size, e.Size)
 				},
 			})
+			if !s.cancellable(ctx, j, false) && err == nil {
+				err = ctx.Err()
+			}
 			if err != nil {
 				return err
 			}
@@ -776,6 +827,10 @@ func (s *Server) handleSitePHP(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		replyErr(w, http.StatusBadRequest, err)
+		return
+	}
+	if req.PHP != "" && !config.ValidVersion(req.PHP) {
+		replyErr(w, http.StatusBadRequest, fmt.Errorf("%q is not a version like 8.3", req.PHP))
 		return
 	}
 	root := s.root()
@@ -880,8 +935,10 @@ func kindOrder(k discover.Kind) int {
 		return 2
 	case discover.Mailpit:
 		return 3
+	case discover.Node:
+		return 4
 	}
-	return 4
+	return 5
 }
 
 func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
@@ -903,16 +960,24 @@ func (s *Server) handleInstall(w http.ResponseWriter, r *http.Request) {
 	s.startJob(w, "Installing "+e.String(), func(ctx context.Context, j *Job) error {
 		label := "Download " + e.Title()
 		s.step(j, label, "running", 0, e.Size)
+		s.cancellable(ctx, j, true)
 		_, err := packages.Install(ctx, filepath.Join(root, "bin"), e, func(done, total int64) {
 			s.step(j, label, "running", done, total)
 		})
 		if err != nil && !errors.Is(err, packages.ErrInstalled) {
 			return err
 		}
+		s.cancellable(ctx, j, false)
+		if ctx.Err() != nil {
+			ctx = context.WithoutCancel(ctx) // cancelled just after it was installed: finish the rest
+		}
 		s.step(j, label, "done", e.Size, e.Size)
 		if e.Kind == discover.PhpMyAdmin || e.Kind == discover.Mailpit {
 			// nginx starts serving phpMyAdmin; Mailpit starts unless services.mail is off.
 			return reloadIfRunning(ctx, root)
+		}
+		if e.Kind == discover.Node {
+			return control.RefreshNode(ctx, root)
 		}
 		if e.Kind != discover.PHP {
 			return nil
@@ -1018,6 +1083,12 @@ func (s *Server) handleRemove(w http.ResponseWriter, r *http.Request) {
 	if err := packages.Remove(filepath.Join(root, "bin"), discover.Kind(req.Kind), req.Version); err != nil {
 		replyErr(w, http.StatusBadRequest, err)
 		return
+	}
+	if discover.Kind(req.Kind) == discover.Node {
+		if err := control.RefreshNode(r.Context(), root); err != nil {
+			replyErr(w, http.StatusInternalServerError, err)
+			return
+		}
 	}
 	if discover.Kind(req.Kind) == discover.PhpMyAdmin {
 		// nginx stops serving it, or moves to another installed version.
@@ -1195,7 +1266,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 // else is refused.
 func (s *Server) handleOpen(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Kind   string `json:"kind"` // url, folder, config, phpini
+		Kind   string `json:"kind"` // url, folder, config, phpini, feedback
 		Target string `json:"target"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -1216,6 +1287,8 @@ func (s *Server) handleOpen(w http.ResponseWriter, r *http.Request) {
 				target = p
 			}
 		}
+	case "feedback": // target is bug, feature or feedback
+		target = s.feedbackURL(req.Target)
 	case "config":
 		if root != "" {
 			target = filepath.Join(root, config.FileName)
@@ -1278,6 +1351,7 @@ var knownLinks = map[string]bool{
 	"https://www.mysql.com/about/legal/":                      true,
 	"https://www.phpmyadmin.net/license/":                     true,
 	"https://github.com/axllent/mailpit/blob/develop/LICENSE": true,
+	"https://github.com/nodejs/node/blob/main/LICENSE":        true,
 	"https://github.com/harsha2805/kiln":                      true,
 	"https://github.com/sponsors/harsha2805":                  true,
 }
@@ -1296,7 +1370,7 @@ var (
 	// Hideable are the sections Settings → Appearance can hide: sidebar pages,
 	// the sidebar's server list, and columns of the site list. Sites and
 	// Settings always stay.
-	Hideable = []string{"page:php", "page:database", "page:mail", "page:logs", "slots", "col:php", "col:guide", "col:terminal"}
+	Hideable = []string{"page:php", "page:node", "page:database", "page:mail", "page:logs", "slots", "col:php", "col:guide", "col:terminal"}
 )
 
 // customAccent reports whether v is a colour from Settings → Appearance's

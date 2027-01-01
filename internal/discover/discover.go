@@ -32,6 +32,8 @@ const (
 	PhpMyAdmin Kind = "phpmyadmin"
 	// Mailpit catches the mail sites send: an SMTP server with an inbox page.
 	Mailpit Kind = "mailpit"
+	// Node is Node.js with npm. Nothing serves it: terminals run it in the sites (package shim).
+	Node Kind = "node"
 )
 
 // Build is one installed version of a service.
@@ -63,6 +65,7 @@ var layouts = map[Kind]layout{
 	// Without --no-release-check, `mailpit version` asks GitHub for the newest release.
 	// It prints its own path first: "D:\...\mailpit.exe v1.33.1 compiled with go1.27.3 ...".
 	Mailpit: {exe: "mailpit.exe", args: []string{"version", "--no-release-check"}, pattern: regexp.MustCompile(`\bv(\d+\.\d+\.\d+) compiled with`)},
+	Node:    {exe: "node.exe", args: []string{"--version"}, pattern: regexp.MustCompile(`^v(\d+\.\d+\.\d+)\s*$`)},
 }
 
 // Result holds every build found, newest first per kind.
@@ -86,8 +89,8 @@ func Scan(ctx context.Context, binRoots []string) Result {
 				continue
 			}
 			for _, e := range entries {
-				if !e.IsDir() {
-					continue
+				if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+					continue // dot names are packages' half-done installs and removals
 				}
 				dir := filepath.Join(root, string(kind), e.Name())
 				key := strings.ToLower(dir)

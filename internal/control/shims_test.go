@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/harsha2805/kiln/internal/shim"
 )
 
 func TestSystemShimCopy(t *testing.T) {
@@ -19,7 +21,7 @@ func TestSystemShimCopy(t *testing.T) {
 		t.Fatal("different shims compare equal")
 	}
 	for _, n := range shimNames {
-		if err := replaceFile(filepath.Join(src, n), filepath.Join(dst, n)); err != nil {
+		if err := shim.ReplaceFile(filepath.Join(src, n), filepath.Join(dst, n)); err != nil {
 			t.Fatal(err)
 		}
 	}

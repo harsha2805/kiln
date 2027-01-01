@@ -18,6 +18,7 @@ import (
 
 	"github.com/harsha2805/kiln/internal/config"
 	"github.com/harsha2805/kiln/internal/discover"
+	"github.com/harsha2805/kiln/internal/nodever"
 	"github.com/harsha2805/kiln/internal/phpini"
 	"github.com/harsha2805/kiln/internal/sites"
 	"github.com/harsha2805/kiln/internal/winproc"
@@ -52,7 +53,11 @@ type Stack struct {
 	Nginx      discover.Build
 	PHP        []*PHPPool // one per PHP version in use, sorted by version
 	DefaultPHP *PHPPool
-	MySQL      *MySQL // nil when disabled or not installed
+	// Node is every installed Node.js, newest first, and DefaultNode the one
+	// for folders that don't ask for a version; nil when none is installed.
+	Node        []discover.Build
+	DefaultNode *discover.Build
+	MySQL       *MySQL // nil when disabled or not installed
 	// PhpMyAdmin is served beside the sites while MySQL runs and phpMyAdmin
 	// is installed; nil otherwise. It isn't in Sites: it's no project of the user's.
 	PhpMyAdmin *PhpMyAdmin
@@ -141,7 +146,8 @@ const PhpMyAdminSlug = "phpmyadmin"
 type Site struct {
 	sites.Site
 	PHP       *PHPPool
-	Hostnames []string // server_name entries, wildcards included
+	NodeJS    *nodever.Choice // what node runs in Dir; nil when kiln has no Node.js
+	Hostnames []string        // server_name entries, wildcards included
 	AccessLog string
 	CertFile  string // set when HTTPS is on
 	KeyFile   string
@@ -260,6 +266,8 @@ func Resolve(cfg config.Stack, found discover.Result, siteList []sites.Site, sit
 		}
 	}
 
+	nodes := resolveNode(cfg, st, found)
+
 	for _, s := range siteList {
 		site := Site{Site: s, AccessLog: filepath.Join(st.Logs, "sites", s.Slug+".access.log")}
 		site.PHP = st.DefaultPHP
@@ -269,6 +277,10 @@ func Resolve(cfg config.Stack, found discover.Result, siteList []sites.Site, sit
 			} else {
 				site.PHP = pool(b)
 			}
+		}
+		if st.DefaultNode != nil {
+			c := nodever.Choose(s.Node, s.Dir, s.Dir, nodes, st.DefaultNode.Version.String())
+			site.NodeJS = &c
 		}
 		for _, tld := range []string{st.TLD, "localhost"} {
 			site.Hostnames = append(site.Hostnames, s.Slug+"."+tld, "*."+s.Slug+"."+tld)
@@ -293,6 +305,31 @@ func Resolve(cfg config.Stack, found discover.Result, siteList []sites.Site, sit
 	return st, errors.Join(errs...)
 }
 
+// resolveNode fills st.Node and st.DefaultNode, and returns the installed
+// versions as text, newest first.
+func resolveNode(cfg config.Stack, st *Stack, found discover.Result) []string {
+	var versions []string
+	for _, b := range found.Builds[discover.Node] {
+		if v := b.Version.String(); !slices.Contains(versions, v) { // the same version in two bin folders
+			versions = append(versions, v)
+			st.Node = append(st.Node, b)
+		}
+	}
+	if len(st.Node) == 0 {
+		return nil
+	}
+	st.DefaultNode = &st.Node[0]
+	if want := cfg.Node.Default; want != "" {
+		b, err := found.Pick(discover.Node, want)
+		if err != nil {
+			st.Warnings = append(st.Warnings, fmt.Sprintf("node.default: %v; using %s", err, st.Node[0].Version))
+		} else {
+			st.DefaultNode = &b
+		}
+	}
+	return versions
+}
+
 // resolvePhpMyAdmin serves the newest installed phpMyAdmin with the default PHP,
 // unless MySQL is off or a site or project already uses the name.
 func resolvePhpMyAdmin(cfg config.Stack, st *Stack, found discover.Result) *PhpMyAdmin {
@@ -300,7 +337,7 @@ func resolvePhpMyAdmin(cfg config.Stack, st *Stack, found discover.Result) *PhpM
 		return nil
 	}
 	b, err := found.Pick(discover.PhpMyAdmin, "")
-	if err != nil {
+	if err != nil || config.Servable(b.Dir) != nil {
 		return nil
 	}
 	taken := false

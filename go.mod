@@ -1,6 +1,6 @@
 module github.com/harsha2805/kiln
 
-go 1.27.3
+go 1.27.5
 
 require (
 	fyne.io/systray v1.12.2

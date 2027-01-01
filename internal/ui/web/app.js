@@ -24,6 +24,7 @@ const ICONS = {
   plus: '<path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   chevron: '<path d="m4.5 6.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
   sites: '<g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.5"/><path d="M1.8 6h12.4"/></g>',
+  node: '<path d="M8 1.8 13.4 4.9v6.2L8 14.2l-5.4-3.1V4.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   php: '<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
   database: '<g fill="none" stroke="currentColor" stroke-width="1.2"><ellipse cx="8" cy="4" rx="5.2" ry="1.9"/><path d="M2.8 4v8c0 1 2.3 1.9 5.2 1.9s5.2-.9 5.2-1.9V4M2.8 8c0 1 2.3 1.9 5.2 1.9s5.2-.9 5.2-1.9"/></g>',
   mail: '<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="1.8" y="3.3" width="12.4" height="9.4" rx="1.5"/><path d="m2.4 4.3 5.6 4.4 5.6-4.4"/></g>',
@@ -111,7 +112,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // ---- state + rendering -------------------------------------------------------
 
 let S = null;
-const PAGES = ["sites", "php", "database", "mail", "logs", "settings"];
+const PAGES = ["sites", "php", "node", "database", "mail", "logs", "settings"];
 // "servers" was the old combined tab; its first job, PHP, is the closest page.
 let page = [location.hash.slice(1), localStorageGet("page"), { servers: "php" }[localStorageGet("tab")]].find((p) => PAGES.includes(p)) || "sites";
 let selected = null; // the site shown in the side panel
@@ -196,6 +197,7 @@ function render() {
   renderAlerts();
   if (page === "sites") { renderSites(); renderPanel(); }
   if (page === "php") renderPHP();
+  if (page === "node") renderNode();
   if (page === "database") renderDB();
   if (page === "mail") renderMail();
   if (page === "logs") renderLogs();
@@ -302,7 +304,7 @@ function renderShell() {
     const extra = { sites: `<span class="badge">${S.sites.length}</span>`, php: phpBad ? '<i class="dot" title="A PHP version isn\'t running"></i>' : "",
       database: dbBad ? '<i class="dot" title="MySQL isn\'t running"></i>' : "", settings: update ? '<i class="dot update" title="Update available"></i>' : "",
       mail: mailBad ? '<i class="dot" title="Mailpit isn\'t running"></i>' : unread ? `<span class="badge" title="${plural(unread, "unread message")}">${unread > 99 ? "99+" : unread}</span>` : "" };
-    const names = { sites: "Sites", php: "PHP", database: "Database", mail: "Mail", logs: "Logs", settings: "Settings" };
+    const names = { sites: "Sites", php: "PHP", node: "Node.js", database: "Database", mail: "Mail", logs: "Logs", settings: "Settings" };
     document.querySelectorAll(".nav [data-page]").forEach((b) => {
       const p = b.dataset.page;
       b.innerHTML = icon(p) + `<span class="label">${names[p]}</span>` + (extra[p] || "");
@@ -724,8 +726,8 @@ function renderSites() {
     const d = S.dns, sh = S.shims;
     const todo = [];
     // php and composer in terminals pick each site's PHP only while kiln's shims come first on PATH.
-    if (sh && !sh.ok && S.sites.length) todo.push(`<div class="todo-item"><i class="mark off" style="margin-top:4px"></i><div class="grow"><b>Terminals don't use each site's PHP yet</b>
-      ${esc(sh.problem)} ${sh.needs_admin ? "Fixing it puts an administrators-only copy of kiln's php first on the system PATH; Windows asks for administrator approval once." : "Fixing it puts kiln's php first on your PATH."}
+    if (sh && !sh.ok && S.sites.length) todo.push(`<div class="todo-item"><i class="mark off" style="margin-top:4px"></i><div class="grow"><b>Terminals don't use each site's ${esc(sh.blocker_tool || (S.node ? "versions" : "PHP"))} yet</b>
+      ${esc(sh.problem)} ${sh.needs_admin ? "Fixing it puts an administrators-only copy of kiln's commands first on the system PATH; Windows asks for administrator approval once." : "Fixing it puts kiln's commands first on your PATH."}
       Terminals opened afterwards pick it up.</div><div class="acts"><button class="btn small primary" id="shims-fix">Fix</button></div></div>`);
     if (d && !d.on && !d.asked && S.sites.length) todo.push(`<div class="todo-item"><i class="mark off" style="margin-top:4px"></i><div class="grow"><b>Use ${esc(S.sites[0].slug)}.${esc(d.tld)} addresses?</b>
       Sites answer at <span class="mono">name.localhost</span> now, which only browsers and curl understand. With <span class="mono">.${esc(d.tld)}</span> addresses
@@ -820,7 +822,7 @@ function renderPanel() {
   const [m, why] = siteMark(s);
   const dev = !(S.update && S.update.release);
   const mailKey = S.mail && [S.mail.enabled, S.mail.installed, S.mail.inbox, S.mail.smtp_port];
-  draw("panel", [s, S.phps, S.default_php, S.running, m, db, dev, jobBusy(), packages, progressKey(installJob()), pwShown, mailKey], () => {
+  draw("panel", [s, S.node, S.phps, S.default_php, S.running, m, db, dev, jobBusy(), packages, progressKey(installJob()), pwShown, mailKey], () => {
     const dbHTML = panelDB(s);
     const errs = dev
       ? `<div class="errors">${SAMPLE_ERRORS.map(([e, at]) => `<span class="e">${esc(e)}</span><br>in ${esc(at)}`).join("<br>")}</div>`
@@ -841,6 +843,7 @@ function renderPanel() {
           ${s.project ? `<button class="btn small ghost danger" id="p-remove">Stop serving</button>` : ""}
         </div>
         <div class="php-line"><span class="group-label">PHP version <small class="star-key">★ default</small></span><select id="p-php" class="php-pick" aria-label="PHP version for ${esc(s.slug)}; ★ marks the default" title="php and composer in this site's terminal use it too">${phpOptions(s)}</select></div>
+        ${panelNode(s)}
         <div><div class="group-label">AI guide</div>
           <label class="toggle-row" title="Writes .kiln/ai-guide.md (kept out of git) and a short pointer in AGENTS.md and CLAUDE.md. Your own text there is left alone."><span class="switch"><input type="checkbox" id="p-guide" ${s.guide ? "checked" : ""}><span></span></span>
             ${s.guide ? "On: coding agents know this site's URL, PHP, database and logs." : "Off: tell coding agents how this site runs here."}</label>
@@ -875,6 +878,8 @@ function renderPanel() {
     $("#p-errlog").onclick = () => showLog(logFor("php-" + s.php));
     $("#p-access").onclick = () => showLog(`sites/${s.slug}.access.log`);
     $("#p-php").onchange = (e) => setPHP(s, e.target.value);
+    $("#p-node") && ($("#p-node").onchange = (e) => act("/api/site/node", { slug: s.slug, node: e.target.value },
+      e.target.value ? `${s.slug} now uses Node.js ${e.target.value}` : `${s.slug} now picks its Node.js by itself`).catch(() => {}));
   });
 }
 
@@ -1009,7 +1014,15 @@ const jobBusy = () => !!(S.job && !S.job.finished);
 // progressKey is a job as far as a page's layout goes: its steps and their
 // states, not the byte counts. Downloads report every 400 ms; patchProgress
 // moves the bars and numbers in place instead of redrawing the whole section.
-const progressKey = (job) => job && [job.title, job.finished, job.error, job.steps.map((s) => [s.label, s.state, s.total > 0, s.done > 0])];
+const progressKey = (job) => job && [job.title, job.finished, job.cancellable, job.error, job.steps.map((s) => [s.label, s.state, s.total > 0, s.done > 0])];
+// cancelButton stops a download; the server says while it can be.
+const cancelButton = (job) => job && job.cancellable ? '<button class="btn small ghost" data-cancel>Cancel</button>' : "";
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cancel]");
+  if (!b) return;
+  b.disabled = true;
+  act("/api/job/cancel", {}, "Cancelled").catch(() => {});
+});
 const stepPct = (s) => s && s.total ? Math.min(100, Math.round((s.done / s.total) * 100)) : 0;
 const barFill = (s) => `<div class="bar-fill"${s ? ` data-bar="${esc(s.label)}"` : ""} style="transform:scaleX(${stepPct(s) / 100})"></div>`;
 // pctText marks text that patchProgress keeps current; fmt says how it reads.
@@ -1046,12 +1059,14 @@ function versionRows(kind) {
     const step = installing && job.steps[0];
     let action;
     if (installing) {
-      action = `<div class="progress"><div class="bar-track">${barFill(step)}</div><div class="muted num">${pctText(step, "pct-of", `${stepPct(step)}% of ${size(p.size)}`, `data-size="${p.size}"`)}</div></div>`;
+      action = `<div class="progress"><div class="bar-track">${barFill(step)}</div><div class="muted num">${pctText(step, "pct-of", `${stepPct(step)}% of ${size(p.size)}`, `data-size="${p.size}"`)}</div></div>${cancelButton(job)}`;
     } else if (p.in_use) {
       action = '<span class="in-use"><i class="mark"></i>In use</span>';
     } else if (p.installed) {
       const use = p.kind === "mysql"
         ? `<button class="btn small" data-use-mysql="${esc(p.version.split(".").slice(0, 2).join("."))}" ${busy ? "disabled" : ""} title="Run MySQL ${esc(p.version)}. A version used for the first time starts with empty databases.">Use</button>`
+        : p.kind === "node" ? (S.node && S.node.default === p.version ? '<span class="in-use"><i class="mark"></i>Default</span>'
+          : `<button class="btn small" data-node-default="${esc(p.version.split(".")[0])}" ${busy ? "disabled" : ""}>Make default</button>`)
         : "";
       action = `${use}<button class="btn small ghost danger" data-remove="${esc(p.kind)}|${esc(p.version)}" ${busy ? "disabled" : ""}>Remove</button>`;
     } else {
@@ -1072,6 +1087,8 @@ function setMySQL(version) {
 }
 
 function wireVersions(el) {
+  el.querySelectorAll("[data-node-default]").forEach((b) => (b.onclick = () =>
+    act("/api/node", { version: b.dataset.nodeDefault }, `Node.js ${b.dataset.nodeDefault} is the default`).catch(() => {})));
   el.querySelectorAll("[data-use-mysql]").forEach((b) => (b.onclick = async () => {
     const v = b.dataset.useMysql;
     if (db && db.enabled && !await ask({
@@ -1088,13 +1105,13 @@ function wireVersions(el) {
   }));
   el.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
     const [kind, version] = b.dataset.remove.split("|");
-    const name = { php: "PHP", mysql: "MySQL", phpmyadmin: "phpMyAdmin", mailpit: "Mailpit" }[kind] || kind;
+    const name = { php: "PHP", mysql: "MySQL", phpmyadmin: "phpMyAdmin", mailpit: "Mailpit", node: "Node.js" }[kind] || kind;
     if (!await ask({
       title: `Remove ${name} ${version}?`,
-      body: `<p>kiln deletes its files from this PC. You can download it again any time.</p>`,
+      body: `<p>kiln deletes its files from this PC. You can download it again any time.</p>${kind === "node" ? nodeUsers(version) : ""}`,
       ok: "Remove", danger: true,
     })) return;
-    act("/api/packages/remove", { kind, version }, `Removed ${kind} ${version}`).then(() => loadServerData()).catch(() => {});
+    act("/api/packages/remove", { kind, version }, `Removed ${name} ${version}`).then(() => loadServerData()).catch(() => {});
   }));
 }
 
@@ -1163,6 +1180,47 @@ function renderPHP() {
     $("#odbc-get") && ($("#odbc-get").onclick = () => open("url", S.links.odbc));
     wireVersions(el);
   });
+}
+
+// nodeWhy says where a site's Node.js version comes from.
+const nodeWhy = (n) => n.missing ? `${n.from} asks for ${n.want}, which isn't installed` : n.from ? `from ${n.from}` : "default";
+function nodeUsers(version) {
+  const users = S.sites.filter((s) => s.node && s.node.version === version).map((s) => s.slug);
+  return users.length ? `<p>${esc(users.join(", "))} ${users.length === 1 ? "runs" : "run"} it now and will use another version.</p>` : "";
+}
+
+// renderNode is the Node.js page: which version each site runs, and the versions.
+function renderNode() {
+  ensureServerData();
+  const sh = S.shims;
+  draw("node", [S.node, S.sites.map((s) => [s.slug, s.node]), sh, packages, progressKey(installJob()), jobBusy()], () => {
+    const el = $("#node");
+    const blocked = S.node && sh && !sh.ok;
+    const rows = !S.node ? "" : S.sites.filter((s) => s.node).map((s) => `<div class="rowi"><i class="mark ${s.node.missing ? "gone" : "on"}"></i>
+        <div class="grow"><b>${esc(s.slug)}</b><div class="sub">${esc(nodeWhy(s.node))}</div></div><span class="num">${esc(s.node.version)}</span></div>`).join("");
+    el.innerHTML = `
+      ${blocked ? `<div class="notice warn"><div class="grow">${esc(sh.problem)}${sh.needs_admin ? " Windows asks for administrator approval once to fix it." : ""} A site's Terminal button works either way.</div>
+        <button class="btn small" id="node-fix" ${jobBusy() ? "disabled" : ""}>Fix</button></div>` : ""}
+      <div class="section"><h2>Versions</h2><p>Each comes with npm, downloaded from nodejs.org and checked against a pinned SHA-256.
+        ${S.node ? "Sites that don't ask for a version run the default. Outside your sites, a Node.js you installed yourself still comes first."
+          : "Install one, and <span class=\"mono\">node</span>, <span class=\"mono\">npm</span> and <span class=\"mono\">npx</span> run the version each site asks for. A Node.js you already have stays as it is."}</p>${versionRows("node")}</div>
+      ${rows ? `<div class="section"><h2>Sites</h2><p>A site's version comes from its details on the Sites page, or its <span class="mono">.nvmrc</span>, <span class="mono">.node-version</span> or <span class="mono">package.json</span>.</p>
+        <div class="rows">${rows}</div></div>` : ""}`;
+    $("#node-fix") && ($("#node-fix").onclick = () => act("/api/shims/fix", {}).catch(() => {}));
+    wireVersions(el);
+  });
+}
+
+// panelNode is the Node.js line of a site's details.
+function panelNode(s) {
+  const n = s.node;
+  if (!n) return "";
+  const pin = n.from === ".kiln.toml" ? n.want : "";
+  const majors = [...new Set(S.node.versions.map((v) => v.split(".")[0]))];
+  if (pin && !majors.includes(pin)) majors.push(pin);
+  return `<div class="php-line"><span class="group-label">Node.js <small class="star-key">${esc(pin && !n.missing ? n.version : `${n.version}, ${nodeWhy(n)}`)}</small></span>
+    <select id="p-node" class="php-pick" aria-label="Node.js version for ${esc(s.slug)}" title="node, npm and npx in this site's folder run it. Auto follows .nvmrc, .node-version or package.json.">
+    <option value="">Auto</option>${majors.map((v) => `<option ${v === pin ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>`;
 }
 
 // xdebugFact is the Xdebug line of a PHP card: a switch, the settings it runs
@@ -1978,13 +2036,17 @@ function renderSettings() {
         ${row(`kiln ${esc(S.version)}`, `Free and open source. It runs the official builds of nginx (<button class="link" data-link="https://nginx.org/LICENSE">BSD</button>),
           PHP (<button class="link" data-link="https://www.php.net/license/">PHP License</button>),
           MySQL (<button class="link" data-link="https://www.mysql.com/about/legal/">GPLv2</button>),
-          phpMyAdmin (<button class="link" data-link="https://www.phpmyadmin.net/license/">GPLv2</button>) and
-          Mailpit (<button class="link" data-link="https://github.com/axllent/mailpit/blob/develop/LICENSE">MIT</button>), downloaded from their makers.`,
+          phpMyAdmin (<button class="link" data-link="https://www.phpmyadmin.net/license/">GPLv2</button>),
+          Mailpit (<button class="link" data-link="https://github.com/axllent/mailpit/blob/develop/LICENSE">MIT</button>) and
+          Node.js (<button class="link" data-link="https://github.com/nodejs/node/blob/main/LICENSE">MIT</button>), downloaded from their makers.`,
           `<button class="btn small" data-link="https://github.com/harsha2805/kiln">${icon("open")}Source</button>`)}
+        ${row("Report a bug or ask for a feature", "Opens a form in your browser with your kiln and Windows versions filled in. Nothing is sent until you press Send there.",
+          `<button class="btn small" id="send-feedback">${icon("open")}Send feedback</button>`)}
         ${row("Support kiln", "kiln is free. Sponsoring it on GitHub helps keep it going.",
           `<button class="btn small" data-link="https://github.com/sponsors/harsha2805">${icon("heart")}Sponsor</button>`)}
       </div></div>
       </div>`;
+    $("#send-feedback").onclick = () => open("feedback", "bug");
     $("#open-root").onclick = () => open("folder", S.root);
     $("#edit-config").onclick = () => open("config", "");
     $("#reset-widths").onclick = resetAllSplits;
@@ -2071,6 +2133,7 @@ function renderUpdate() {
         : st.done > 0 ? `${size(st.done)} downloaded`
         : "kiln closes and opens again by itself while it installs.";
       text = `<div class="set-title">${esc(st.label)}…</div>${bar}<div class="set-desc num">${job.steps.length ? pctText(st, "update", desc) : desc}</div>`;
+      action = cancelButton(job);
     } else if (u.version) {
       text = `<div class="set-title">kiln ${esc(u.version)} is available</div>
         ${u.notes ? `<div class="set-desc notes">${esc(u.notes)}</div>` : ""}
@@ -2206,6 +2269,7 @@ function drawSetupProgress(job) {
           ${s.total ? `<div class="bar-track">${barFill(s)}</div>` : ""}</div>`;
       }).join("")}</div>
       ${job.error ? `<div class="notice error" style="white-space:pre-wrap;margin-bottom:12px">${esc(job.error)}</div>` : ""}
+      ${cancelButton(job)}
       ${job.error && !startFailed ? `<button class="btn primary wide" id="retry">Back</button>` : ""}
       ${job.finished && (startFailed || !job.error) ? `<button class="btn primary wide" id="done">Open dashboard</button>` : ""}`;
     $("#retry") && ($("#retry").onclick = () => api("/api/job/dismiss", {}).then(() => { drawn.setup = null; poll(true); }));
@@ -2275,7 +2339,7 @@ const LOOKS = {
   density: [["compact", "Compact"], ["comfortable", "Comfortable"], ["spacious", "Spacious"]],
 };
 const LOOK_DEFAULT = { theme: "system", accent: "orange", density: "comfortable" };
-const SIDEBAR_PARTS = [["slots", "Server list"], ["page:php", "PHP"], ["page:database", "Database"], ["page:mail", "Mail"], ["page:logs", "Logs"]];
+const SIDEBAR_PARTS = [["slots", "Server list"], ["page:php", "PHP"], ["page:node", "Node.js"], ["page:database", "Database"], ["page:mail", "Mail"], ["page:logs", "Logs"]];
 const SITE_PARTS = [["col:php", "PHP version"], ["col:guide", "AI guide"], ["col:terminal", "Terminal button"]];
 let look = { theme: "", accent: "", density: "", hidden: [] }; // as saved: "" is the default
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");

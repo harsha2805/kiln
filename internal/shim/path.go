@@ -17,9 +17,11 @@ type PathStatus struct {
 	System string `json:"system,omitempty"`
 	// OnPath is true when Dir, or System, is on the system or user PATH.
 	OnPath bool `json:"on_path"`
-	// Blocker is a folder ahead of the shims with its own php.exe, which
+	// Blocker is a folder ahead of the shims with its own php.exe (or node.exe), which
 	// terminals run instead of the shim. Empty when the shim comes first.
 	Blocker string `json:"blocker,omitempty"`
+	// BlockerTool is what Blocker holds: "PHP" or "Node.js".
+	BlockerTool string `json:"blocker_tool,omitempty"`
 	// BlockerSystem is true when Blocker is on the system PATH, which comes
 	// before every user entry, so moving the shims needs administrator rights.
 	BlockerSystem bool `json:"blocker_system,omitempty"`
@@ -46,11 +48,11 @@ func (s PathStatus) Problem() string {
 		if s.BlockerSystem {
 			where = "the system PATH"
 		}
-		return "Terminals run the PHP in " + s.Blocker + " (on " + where + ") instead of each site's PHP."
+		return "Terminals run the " + s.BlockerTool + " in " + s.Blocker + " (on " + where + ") instead of each site's " + s.BlockerTool + "."
 	case s.Unsafe:
 		return "The system PATH runs kiln's php and composer from " + s.Dir + ", which isn't limited to administrators, so programs run as administrator could be made to run something else."
 	case s.Stale:
-		return "The copy of kiln's php and composer in " + s.System + " is from an older kiln that works differently."
+		return "The copy of kiln's commands in " + s.System + " is missing some, or is from an older kiln that works differently."
 	case !s.OnPath:
 		return "kiln's php and composer (" + s.Dir + ") aren't on PATH, so terminals don't use each site's PHP."
 	}
@@ -59,8 +61,9 @@ func (s PathStatus) Problem() string {
 
 // CheckPath works out s for dir and its administrators-only copy sysDir
 // ("" for none) from the raw system and user PATH values (already expanded).
-// It doesn't compare the copy with dir; Stale is the caller's.
-func CheckPath(dir, sysDir, system, user string) PathStatus {
+// It doesn't compare the copy with dir; Stale is the caller's. node says to
+// look out for another node.exe too, not only php.exe.
+func CheckPath(dir, sysDir, system, user string, node bool) PathStatus {
 	s := PathStatus{Dir: dir}
 	scan := func(path string, sys bool) bool {
 		for _, e := range SplitPath(path) {
@@ -73,8 +76,13 @@ func CheckPath(dir, sysDir, system, user string) PathStatus {
 				}
 				return true
 			}
-			if s.Blocker == "" && hasPHP(e) {
-				s.Blocker, s.BlockerSystem = e, sys
+			if s.Blocker != "" {
+				continue
+			}
+			if hasFile(e, "php.exe") {
+				s.Blocker, s.BlockerTool, s.BlockerSystem = e, "PHP", sys
+			} else if node && hasFile(e, "node.exe") {
+				s.Blocker, s.BlockerTool, s.BlockerSystem = e, "Node.js", sys
 			}
 		}
 		return false
@@ -83,7 +91,7 @@ func CheckPath(dir, sysDir, system, user string) PathStatus {
 		scan(user, false)
 	}
 	if !s.OnPath {
-		s.Blocker, s.BlockerSystem = "", false // nothing to be ahead of
+		s.Blocker, s.BlockerTool, s.BlockerSystem = "", "", false // nothing to be ahead of
 	}
 	return s
 }
@@ -126,7 +134,7 @@ func samePath(a, b string) bool {
 	return clean(a) == clean(b)
 }
 
-func hasPHP(dir string) bool {
-	_, err := os.Stat(filepath.Join(dir, "php.exe"))
+func hasFile(dir, name string) bool {
+	_, err := os.Stat(filepath.Join(dir, name))
 	return err == nil
 }

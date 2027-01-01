@@ -5,6 +5,7 @@ Everything kiln does, in detail. The [README](../README.md) has the overview and
 
 - [Desktop app](#️-desktop-app) · [Command line](#️-command-line) · [New sites](#-new-sites) ·
   [Moving from Laragon or XAMPP](#-moving-from-laragon-or-xampp) · [PHP and Composer in terminals](#-php-and-composer-in-terminals)
+  · [Node.js in terminals](#-nodejs-in-terminals)
 - [.test addresses](#-test-addresses) · [HTTPS](#-https) · [AI guide](#-ai-guide) · [Layout](#️-layout) ·
   [PHP settings](#php-settings) · [Xdebug](#xdebug)
 
@@ -55,6 +56,7 @@ kiln pkg install php 8.3
 kiln pkg install ext sqlsrv pdo_sqlsrv   # SQL Server for PHP (php.net builds leave it out)
 kiln pkg install phpmyadmin              # served at phpmyadmin.test while MySQL runs
 kiln pkg install mailpit                 # catches mail on 127.0.0.1:1025, inbox at 127.0.0.1:8025
+kiln pkg install node 24                 # Node.js and npm, for the sites that ask for it
 kiln up          # renders etc\ and starts everything in the background
 kiln status
 kiln sites       # URLs, e.g. http://hello.localhost:8080
@@ -139,6 +141,24 @@ a pinned Composer (SHA-256 checked), downloaded the first time you use it.
 > entry. The sites list then says so and **Fix** moves kiln's first (one administrator prompt);
 > `kiln shims fix` does the same. The terminal icon on each site opens PowerShell there with the right PHP
 > either way.
+
+## 🟢 Node.js in terminals
+
+Install one or more versions on the **Node.js** page (or `kiln pkg install node 24`), and `node`, `npm` and `npx`
+follow the site you're in too. kiln takes the first of these that names a version:
+
+1. the version picked in the site's details (`node = "22"` in its `.kiln.toml`)
+2. `.nvmrc`, in the folder you're in or one above it, up to the site's folder
+3. `.node-version`
+4. `engines.node` in `package.json`
+5. the default: `default = "24"` under `[node]` in `stack.toml`, or the newest version installed
+
+If a site asks for a version you haven't installed, the default runs and a line on the terminal says so.
+`$env:KILN_NODE = "22"` forces one.
+
+Outside your sites, a Node.js you installed yourself comes first, and kiln's default runs if there is none.
+Until you install a Node.js in kiln, it adds no `node` command at all. Packages installed with `npm install -g` go to
+`%APPDATA%\npm`, as they do with the nodejs.org installer, and are shared by every version.
 
 ## 🌐 .test addresses
 

@@ -258,6 +258,16 @@ func VCRuntime() (version string, ok bool) {
 	return fmt.Sprintf("%d.%d.%d", v[0], v[1], v[2]), true
 }
 
+// WindowsVersion is the Windows release and build, "Windows 11 (build 26200)".
+func WindowsVersion() string {
+	v := windows.RtlGetVersion()
+	name := fmt.Sprintf("Windows %d", v.MajorVersion)
+	if v.MajorVersion == 10 && v.BuildNumber >= 22000 {
+		name = "Windows 11" // which still calls itself 10
+	}
+	return fmt.Sprintf("%s (build %d)", name, v.BuildNumber)
+}
+
 // LongPath expands 8.3 short names (C:\Users\HARSHA~1 -> C:\Users\HarshavardhanC).
 // nginx refuses to open files through short-name aliases, so every path
 // written into generated config must be long. Returns p unchanged on error.

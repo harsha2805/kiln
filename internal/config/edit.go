@@ -27,6 +27,9 @@ func AddProject(root, name, dir string) error {
 	if !ValidName(name) {
 		return fmt.Errorf("%q can't be a project name: use lowercase letters, digits and dashes", name)
 	}
+	if err := Servable(dir); err != nil {
+		return err
+	}
 	return SetKey(root, "projects", name, fmt.Sprintf("%q", filepath.ToSlash(dir)))
 }
 

@@ -67,7 +67,13 @@ func FileProtocol(path string) int {
 }
 
 func protocolOf(b []byte) int {
-	if i := bytes.Index(b, []byte(markerPrefix)); i >= 0 {
+	marked := false
+	for {
+		i := bytes.Index(b, []byte(markerPrefix))
+		if i < 0 {
+			break
+		}
+		marked = true
 		rest := b[i+len(markerPrefix):]
 		n := 0
 		for n < len(rest) && n < 6 && rest[n] >= '0' && rest[n] <= '9' {
@@ -76,6 +82,9 @@ func protocolOf(b []byte) int {
 		if p, err := strconv.Atoi(string(rest[:n])); err == nil {
 			return p
 		}
+		b = rest // the bare prefix, without a number: look further
+	}
+	if marked {
 		return 0
 	}
 	if bytes.Contains(b, []byte(legacyMark)) {

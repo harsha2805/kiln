@@ -5,6 +5,32 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 The release scripts need a section for the version they build and take the in-app update notes from the
 bold lead-ins under it, so write each feature up here when it lands.
 
+## [2.4.0] — 2027-01-01
+
+### Added
+- **Node.js per site.** The new Node.js page installs Node.js 18 to 26 (with npm) from nodejs.org, checked against
+  pinned SHA-256 hashes. In a site's folder, `node`, `npm` and `npx` then run the version the site asks for: the one
+  picked in its details, or its `.nvmrc`, `.node-version` or `package.json`. Other sites run the default. Outside your
+  sites, a Node.js you installed yourself still comes first. `kiln pkg install node 24` does the same, and the AI guide
+  names each site's version. If kiln's commands are on the system PATH, Windows asks for approval once to add these.
+- **Send feedback.** Settings → About opens a form on kiln's website for bug reports, feature requests and feedback,
+  with your kiln and Windows versions filled in. Nothing is sent until you press Send there.
+- **Cancel a download.** Installing a server, first-time setup and kiln's own update have a Cancel button while they
+  download.
+
+### Changed
+- **Newer servers.** PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1; Mailpit 1.35.1.
+- **Unknown addresses get a plain answer.** A name kiln has no site for used to show the list of your sites. Now only
+  `localhost`, `127.0.0.1` and `[::1]` show it, so a web page can't read it through a name of its own.
+- Built with Go 1.27.5, which fixes security issues in Go's standard library.
+
+### Fixed
+- **One folder with a $ in its name stopped every site.** nginx can't serve such a path. kiln now skips the folder,
+  says why in `kiln doctor`, and refuses it when you add a project or pick the stack folder.
+- **Downloads that stall** stop after a minute without data, with a clear message, instead of hanging.
+- Quotes and backslashes in a path no longer break the PHP files kiln writes, and the dashboard checks the PHP version
+  and the size of what it is sent.
+
 ## [2.3.0] — 2026-12-11
 
 ### Added

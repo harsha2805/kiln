@@ -48,6 +48,7 @@ func SetAutostart(string, string, bool) error { return errUnsupported }
 
 func FileVersion(string) ([4]int, error) { return [4]int{}, errUnsupported }
 func VCRuntime() (string, bool)          { return "", true }
+func WindowsVersion() string             { return "" }
 func ODBCSQLServerDrivers() []string     { return nil }
 
 func EnvPaths() (string, string)                          { return os.Getenv("PATH"), "" }

@@ -1,5 +1,6 @@
-// Command php-shim is installed twice in <app>\shims, as php.exe and as
-// composer.exe, first on PATH. It runs the PHP of the site the current folder
+// Command php-shim is installed in <app>\shims, first on PATH, as php.exe and
+// composer.exe, and once kiln has a Node.js also as node.exe, npm.exe and npx.exe
+// (see node.go). It runs the PHP of the site the current folder
 // belongs to, with the php.ini kiln generates for it, so `php artisan`,
 // `composer install` and the like match what the site is served with. As
 // composer.exe it runs kiln's pinned composer.phar with that PHP,
@@ -45,8 +46,11 @@ func run() (int, error) {
 	}
 	settings, _ := appconf.Load()
 	root := shim.FindRoot(cwd, os.Getenv("KILN_ROOT"), settings.Root, appconf.Trusted)
+	if name == "node" || name == "npm" || name == "npx" {
+		return runNode(name, cwd, root, os.Args[1:])
+	}
 	if root == "" {
-		return 1, errors.New("no stack is set up yet; open the kiln app first")
+		return 1, errNoStack
 	}
 	m, err := shim.Load(root)
 	if err != nil {
@@ -66,21 +70,30 @@ func run() (int, error) {
 		args = append([]string{phar}, args...)
 	}
 
-	cmd := exec.Command(php.Exe, args...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	// PHPRC rather than -c, so PHP processes the command starts (artisan
 	// queue workers, Composer scripts) load the same php.ini.
-	cmd.Env = setEnv(os.Environ(), "PHPRC", filepath.Dir(php.INI))
-	// Ctrl+C reaches PHP directly (same console); the shim waits for it to
-	// finish rather than dying first and leaving PHP behind.
+	code, err := runCommand(php.Exe, args, setEnv(os.Environ(), "PHPRC", filepath.Dir(php.INI)))
+	if err != nil {
+		err = fmt.Errorf("running PHP %s: %w", php.Version, err)
+	}
+	return code, err
+}
+
+// runCommand runs exe in this console and returns its exit code. Ctrl+C
+// reaches it directly (same console); the shim waits for it to finish rather
+// than dying first and leaving it behind.
+func runCommand(exe string, args, env []string) (int, error) {
+	cmd := exec.Command(exe, args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	cmd.Env = env
 	signal.Notify(make(chan os.Signal, 1), os.Interrupt)
-	err = cmd.Run()
+	err := cmd.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		return exit.ExitCode(), nil
 	}
 	if err != nil {
-		return 1, fmt.Errorf("running PHP %s: %w", php.Version, err)
+		return 1, err
 	}
 	return 0, nil
 }
